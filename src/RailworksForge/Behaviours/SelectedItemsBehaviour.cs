@@ -10,11 +10,10 @@ namespace RailworksForge.Behaviours;
 
 // A control's SelectedItems is not bindable, so mirror it into a view model collection. Changes the view model makes,
 // such as clearing the selection, are pushed back to the control.
-public abstract class SelectedItemsBehaviour<TControl> : StyledElementBehavior<TControl>
-    where TControl : Control
+public abstract class SelectedItemsBehaviour : StyledElementBehavior<Control>
 {
     public static readonly StyledProperty<IList?> SelectedItemsProperty =
-        AvaloniaProperty.Register<SelectedItemsBehaviour<TControl>, IList?>(nameof(SelectedItems));
+        AvaloniaProperty.Register<SelectedItemsBehaviour, IList?>(nameof(SelectedItems));
 
     private bool _isSyncing;
 
@@ -48,11 +47,11 @@ public abstract class SelectedItemsBehaviour<TControl> : StyledElementBehavior<T
         base.OnDetaching();
     }
 
-    protected abstract IList GetControlSelection(TControl control);
+    protected abstract IList GetControlSelection(Control control);
 
-    protected abstract void SubscribeToSelection(TControl control, EventHandler<SelectionChangedEventArgs> handler);
+    protected abstract void SubscribeToSelection(Control control, EventHandler<SelectionChangedEventArgs> handler);
 
-    protected abstract void UnsubscribeFromSelection(TControl control, EventHandler<SelectionChangedEventArgs> handler);
+    protected abstract void UnsubscribeFromSelection(Control control, EventHandler<SelectionChangedEventArgs> handler);
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -156,5 +155,34 @@ public abstract class SelectedItemsBehaviour<TControl> : StyledElementBehavior<T
         {
             selectedItems.Add(item);
         }
+    }
+}
+
+// The selected items property is registered on the non-generic base: a property owned by a generic type cannot be
+// referenced from XAML, and each closed type would register its own copy.
+public abstract class SelectedItemsBehaviour<TControl> : SelectedItemsBehaviour
+    where TControl : Control
+{
+    protected abstract IList GetControlSelection(TControl control);
+
+    protected abstract void SubscribeToSelection(TControl control, EventHandler<SelectionChangedEventArgs> handler);
+
+    protected abstract void UnsubscribeFromSelection(TControl control, EventHandler<SelectionChangedEventArgs> handler);
+
+    protected sealed override IList GetControlSelection(Control control)
+    {
+        return GetControlSelection((TControl)control);
+    }
+
+    protected sealed override void SubscribeToSelection(Control control, EventHandler<SelectionChangedEventArgs> handler)
+    {
+        SubscribeToSelection((TControl)control, handler);
+    }
+
+    protected sealed override void UnsubscribeFromSelection(
+        Control control,
+        EventHandler<SelectionChangedEventArgs> handler)
+    {
+        UnsubscribeFromSelection((TControl)control, handler);
     }
 }
