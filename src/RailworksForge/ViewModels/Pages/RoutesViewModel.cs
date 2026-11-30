@@ -141,7 +141,25 @@ public partial class RoutesViewModel : ViewModelBase
 
     protected override Task OnActivated()
     {
-        return _hasLoadedRoutes ? Task.CompletedTask : LoadRoutes();
+        if (!_hasLoadedRoutes)
+        {
+            return LoadRoutes();
+        }
+
+        LoadImages(Routes.Source.Where(route => route.ImageBitmap is null).ToList());
+
+        return Task.CompletedTask;
+    }
+
+    // Stopped so the page opened next isn't competing with thumbnail decoding; they resume on the next visit.
+    protected override void OnDeactivated()
+    {
+        _imageLoader.Cancel();
+    }
+
+    private void LoadImages(List<RouteViewModel> routes)
+    {
+        _imageLoader.Load(routes, route => _images.GetRouteImage(route.Model), (route, image) => route.ImageBitmap = image);
     }
 
     partial void OnSearchTermChanged(string? value)
@@ -218,7 +236,7 @@ public partial class RoutesViewModel : ViewModelBase
             RouteCount = models.Count;
             ClearSourceWithoutSources();
             _hasLoadedRoutes = true;
-            _imageLoader.Load(models, route => _images.GetRouteImage(route.Model), (route, image) => route.ImageBitmap = image);
+            LoadImages(models);
         });
     }
 

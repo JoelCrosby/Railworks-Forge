@@ -11,7 +11,8 @@ namespace RailworksForge.Util;
 // Images come from disk or inside .ap archives, so lists are shown first and images fill in as they are found.
 public sealed class BackgroundImageLoader
 {
-    private const int MaxParallelReads = 4;
+    // Decoding is CPU-bound, so half the cores leaves the rest for the UI and whatever page loads next.
+    private static readonly int MaxParallelReads = Math.Clamp(Environment.ProcessorCount / 2, 2, 8);
 
     private CancellationTokenSource? _cancellation;
 

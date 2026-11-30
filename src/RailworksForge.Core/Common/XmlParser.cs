@@ -8,7 +8,6 @@ public class XmlParser
     private static readonly XmlParserOptions Options = new()
     {
         IsSuppressingErrors = true,
-        IsKeepingSourceReferences = true,
     };
 
     public static IDocument ParseDocument(string source)

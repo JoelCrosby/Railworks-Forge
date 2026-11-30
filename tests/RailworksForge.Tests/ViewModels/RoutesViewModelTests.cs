@@ -15,6 +15,7 @@ public class RoutesViewModelTests
     private readonly ILauncherService _launcher = Substitute.For<ILauncherService>();
     private readonly IClipboardService _clipboard = Substitute.For<IClipboardService>();
     private readonly IRecentRoutesService _recentRoutes = Substitute.For<IRecentRoutesService>();
+    private readonly IImageService _images = Substitute.For<IImageService>();
     private readonly IContentOriginService _origins = Fakes.ContentOrigins();
     private readonly RoutesViewModel _page;
 
@@ -25,7 +26,7 @@ public class RoutesViewModelTests
         _page = new RoutesViewModel(
             _routes,
             _navigation,
-            Substitute.For<IImageService>(),
+            _images,
             _launcher,
             _clipboard,
             Fakes.ImmediateDispatcher(),
@@ -127,6 +128,41 @@ public class RoutesViewModelTests
         await _page.Activate();
 
         await _routes.Received(1).GetRoutes();
+    }
+
+    [Fact]
+    public async Task ActivatingAgain_ResumesLoadingTheMissingImages()
+    {
+        await _page.Activate();
+        await Wait.Until(() => ImageReads() == 2, "the first image reads");
+        _page.Deactivate();
+
+        await _page.Activate();
+
+        await Wait.Until(() => ImageReads() == 4, "the images to be read again");
+    }
+
+    // Reads already in progress finish, but no route waiting for its turn is read after the page is left.
+    [Fact]
+    public async Task Deactivate_StopsLoadingImages()
+    {
+        using var release = new ManualResetEventSlim();
+        var routes = Enumerable.Range(1, 20).Select(index => TestData.Route($"Route {index}")).ToList();
+        _routes.GetRoutes().Returns(routes);
+        _images.GetRouteImage(Arg.Any<Route>()).Returns(_ =>
+        {
+            release.Wait(TimeSpan.FromSeconds(5));
+
+            return null;
+        });
+        await _page.Activate();
+        await Wait.Until(() => ImageReads() > 0, "an image read to start");
+
+        _page.Deactivate();
+        release.Set();
+        await Task.Delay(200);
+
+        Assert.InRange(ImageReads(), 1, 8);
     }
 
     [Fact]
@@ -314,5 +350,10 @@ public class RoutesViewModelTests
         _page.SortIndex = -1;
 
         Assert.Equal(RouteSortOrder.RecentlyOpened, _page.SortOrder);
+    }
+
+    private int ImageReads()
+    {
+        return _images.ReceivedCalls().Count(call => call.GetMethodInfo().Name == nameof(IImageService.GetRouteImage));
     }
 }
