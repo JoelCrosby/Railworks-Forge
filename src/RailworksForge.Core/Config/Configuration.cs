@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 using RailworksForge.Core.Common;
 
@@ -7,13 +8,15 @@ namespace RailworksForge.Core.Config;
 
 public class Configuration
 {
-    public static readonly JsonSerializerOptions JsonSerializerOptions = new ()
+    private static readonly JsonSerializerOptions JsonSerializerOptions = new ()
     {
         AllowTrailingCommas = true,
         WriteIndented = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        TypeInfoResolver = SourceGenerationContext.Default,
     };
+
+    // Typed metadata, rather than options alone, is what lets native AOT see every type a config file holds.
+    internal static readonly SourceGenerationContext JsonContext = new(JsonSerializerOptions);
 
     private static readonly Lock SettingsLock = new();
     private static ConfigurationOptions? _settings;
@@ -28,7 +31,9 @@ public class Configuration
                 return _settings;
             }
 
-            if (GetConfigFromPath("settings", new ConfigurationOptions()) is not {} options)
+            var defaults = new ConfigurationOptions();
+
+            if (GetConfigFromPath("settings", defaults, JsonContext.ConfigurationOptions) is not {} options)
             {
                 throw new Exception("Failed to read configuration settings.");
             }
@@ -43,12 +48,15 @@ public class Configuration
     {
         lock (SettingsLock)
         {
-            SaveConfig("settings", options);
+            SaveConfig("settings", options, JsonContext.ConfigurationOptions);
             _settings = options;
         }
     }
 
-    public static TConfig GetConfigFromPath<TConfig>(string filename, TConfig defaultValue)
+    internal static TConfig GetConfigFromPath<TConfig>(
+        string filename,
+        TConfig defaultValue,
+        JsonTypeInfo<TConfig> typeInfo)
     {
         try
         {
@@ -57,12 +65,12 @@ public class Configuration
             if (File.Exists(path))
             {
                 var content = File.ReadAllText(path);
-                var deserialized = JsonSerializer.Deserialize<TConfig>(content, JsonSerializerOptions);
+                var deserialized = JsonSerializer.Deserialize(content, typeInfo);
 
                 return deserialized ?? defaultValue;
             }
 
-            var json = JsonSerializer.Serialize(defaultValue, JsonSerializerOptions);
+            var json = JsonSerializer.Serialize(defaultValue, typeInfo);
 
             if (Path.GetDirectoryName(path) is not {} directory)
             {
@@ -80,12 +88,12 @@ public class Configuration
         }
     }
 
-    public static void SaveConfig<TValue>(string filename, TValue value)
+    internal static void SaveConfig<TValue>(string filename, TValue value, JsonTypeInfo<TValue> typeInfo)
     {
         try
         {
             var path = Path.Join(Paths.GetConfigurationFolder(), $"{filename}.json");
-            var json = JsonSerializer.Serialize(value, JsonSerializerOptions);
+            var json = JsonSerializer.Serialize(value, typeInfo);
 
             if (Path.GetDirectoryName(path) is not {} directory)
             {

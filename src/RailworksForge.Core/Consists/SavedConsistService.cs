@@ -22,11 +22,11 @@ public class SavedConsistService : ISavedConsistService
 
         savedConsists.Add(savedConsist);
 
-        Configuration.SaveConfig(ConsistsFilename, savedConsists);
+        Configuration.SaveConfig(ConsistsFilename, savedConsists, Configuration.JsonContext.ListSavedConsist);
     }
 
     public List<SavedConsist> GetSavedConsists()
     {
-        return Configuration.GetConfigFromPath<List<SavedConsist>>(ConsistsFilename, []);
+        return Configuration.GetConfigFromPath(ConsistsFilename, [], Configuration.JsonContext.ListSavedConsist);
     }
 }

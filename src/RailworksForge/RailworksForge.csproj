@@ -11,6 +11,9 @@
     <PublishAot>true</PublishAot>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <TrimMode>link</TrimMode>
+    <!-- Summaries of warnings inside package assemblies such as Avalonia.Controls.DataGrid, which this repo can't fix.
+         Warnings in this solution's own code are reported individually and still fail the build. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104;IL3053</WarningsNotAsErrors>
   </PropertyGroup>
 
   <ItemGroup>

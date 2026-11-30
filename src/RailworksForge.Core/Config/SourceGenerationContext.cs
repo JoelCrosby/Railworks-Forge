@@ -8,6 +8,7 @@ namespace RailworksForge.Core.Config;
 
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(SavedConsist))]
+[JsonSerializable(typeof(List<SavedConsist>))]
 [JsonSerializable(typeof(ConfigurationOptions))]
 [JsonSerializable(typeof(ScenarioDatabaseCache))]
 [JsonSerializable(typeof(SteamDatabaseFile))]
