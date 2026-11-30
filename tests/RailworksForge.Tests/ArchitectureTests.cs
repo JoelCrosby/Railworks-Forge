@@ -33,6 +33,8 @@ public class ArchitectureTests
     private static readonly string[] ForbiddenNamespaces =
     [
         "AngleSharp",
+        "RailworksForge.Xml",
+        "System.Xml",
     ];
 
     private static readonly string[] ForbiddenMembers =

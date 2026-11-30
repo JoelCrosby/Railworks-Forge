@@ -15,6 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\RailworksForge.Xml\RailworksForge.Xml.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="RailworksForge.Core.Tests" />
   </ItemGroup>
 

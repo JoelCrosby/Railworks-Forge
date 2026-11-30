@@ -1,9 +1,12 @@
+using System.Xml.Linq;
+
 using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Packaging;
+using RailworksForge.Xml;
 
 using Serilog;
 
@@ -146,8 +149,8 @@ public class RouteService : IRouteService
 
     private static Route ReadRouteFile(string path)
     {
-        var file = File.ReadAllText(path);
-        var doc = XmlParser.ParseDocument(file);
+        using var file = File.OpenRead(path);
+        var doc = XmlDocuments.Parse(file);
 
         return ReadRouteProperties(path, doc);
     }
@@ -155,17 +158,18 @@ public class RouteService : IRouteService
     private static Route ReadCompressedRouteFile(string path)
     {
         var fileContent = Archives.GetTextFileContentFromPath(path, "/RouteProperties.xml");
-        var doc = XmlParser.ParseDocument(fileContent);
+        var doc = XmlDocuments.Parse(fileContent);
 
         return ReadRouteProperties(path, doc);
     }
 
-    private static Route ReadRouteProperties(string path, IDocument doc)
+    private static Route ReadRouteProperties(string path, XDocument doc)
     {
+        var root = doc.Root ?? throw new InvalidDataException($"route properties at {path} have no root element");
         var id = Directory.GetParent(path)?.Name ?? string.Empty;
-        var name = doc.SelectLocalisedStringContent("DisplayName");
+        var name = root.SelectLocalisedStringContent("DisplayName");
         var directoryPath = Directory.GetParent(path)?.FullName ?? string.Empty;
-        var workshopId = doc.DocumentElement.ReadUnsignedLong("WorkshopId");
+        var workshopId = root.ReadUnsignedLong("WorkshopId");
 
         return new Route
         {

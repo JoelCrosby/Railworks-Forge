@@ -8,6 +8,7 @@ using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Serialization;
+using RailworksForge.Xml;
 
 namespace RailworksForge.Core.Routes;
 
@@ -169,8 +170,7 @@ public class RouteAssetCheckService : IRouteAssetCheckService
         var serialised = await Serz.Convert(path, cancellationToken);
         await using var xml = File.OpenRead(serialised.OutputPath);
 
-        // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-        using var document = XmlParser.ParseDocument(xml);
+        var document = XmlDocuments.Parse(xml);
 
         // Scenery tiles reference blueprints from dynamic entities; track, road and loft networks from section properties.
         const string blueprintSelector =

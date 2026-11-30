@@ -9,12 +9,14 @@
   <Folder Name="/src/">
     <Project Path="src/RailworksForge.Core/RailworksForge.Core.csproj" />
     <Project Path="src/RailworksForge.Translations/RailworksForge.Translations.csproj" />
+    <Project Path="src/RailworksForge.Xml/RailworksForge.Xml.csproj" />
     <Project Path="src/RailworksForge/RailworksForge.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
     <Project Path="tests/RailworksForge.Tests/RailworksForge.Tests.csproj" />
     <Project Path="tests/RailworksForge.Core.Tests/RailworksForge.Core.Tests.csproj" />
+    <Project Path="tests/RailworksForge.Xml.Tests/RailworksForge.Xml.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/SerzBenchmark/SerzBenchmark.csproj" />
