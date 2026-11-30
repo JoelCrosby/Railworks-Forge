@@ -75,5 +75,6 @@
 
     <Style Selector="components|SourceBadge:icon-only /template/ Grid">
         <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="ColumnSpacing" Value="0" />
     </Style>
 </Styles>
