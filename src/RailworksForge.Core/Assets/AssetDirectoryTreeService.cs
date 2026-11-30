@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 
+using RailworksForge.Core.Content;
+
 namespace RailworksForge.Core.Assets;
 
-public class AssetDirectoryTreeService : IAssetDirectoryTreeService
+public class AssetDirectoryTreeService(IContentOriginService origins) : IAssetDirectoryTreeService
 {
     private ObservableCollection<BrowserDirectory> _directoryTree = [];
     private readonly Lock _lock = new();
@@ -29,7 +31,9 @@ public class AssetDirectoryTreeService : IAssetDirectoryTreeService
             {
                 _loadTask = Task.Run(() =>
                 {
-                    _directoryTree = new ObservableCollection<BrowserDirectory>(BrowserDirectory.ViewAllBrowser());
+                    var directories = BrowserDirectory.ViewAllBrowser(origins);
+
+                    _directoryTree = new ObservableCollection<BrowserDirectory>(directories);
                 });
             }
 

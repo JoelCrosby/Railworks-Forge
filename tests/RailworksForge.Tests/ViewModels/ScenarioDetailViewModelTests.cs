@@ -2,6 +2,7 @@ using NSubstitute;
 
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Consists;
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Services;
 using RailworksForge.Tests.Support;
@@ -21,6 +22,7 @@ public class ScenarioDetailViewModelTests
     private readonly ILauncherService _launcher = Substitute.For<ILauncherService>();
     private readonly IScenarioService _scenarios = Substitute.For<IScenarioService>();
     private readonly ISavedConsistService _savedConsists = Substitute.For<ISavedConsistService>();
+    private readonly IContentOriginService _origins = Fakes.ContentOrigins();
     private readonly Consist _express = TestData.Consist("1A01");
     private readonly Consist _freight = TestData.Consist("4M11");
     private readonly ScenarioDetailViewModel _page;
@@ -30,6 +32,7 @@ public class ScenarioDetailViewModelTests
         _editor = Fakes.Editor(_session, _scenario);
         _scenarios.CreateEditor(_scenario).Returns(_editor);
         _session.GetConsists(Arg.Any<CancellationToken>()).Returns([_express, _freight]);
+        _origins.ForScenario(_scenario).Returns(ContentOrigin.FromWorkshop(3001));
 
         _page = new ScenarioDetailViewModel(
             _scenario,
@@ -38,7 +41,17 @@ public class ScenarioDetailViewModelTests
             _launcher,
             Substitute.For<IImageService>(),
             _scenarios,
-            _savedConsists);
+            _savedConsists,
+            _origins);
+    }
+
+    [Fact]
+    public void ViewOnSteam_OpensTheScenariosOwnWorkshopPage()
+    {
+        _page.ViewOnSteamCommand.Execute(null);
+
+        Assert.Equal(ContentSource.Workshop, _page.Origin.Source);
+        _launcher.Received().OpenUri("steam://url/CommunityFilePage/3001");
     }
 
     [Fact]
@@ -208,6 +221,30 @@ public class ScenarioDetailViewModelTests
 
         Assert.Same(renamed, _page.Scenario);
         _navigation.Received().UpdateCurrentScenario(renamed);
+    }
+
+    [Fact]
+    public async Task EditDetails_ShowsTheDlcNoticeForADlcScenario()
+    {
+        var origin = ContentOrigin.FromDlc(new SteamAddOn(65255, "Settle to Carlisle"));
+        var dialogs = new List<EditScenarioDetailsViewModel>();
+        _origins.ForScenario(_scenario).Returns(origin);
+        _session.GetDetails().Returns(TestData.ScenarioDetails());
+        _dialogs.Show(Arg.Do<EditScenarioDetailsViewModel>(dialogs.Add)).Returns((ScenarioDetails?)null);
+        var page = new ScenarioDetailViewModel(
+            _scenario,
+            _navigation,
+            _dialogs,
+            _launcher,
+            Substitute.For<IImageService>(),
+            _scenarios,
+            _savedConsists,
+            _origins);
+        await page.Activate();
+
+        await page.EditDetailsCommand.ExecuteAsync(null);
+
+        Assert.True(Assert.Single(dialogs).IsDlc);
     }
 
     [Fact]

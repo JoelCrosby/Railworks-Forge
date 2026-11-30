@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Config;
 using RailworksForge.Core.Consists;
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
@@ -32,6 +33,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISavedConsistService, SavedConsistService>();
         services.AddSingleton<ISerzFileService, SerzFileService>();
         services.AddSingleton<IPackageInstallService, PackageInstallService>();
+        services.AddSingleton<IContentOriginService>(_ => new ContentOriginService(SteamDlcCatalogue.LoadFromGame));
 
         return services;
     }

@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using Echoes;
 
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Services;
@@ -24,6 +25,7 @@ public partial class RouteDetailViewModel(
     IScenarioService scenarioService,
     IRouteService routeService,
     ITrackService trackService,
+    IContentOriginService contentOrigins,
     IImageService images,
     INavigationService navigation,
     IDialogService dialogs,
@@ -62,6 +64,12 @@ public partial class RouteDetailViewModel(
 
     [ObservableProperty]
     public partial string? Season { get; set; }
+
+    [ObservableProperty]
+    public partial SourceFilter Source { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasScenarioSources { get; set; }
 
     public string SearchPlaceholder => string.Format(Strings.search_scenarios.CurrentValue, ScenarioCount);
 
@@ -131,6 +139,20 @@ public partial class RouteDetailViewModel(
         ApplyFilters();
     }
 
+    partial void OnSourceChanged(SourceFilter value)
+    {
+        ApplyFilters();
+    }
+
+    // The chips hide when no scenario has a known source, which would leave a chosen filter with no way to clear it.
+    partial void OnHasScenarioSourcesChanged(bool value)
+    {
+        if (!value)
+        {
+            Source = SourceFilter.All;
+        }
+    }
+
     [RelayCommand]
     private void ShowCompletion(CompletionFilter filter)
     {
@@ -145,17 +167,27 @@ public partial class RouteDetailViewModel(
         Season = isCurrentSeason ? null : season;
     }
 
+    [RelayCommand]
+    private void ToggleSource(SourceFilter filter)
+    {
+        var isCurrentSource = Source == filter;
+
+        Source = isCurrentSource ? SourceFilter.All : filter;
+    }
+
     private void ApplyFilters()
     {
         var completion = Completion;
         var season = Season;
+        var source = Source;
 
         bool Matches(ScenarioRowViewModel row)
         {
             var matchesCompletion = MatchesCompletion(row, completion);
             var matchesSeason = MatchesSeason(row, season);
+            var matchesSource = SourceFilters.Matches(source, row.Origin);
 
-            return matchesCompletion && matchesSeason;
+            return matchesCompletion && matchesSeason && matchesSource;
         }
 
         Scenarios.Where(Matches);
@@ -191,14 +223,22 @@ public partial class RouteDetailViewModel(
     {
         scenarioService.RefreshPlayerInfo(scenarios);
 
-        var rows = scenarios.ConvertAll(scenario => new ScenarioRowViewModel(scenario));
+        var rows = scenarios.ConvertAll(CreateRow);
 
         Scenarios.Reset(rows);
         ScenarioCount = rows.Count;
+        HasScenarioSources = rows.Exists(row => row.Origin.Source is not ContentSource.None);
         CountCompleted();
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(ShowsNoMatches));
         LoadLocomotiveImages(rows);
+    }
+
+    private ScenarioRowViewModel CreateRow(Scenario scenario)
+    {
+        var origin = contentOrigins.ForScenario(scenario);
+
+        return new ScenarioRowViewModel(scenario, origin);
     }
 
     private void OnPlayerInfoUpdated()
@@ -240,6 +280,15 @@ public partial class RouteDetailViewModel(
     }
 
     [RelayCommand]
+    private void ViewOnSteam()
+    {
+        if (Route.Origin.SteamUrl is {} url)
+        {
+            launcher.OpenUri(url);
+        }
+    }
+
+    [RelayCommand]
     private void OpenInExplorer()
     {
         launcher.OpenDirectory(Route.DirectoryPath);
@@ -269,7 +318,7 @@ public partial class RouteDetailViewModel(
             return;
         }
 
-        var dialog = new EditRouteDetailsViewModel(Route.Id, details);
+        var dialog = new EditRouteDetailsViewModel(Route.Id, details, Route.Origin);
         var edited = await dialogs.Show(dialog);
 
         if (edited is null)

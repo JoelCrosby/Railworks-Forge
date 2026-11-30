@@ -1,7 +1,7 @@
 using NSubstitute;
 
 using RailworksForge.Core.Common;
-
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Services;
@@ -20,6 +20,7 @@ public class RouteDetailViewModelTests
     private readonly IDialogService _dialogs = Substitute.For<IDialogService>();
     private readonly ILauncherService _launcher = Substitute.For<ILauncherService>();
     private readonly IClipboardService _clipboard = Substitute.For<IClipboardService>();
+    private readonly IContentOriginService _origins = Fakes.ContentOrigins();
     private readonly Scenario _first = TestData.Scenario("1A01 Euston - Glasgow");
     private readonly Scenario _second = TestData.Scenario("1S96 Willesden - Shieldmuir");
     private readonly RouteDetailViewModel _page;
@@ -33,6 +34,7 @@ public class RouteDetailViewModelTests
             _scenarios,
             _routes,
             _tracks,
+            _origins,
             Substitute.For<IImageService>(),
             _navigation,
             _dialogs,
@@ -86,6 +88,81 @@ public class RouteDetailViewModelTests
 
         _page.ToggleSeasonCommand.Execute("Winter");
 
+        Assert.Equal(2, _page.Scenarios.Count);
+    }
+
+    [Fact]
+    public async Task ToggleSource_FiltersByEachScenariosOwnSourceAndTogglesOff()
+    {
+        _origins.ForScenario(_first).Returns(ContentOrigin.FromWorkshop(3001));
+        await _page.Activate();
+
+        _page.ToggleSourceCommand.Execute(SourceFilter.Workshop);
+
+        Assert.True(_page.HasScenarioSources);
+        Assert.Same(_first, Assert.Single(_page.Scenarios).Scenario);
+
+        _page.ToggleSourceCommand.Execute(SourceFilter.Other);
+
+        Assert.Same(_second, Assert.Single(_page.Scenarios).Scenario);
+
+        _page.ToggleSourceCommand.Execute(SourceFilter.Other);
+
+        Assert.Equal(SourceFilter.All, _page.Source);
+        Assert.Equal(2, _page.Scenarios.Count);
+    }
+
+    [Fact]
+    public async Task Activate_HasNoScenarioSourcesWhenNoneAreKnown()
+    {
+        await _page.Activate();
+
+        Assert.False(_page.HasScenarioSources);
+    }
+
+    [Fact]
+    public void ViewOnSteam_OpensTheRoutesStorePage()
+    {
+        var origin = ContentOrigin.FromDlc(new SteamAddOn(65255, "Settle to Carlisle"));
+        var dlcRoute = new RouteViewModel(TestData.Route(), origin);
+        var page = new RouteDetailViewModel(
+            dlcRoute,
+            _scenarios,
+            _routes,
+            _tracks,
+            _origins,
+            Substitute.For<IImageService>(),
+            _navigation,
+            _dialogs,
+            _launcher,
+            _clipboard,
+            Fakes.ImmediateDispatcher());
+
+        page.ViewOnSteamCommand.Execute(null);
+
+        _launcher.Received().OpenUri("steam://store/65255");
+    }
+
+    [Fact]
+    public void ViewOnSteam_DoesNothingWithoutAStorePage()
+    {
+        _page.ViewOnSteamCommand.Execute(null);
+
+        _launcher.DidNotReceiveWithAnyArgs().OpenUri(default!);
+    }
+
+    [Fact]
+    public async Task Activate_ClearsTheSourceFilterWhenNoScenarioHasASource()
+    {
+        _origins.ForScenario(_first).Returns(ContentOrigin.FromWorkshop(3001));
+        await _page.Activate();
+        _page.ToggleSourceCommand.Execute(SourceFilter.Workshop);
+        _origins.ForScenario(_first).Returns(ContentOrigin.None);
+        _page.Deactivate();
+
+        await _page.Activate();
+
+        Assert.Equal(SourceFilter.All, _page.Source);
         Assert.Equal(2, _page.Scenarios.Count);
     }
 

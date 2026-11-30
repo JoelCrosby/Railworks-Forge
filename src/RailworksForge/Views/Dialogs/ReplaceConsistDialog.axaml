@@ -7,6 +7,7 @@
         xmlns:vm="using:RailworksForge.ViewModels"
         xmlns:lucideAvalonia="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
         xmlns:controls="using:RailworksForge.Views.Components"
+        xmlns:converters="using:RailworksForge.Converters"
         xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
         xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
         mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="720"
@@ -41,6 +42,8 @@
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <controls:LucideIcon Icon="Folder" Width="16" Height="16" StrokeThickness="1.75" StrokeBrush="{DynamicResource TextMutedBrush}" />
                                     <TextBlock VerticalAlignment="Center" Text="{Binding Name}"/>
+                                    <controls:SourceBadge Source="{Binding Origin.Source}"
+                                                          ToolTip.Tip="{Binding Origin, Converter={x:Static converters:ValueConverters.ContentOriginTooltipConverter}}" />
                                 </StackPanel>
                             </TreeDataTemplate>
                         </TreeView.ItemTemplate>

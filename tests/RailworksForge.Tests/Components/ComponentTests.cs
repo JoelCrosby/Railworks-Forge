@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 
 using CommunityToolkit.Mvvm.Input;
 
+using RailworksForge.Core.Content;
 using RailworksForge.Views.Components;
 
 namespace RailworksForge.Tests.Components;
@@ -210,6 +211,7 @@ public class ComponentTests
                 new UniformWrapPanel { Children = { new Border { Height = 20 } } },
                 new BlueprintSummary { Provider = "DTG", Product = "WCML", BlueprintId = @"RailVehicles\Class390.xml" },
                 new AcquisitionStateIcon(),
+                new SourceBadge { Source = ContentSource.Dlc, Text = "DLC" },
                 new LoadingSpinner(),
             };
             var panel = new StackPanel();
@@ -226,6 +228,39 @@ public class ComponentTests
 
             Assert.NotNull(frame);
             Assert.Empty(unstyled);
+        });
+    }
+
+    [Fact]
+    public Task SourceBadge_IsHiddenWithoutASource()
+    {
+        return ComponentSession.Run(() =>
+        {
+            var badge = new SourceBadge { Text = "DLC" };
+
+            Show(badge);
+
+            Assert.False(badge.IsVisible);
+
+            badge.Source = ContentSource.Workshop;
+
+            Assert.True(badge.IsVisible);
+        });
+    }
+
+    [Fact]
+    public Task SourceBadge_IsAnIconOnlyCircleWithoutText()
+    {
+        return ComponentSession.Run(() =>
+        {
+            var iconOnly = new SourceBadge { Source = ContentSource.Dlc };
+            var labelled = new SourceBadge { Source = ContentSource.Dlc, Text = "DLC · Settle to Carlisle" };
+            var panel = new StackPanel { Children = { iconOnly, labelled } };
+
+            Show(panel);
+
+            Assert.Equal(22, iconOnly.Bounds.Width);
+            Assert.True(labelled.Bounds.Width > 100);
         });
     }
 

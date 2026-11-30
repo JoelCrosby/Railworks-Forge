@@ -52,7 +52,16 @@
                 </DataGridTemplateColumn>
 
                 <DataGridTextColumn Header="{echoes:Translate {x:Static translations:Strings.name}}" Binding="{Binding Name}" Width="*" />
-                <DataGridTextColumn Header="{echoes:Translate {x:Static translations:Strings.packaging_type}}" Binding="{Binding PackagingType, Converter={x:Static converters:ValueConverters.PackagingTypeConverter}}" />
+                <DataGridTemplateColumn Header="{echoes:Translate {x:Static translations:Strings.source}}" Width="300" SortMemberPath="Origin.Source">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="vm:RouteViewModel">
+                            <components:SourceBadge Margin="12,0"
+                                                    Source="{Binding Origin.Source}"
+                                                    Text="{Binding Origin, Converter={x:Static converters:ValueConverters.ContentOriginConverter}}"
+                                                    ToolTip.Tip="{Binding Origin, Converter={x:Static converters:ValueConverters.ContentOriginTooltipConverter}}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
             </DataGrid.Columns>
 
             <DataGrid.ContextMenu>

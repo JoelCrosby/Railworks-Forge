@@ -33,6 +33,9 @@
                                Description="{Binding Scenario.Description}">
             <components:PageHeader.Badges>
                 <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <components:SourceBadge Source="{Binding Origin.Source}"
+                                            Text="{Binding Origin, Converter={x:Static converters:ValueConverters.ContentOriginConverter}}"
+                                            ToolTip.Tip="{Binding Origin, Converter={x:Static converters:ValueConverters.ContentOriginTooltipConverter}}" />
                     <components:Badge Content="{Binding Scenario.ScenarioClass, Converter={x:Static converters:ValueConverters.ScenarioClassConverter}}" />
                     <components:Badge Content="{Binding Scenario.Duration, Converter={x:Static converters:ValueConverters.DurationConverter}}" />
                     <components:Badge Content="{Binding Scenario.Season, Converter={x:Static converters:ValueConverters.SeasonConverter}}"
@@ -53,6 +56,13 @@
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_backups_folder}}" Command="{Binding OpenBackupsFolderCommand}" />
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.view_on_steam}}"
+                                          Command="{Binding ViewOnSteamCommand}"
+                                          IsVisible="{Binding Origin.SteamUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <MenuItem.Icon>
+                                        <components:LucideIcon Icon="ExternalLink" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <Separator />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.convert_bin_to_xml}}" Command="{Binding ExportBinToXmlCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.convert_xml_to_bin}}" Command="{Binding ConvertXmlToBinCommand}" />

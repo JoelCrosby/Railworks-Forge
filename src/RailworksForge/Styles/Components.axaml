@@ -15,6 +15,7 @@
     <StyleInclude Source="avares://RailworksForge/Views/Components/SearchBox.axaml" />
     <StyleInclude Source="avares://RailworksForge/Views/Components/SectionHeader.axaml" />
     <StyleInclude Source="avares://RailworksForge/Views/Components/SelectionToolbar.axaml" />
+    <StyleInclude Source="avares://RailworksForge/Views/Components/SourceBadge.axaml" />
     <StyleInclude Source="avares://RailworksForge/Views/Components/SettingsSection.axaml" />
     <StyleInclude Source="avares://RailworksForge/Views/Components/TaskIndicator.axaml" />
     <StyleInclude Source="avares://RailworksForge/Views/Components/Thumbnail.axaml" />

@@ -1,4 +1,5 @@
 using RailworksForge.Core.Common;
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Tests.Support;
@@ -138,6 +139,32 @@ public class EditDetailsViewModelTests
         Assert.NotNull(result);
         Assert.Equal("Tirol Österreich", result.Name[GameLanguage.German]);
         Assert.Equal("Tirol Austria", result.Name[GameLanguage.English]);
+    }
+
+    [Fact]
+    public void Route_ShowsTheDlcNoticeInPlaceOfTheLockedOne()
+    {
+        var name = LocalisedText.From((GameLanguage.English, "Tirol Austria"));
+        var details = new RouteDetails { Name = name, IsLocked = true };
+        var origin = ContentOrigin.FromDlc(new SteamAddOn(65255, null));
+
+        var lockedDialog = new EditRouteDetailsViewModel("route-id", details);
+        var dlcDialog = new EditRouteDetailsViewModel("route-id", details, origin);
+
+        Assert.True(lockedDialog.ShowsLockedWarning);
+        Assert.False(lockedDialog.IsDlc);
+        Assert.False(dlcDialog.ShowsLockedWarning);
+        Assert.True(dlcDialog.IsDlc);
+    }
+
+    [Fact]
+    public void Scenario_ShowsTheDlcNoticeForDlcScenarios()
+    {
+        var origin = ContentOrigin.FromDlc(new SteamAddOn(65255, null));
+
+        var dialog = new EditScenarioDetailsViewModel(_details, origin);
+
+        Assert.True(dialog.IsDlc);
     }
 
     [Fact]

@@ -1,17 +1,29 @@
+using RailworksForge.Core.Content;
+
 namespace RailworksForge.Core.Assets;
 
 public class BrowserDirectory
 {
-    public List<BrowserDirectory> Subfolders => GetVehicleDirectories();
+    private List<BrowserDirectory>? _subfolders;
+
+    public List<BrowserDirectory> Subfolders => _subfolders ??= GetVehicleDirectories();
 
     public string Name { get; }
     public string SearchIndex { get; }
     public AssetDirectory AssetDirectory { get; }
 
+    public ContentOrigin Origin { get; init; } = ContentOrigin.None;
+
+    private IContentOriginService Origins { get; }
+
     private Func<ProductDirectory, bool> ChildPredicate { get; }
 
-    public BrowserDirectory(AssetDirectory baseDirectory, Func<ProductDirectory, bool> childPredicate)
+    public BrowserDirectory(
+        AssetDirectory baseDirectory,
+        Func<ProductDirectory, bool> childPredicate,
+        IContentOriginService origins)
     {
+        Origins = origins;
         AssetDirectory = baseDirectory;
         Name = baseDirectory.Name;
         ChildPredicate = childPredicate;
@@ -24,17 +36,20 @@ public class BrowserDirectory
         {
             return providerDirectory.Products
                 .Where(ChildPredicate)
-                .Select(e => new BrowserDirectory(e, ChildPredicate))
+                .Select(product => new BrowserDirectory(product, ChildPredicate, Origins)
+                {
+                    Origin = Origins.ForProduct(Name, product.Name),
+                })
                 .ToList();
         }
 
         return [];
     }
 
-    public static List<BrowserDirectory> ViewAllBrowser()
+    public static List<BrowserDirectory> ViewAllBrowser(IContentOriginService origins)
     {
         return AssetDatabase.Open.ProviderDirectories
-            .Select(e => new BrowserDirectory(e, _ => true))
+            .Select(e => new BrowserDirectory(e, _ => true, origins))
             .ToList();
     }
 }

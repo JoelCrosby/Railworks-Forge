@@ -46,6 +46,56 @@ public sealed class ScenarioServiceTests : IDisposable
 
         Assert.Equal(["Alpha", "Bravo"], scenarios.Select(scenario => scenario.Name));
         Assert.All(scenarios, scenario => Assert.Equal(PackagingType.Packed, scenario.PackagingType));
+        Assert.All(scenarios, scenario => Assert.Equal(ScenarioArchive.MainContent, scenario.RouteArchive));
+    }
+
+    [Fact]
+    public void GetScenarios_MarksScenariosFromOtherArchivesSeparately()
+    {
+        WritePackedScenarios("LocoAddOnScenarios.ap", ("a-id", "Alpha"));
+
+        var scenario = Assert.Single(_service.GetScenarios(CreateRoute()));
+
+        Assert.Equal(ScenarioArchive.Other, scenario.RouteArchive);
+    }
+
+    [Fact]
+    public void GetScenarios_MarksOnlyLooseScenariosWithAPackedOriginalAsInTheRouteArchive()
+    {
+        WritePackedScenarios(("a-id", "Packed"));
+        WriteLooseScenario("a-id", "Edited", "ScenarioProperties.xml");
+        WriteLooseScenario("b-id", "Own", "ScenarioProperties.xml");
+
+        var scenarios = _service.GetScenarios(CreateRoute());
+
+        Assert.Equal(ScenarioArchive.MainContent, scenarios.Single(scenario => scenario.Id == "a-id").RouteArchive);
+        Assert.Equal(ScenarioArchive.None, scenarios.Single(scenario => scenario.Id == "b-id").RouteArchive);
+    }
+
+    [Fact]
+    public void Refresh_KeepsTheArchiveTheScenarioWasExtractedFrom()
+    {
+        WritePackedScenarios(("a-id", "Packed"));
+        WriteLooseScenario("a-id", "Edited", "ScenarioProperties.xml");
+        var scenario = Assert.Single(_service.GetScenarios(CreateRoute()));
+
+        var refreshed = scenario.Refresh();
+
+        Assert.NotNull(refreshed);
+        Assert.Equal(ScenarioArchive.MainContent, refreshed.RouteArchive);
+    }
+
+    [Fact]
+    public void GetScenarios_ReadsTheWorkshopId()
+    {
+        var directory = Directory.CreateDirectory(Path.Join(_routeDirectory.FullName, "Scenarios", "a-id"));
+        var xml = PropertiesXml("a-id", "Alpha", workshopId: 2884911234);
+
+        File.WriteAllText(Path.Join(directory.FullName, "ScenarioProperties.xml"), xml);
+
+        var scenario = Assert.Single(_service.GetScenarios(CreateRoute()));
+
+        Assert.Equal(2884911234UL, scenario.WorkshopId);
     }
 
     [Fact]
@@ -94,7 +144,12 @@ public sealed class ScenarioServiceTests : IDisposable
 
     private void WritePackedScenarios(params (string Id, string Name)[] scenarios)
     {
-        var archivePath = Path.Join(_routeDirectory.FullName, "MainContent.ap");
+        WritePackedScenarios("MainContent.ap", scenarios);
+    }
+
+    private void WritePackedScenarios(string archiveName, params (string Id, string Name)[] scenarios)
+    {
+        var archivePath = Path.Join(_routeDirectory.FullName, archiveName);
         using var archive = ZipFile.Open(archivePath, ZipArchiveMode.Create);
 
         foreach (var (id, name) in scenarios)
@@ -106,12 +161,13 @@ public sealed class ScenarioServiceTests : IDisposable
         }
     }
 
-    private static string PropertiesXml(string id, string name)
+    private static string PropertiesXml(string id, string name, ulong workshopId = 0)
     {
         return $"""
             <?xml version="1.0" encoding="utf-8"?>
             <cScenarioProperties xmlns:d="http://www.kuju.com/TnT/2003/Delta" d:version="1.0">
                 <ID><cGUID><DevString d:type="cDeltaString">{id}</DevString></cGUID></ID>
+                <WorkshopId d:type="sUInt64">{workshopId}</WorkshopId>
                 <DisplayName>
                     <Localisation-cUserLocalisedString>
                         <English d:type="cDeltaString">{name}</English>

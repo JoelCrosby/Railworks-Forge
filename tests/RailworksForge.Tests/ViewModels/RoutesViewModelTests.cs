@@ -1,5 +1,6 @@
 using NSubstitute;
 
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Routes;
 using RailworksForge.Services;
 using RailworksForge.Tests.Support;
@@ -14,6 +15,7 @@ public class RoutesViewModelTests
     private readonly ILauncherService _launcher = Substitute.For<ILauncherService>();
     private readonly IClipboardService _clipboard = Substitute.For<IClipboardService>();
     private readonly IRecentRoutesService _recentRoutes = Substitute.For<IRecentRoutesService>();
+    private readonly IContentOriginService _origins = Fakes.ContentOrigins();
     private readonly RoutesViewModel _page;
 
     public RoutesViewModelTests()
@@ -27,7 +29,83 @@ public class RoutesViewModelTests
             _launcher,
             _clipboard,
             Fakes.ImmediateDispatcher(),
-            _recentRoutes);
+            _recentRoutes,
+            _origins);
+    }
+
+    [Fact]
+    public async Task Activate_CountsRoutesBySource()
+    {
+        _origins.ForRoute(Arg.Is<Route>(route => route.Name == "Settle Carlisle"))
+            .Returns(ContentOrigin.FromDlc(new SteamAddOn(65255, "Settle to Carlisle")));
+
+        await _page.Activate();
+
+        Assert.Equal(1, _page.DlcCount);
+        Assert.Equal(0, _page.WorkshopCount);
+        Assert.Equal(1, _page.OtherCount);
+        Assert.True(_page.HasRouteSources);
+    }
+
+    [Fact]
+    public async Task ShowSource_FiltersTheRoutes()
+    {
+        _origins.ForRoute(Arg.Is<Route>(route => route.Name == "Settle Carlisle"))
+            .Returns(ContentOrigin.FromDlc(new SteamAddOn(65255, "Settle to Carlisle")));
+        await _page.Activate();
+
+        _page.ShowSourceCommand.Execute(SourceFilter.Dlc);
+
+        Assert.Equal("Settle Carlisle", Assert.Single(_page.Routes).Name);
+
+        _page.ShowSourceCommand.Execute(SourceFilter.All);
+
+        Assert.Equal(2, _page.Routes.Count);
+    }
+
+    [Fact]
+    public async Task ShowSource_KeepsFilteringAfterASortChangeAndAlongsideSearch()
+    {
+        _origins.ForRoute(Arg.Is<Route>(route => route.Name == "Settle Carlisle"))
+            .Returns(ContentOrigin.FromDlc(new SteamAddOn(65255, "Settle to Carlisle")));
+        await _page.Activate();
+
+        _page.ShowSourceCommand.Execute(SourceFilter.Dlc);
+        _page.SortOrder = RouteSortOrder.RecentlyOpened;
+
+        Assert.Equal("Settle Carlisle", Assert.Single(_page.Routes).Name);
+
+        _page.SearchTerm = "west";
+
+        Assert.Empty(_page.Routes);
+
+        _page.SearchTerm = null;
+
+        Assert.Equal("Settle Carlisle", Assert.Single(_page.Routes).Name);
+    }
+
+    [Fact]
+    public async Task InvalidatedRoutes_ClearTheSourceFilterWhenNoSourcesRemain()
+    {
+        _origins.ForRoute(Arg.Is<Route>(route => route.Name == "Settle Carlisle"))
+            .Returns(ContentOrigin.FromDlc(new SteamAddOn(65255, "Settle to Carlisle")));
+        await _page.Activate();
+        _page.ShowSourceCommand.Execute(SourceFilter.Dlc);
+        _routes.GetRoutes().Returns([TestData.Route("Newly Installed"), TestData.Route("West Coast Main Line")]);
+
+        _routes.RoutesInvalidated += Raise.Event<Action>();
+
+        await Wait.Until(() => _page.Routes.Count == 2, "routes to reload unfiltered");
+        Assert.Equal(SourceFilter.All, _page.Source);
+        Assert.False(_page.HasRouteSources);
+    }
+
+    [Fact]
+    public async Task Activate_HasNoRouteSourcesWhenNoneAreKnown()
+    {
+        await _page.Activate();
+
+        Assert.False(_page.HasRouteSources);
     }
 
     [Fact]

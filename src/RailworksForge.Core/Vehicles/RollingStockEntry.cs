@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Extensions;
 
 namespace RailworksForge.Core.Vehicles;
@@ -15,6 +16,8 @@ public class RollingStockEntry
     public required string DisplayName { get; init; }
 
     public required BlueprintType BlueprintType { get; init; }
+
+    public ContentOrigin Origin { get; init; } = ContentOrigin.None;
 
     public string Name
     {

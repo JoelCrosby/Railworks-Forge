@@ -4,6 +4,7 @@ using System.Text;
 
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Serialization;
 
 using Serilog;
@@ -37,10 +38,12 @@ public sealed class VehicleIndex : IVehicleIndex
 {
     private readonly string _assetsPath;
     private readonly VehicleIndexDatabase _database;
+    private readonly IContentOriginService _origins;
     private readonly SemaphoreSlim _refreshLock = new(1);
 
-    public VehicleIndex(string assetsPath, string databaseDirectory)
+    public VehicleIndex(string assetsPath, string databaseDirectory, IContentOriginService origins)
     {
+        _origins = origins;
         _assetsPath = Path.GetFullPath(assetsPath);
 
         var identity = SHA256.HashData(Encoding.UTF8.GetBytes(_assetsPath));
@@ -51,7 +54,7 @@ public sealed class VehicleIndex : IVehicleIndex
 
     public Task<VehicleSearchResult> SearchAsync(string? search, int limit, CancellationToken token = default)
     {
-        return Task.Run(() => _database.Search(search, limit, token), token);
+        return Task.Run(() => _database.Search(search, limit, _origins, token), token);
     }
 
     public async Task<VehicleIndexProgress> RefreshAsync(

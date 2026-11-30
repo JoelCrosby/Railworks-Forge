@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using RailworksForge.Core.Common;
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Routes;
 using RailworksForge.Translations;
 
@@ -10,10 +11,12 @@ namespace RailworksForge.ViewModels;
 public partial class EditRouteDetailsViewModel : DialogViewModel<RouteDetails>
 {
     private readonly RouteDetails _original;
+    private readonly ContentOrigin _origin;
 
-    public EditRouteDetailsViewModel(string routeId, RouteDetails details)
+    public EditRouteDetailsViewModel(string routeId, RouteDetails details, ContentOrigin? origin = null)
     {
         _original = details;
+        _origin = origin ?? ContentOrigin.None;
         RouteId = routeId;
         Edited = details;
         SelectedLanguage = details.Name.FirstLanguageWithText ?? GameLanguage.English;
@@ -29,6 +32,11 @@ public partial class EditRouteDetailsViewModel : DialogViewModel<RouteDetails>
     public bool HasAuthoredLanguage => AuthoredLanguage.Length > 0;
 
     public bool IsLocked => _original.IsLocked;
+
+    public bool IsDlc => _origin.Source is ContentSource.Dlc;
+
+    // The DLC notice already says a game update can undo the changes, so the locked one would repeat it.
+    public bool ShowsLockedWarning => IsLocked && !IsDlc;
 
     public bool IsWorkshopItem => _original.IsWorkshopItem;
 

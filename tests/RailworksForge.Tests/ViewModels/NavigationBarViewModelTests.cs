@@ -264,6 +264,7 @@ public class NavigationBarViewModelTests
             Substitute.For<ILauncherService>(),
             Substitute.For<IImageService>(),
             Substitute.For<IScenarioService>(),
-            Substitute.For<ISavedConsistService>());
+            Substitute.For<ISavedConsistService>(),
+            Fakes.ContentOrigins());
     }
 }

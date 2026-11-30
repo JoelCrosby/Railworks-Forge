@@ -165,6 +165,7 @@ public class RouteService : IRouteService
         var id = Directory.GetParent(path)?.Name ?? string.Empty;
         var name = doc.SelectLocalisedStringContent("DisplayName");
         var directoryPath = Directory.GetParent(path)?.FullName ?? string.Empty;
+        var workshopId = doc.DocumentElement.ReadUnsignedLong("WorkshopId");
 
         return new Route
         {
@@ -173,6 +174,7 @@ public class RouteService : IRouteService
             RoutePropertiesPath = path,
             DirectoryPath = directoryPath,
             PackagingType = path.EndsWith(".xml") ? PackagingType.Unpacked : PackagingType.Packed,
+            WorkshopId = workshopId,
         };
     }
 }

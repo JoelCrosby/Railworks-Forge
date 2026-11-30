@@ -320,6 +320,16 @@
                                             <bh:ItemDoubleTapCommandBehaviour Command="{Binding ConfirmPickCommand}" />
                                         </i:Interaction.Behaviors>
                                         <DataGrid.Columns>
+                                            <!-- Search results are paged, so sorting by source would only reorder the loaded page. -->
+                                            <DataGridTemplateColumn Width="44" CanUserSort="False">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate DataType="vehicles:RollingStockEntry">
+                                                        <components:SourceBadge HorizontalAlignment="Center"
+                                                                                Source="{Binding Origin.Source}"
+                                                                                ToolTip.Tip="{Binding Origin, Converter={x:Static converters:ValueConverters.ContentOriginTooltipConverter}}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
                                             <DataGridTextColumn Header="{echoes:Translate {x:Static translations:Strings.name}}" Binding="{Binding Name}" />
                                             <DataGridTemplateColumn Header="{echoes:Translate {x:Static translations:Strings.type}}"
                                                                     SortMemberPath="BlueprintType"
@@ -353,6 +363,8 @@
                                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                                     <components:LucideIcon Icon="Folder" Width="16" Height="16" StrokeThickness="1.75" StrokeBrush="{DynamicResource TextMutedBrush}" />
                                                     <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                                                    <components:SourceBadge Source="{Binding Origin.Source}"
+                                                                            ToolTip.Tip="{Binding Origin, Converter={x:Static converters:ValueConverters.ContentOriginTooltipConverter}}" />
                                                 </StackPanel>
                                             </TreeDataTemplate>
                                         </TreeView.ItemTemplate>

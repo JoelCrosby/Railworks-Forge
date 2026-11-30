@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using RailworksForge.Core.Consists;
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Services;
 using RailworksForge.Translations;
@@ -35,6 +36,8 @@ public partial class ScenarioDetailViewModel : ViewModelBase
         get;
         private set => SetProperty(ref field, value, ReferenceEqualityComparer.Instance);
     }
+
+    public ContentOrigin Origin { get; }
 
     [ObservableProperty]
     public partial string? SearchTerm { get; set; }
@@ -73,9 +76,11 @@ public partial class ScenarioDetailViewModel : ViewModelBase
         ILauncherService launcher,
         IImageService images,
         IScenarioService scenarios,
-        ISavedConsistService savedConsists)
+        ISavedConsistService savedConsists,
+        IContentOriginService contentOrigins)
     {
         Scenario = scenario;
+        Origin = contentOrigins.ForScenario(scenario);
         _navigation = navigation;
         _dialogs = dialogs;
         _launcher = launcher;
@@ -224,6 +229,15 @@ public partial class ScenarioDetailViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void ViewOnSteam()
+    {
+        if (Origin.SteamUrl is {} url)
+        {
+            _launcher.OpenUri(url);
+        }
+    }
+
+    [RelayCommand]
     private void OpenInExplorer()
     {
         _launcher.OpenDirectory(Scenario.BrowsableDirectoryPath);
@@ -279,7 +293,7 @@ public partial class ScenarioDetailViewModel : ViewModelBase
             return;
         }
 
-        var dialog = new EditScenarioDetailsViewModel(details);
+        var dialog = new EditScenarioDetailsViewModel(details, Origin);
         var edited = await _dialogs.Show(dialog);
 
         if (edited is null)

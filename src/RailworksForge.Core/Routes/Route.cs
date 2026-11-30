@@ -24,6 +24,8 @@ public record Route
 
     public required PackagingType PackagingType { get; init; }
 
+    public ulong WorkshopId { get; init; }
+
     public string MainContentArchivePath => Path.Join(DirectoryPath, "MainContent.ap");
 
     public string TracksBinaryPath => Path.Join(DirectoryPath, "Networks", "Tracks.bin");

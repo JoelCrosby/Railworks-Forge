@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using RailworksForge.Core.Common;
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Translations;
 
@@ -21,10 +22,12 @@ public partial class EditScenarioDetailsViewModel : DialogViewModel<ScenarioDeta
     private const int MaxRating = 5;
 
     private readonly ScenarioDetails _original;
+    private readonly ContentOrigin _origin;
 
-    public EditScenarioDetailsViewModel(ScenarioDetails details)
+    public EditScenarioDetailsViewModel(ScenarioDetails details, ContentOrigin? origin = null)
     {
         _original = details;
+        _origin = origin ?? ContentOrigin.None;
         Edited = details;
         RatingOptions = Enumerable.Range(1, MaxRating).Select(CreateRatingOption).ToList();
         SeasonOptions = CreateSeasonOptions();
@@ -46,6 +49,8 @@ public partial class EditScenarioDetailsViewModel : DialogViewModel<ScenarioDeta
     public ScenarioClass ScenarioClass => _original.ScenarioClass;
 
     public bool IsWorkshopItem => _original.IsWorkshopItem;
+
+    public bool IsDlc => _origin.Source is ContentSource.Dlc;
 
     // Holds the text for every language; the fields below show the selected language's part of it.
     [ObservableProperty]

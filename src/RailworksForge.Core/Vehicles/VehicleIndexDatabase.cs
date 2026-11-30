@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 
 using RailworksForge.Core.Assets;
+using RailworksForge.Core.Content;
 
 namespace RailworksForge.Core.Vehicles;
 
@@ -80,7 +81,11 @@ internal sealed class VehicleIndexDatabase
         return connection;
     }
 
-    public VehicleSearchResult Search(string? search, int limit, CancellationToken token)
+    public VehicleSearchResult Search(
+        string? search,
+        int limit,
+        IContentOriginService origins,
+        CancellationToken token)
     {
         using var connection = Open();
         using var transaction = connection.BeginTransaction(deferred: true);
@@ -109,6 +114,10 @@ internal sealed class VehicleIndexDatabase
         while (reader.Read())
         {
             token.ThrowIfCancellationRequested();
+
+            var provider = reader.GetString(3);
+            var product = reader.GetString(4);
+
             vehicles.Add(new RollingStockEntry
             {
                 DisplayName = reader.GetString(0),
@@ -116,10 +125,11 @@ internal sealed class VehicleIndexDatabase
                 BlueprintType = (BlueprintType)reader.GetInt32(2),
                 Blueprint = new Blueprint
                 {
-                    BlueprintSetIdProvider = reader.GetString(3),
-                    BlueprintSetIdProduct = reader.GetString(4),
+                    BlueprintSetIdProvider = provider,
+                    BlueprintSetIdProduct = product,
                     BlueprintId = reader.GetString(5),
                 },
+                Origin = origins.ForProduct(provider, product),
             });
         }
 

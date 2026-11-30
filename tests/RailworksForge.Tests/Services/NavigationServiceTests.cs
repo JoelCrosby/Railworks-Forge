@@ -30,6 +30,7 @@ public class NavigationServiceTests
         services.AddSingleton(Substitute.For<ILauncherService>());
         services.AddSingleton(Substitute.For<IClipboardService>());
         services.AddSingleton(Substitute.For<IRecentRoutesService>());
+        services.AddSingleton(Fakes.ContentOrigins());
         services.AddSingleton(Substitute.For<IThemeService>());
         services.AddSingleton(Substitute.For<IStoragePickerService>());
         services.AddSingleton(Substitute.For<IAppLifetimeService>());

@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using Echoes;
 
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Routes;
 using RailworksForge.Services;
 using RailworksForge.Translations;
@@ -26,6 +27,7 @@ public partial class RoutesViewModel : ViewModelBase
     private readonly IClipboardService _clipboard;
     private readonly IDispatcher _dispatcher;
     private readonly IRecentRoutesService _recentRoutes;
+    private readonly IContentOriginService _contentOrigins;
 
     private readonly BackgroundImageLoader _imageLoader = new();
 
@@ -38,7 +40,8 @@ public partial class RoutesViewModel : ViewModelBase
         ILauncherService launcher,
         IClipboardService clipboard,
         IDispatcher dispatcher,
-        IRecentRoutesService recentRoutes)
+        IRecentRoutesService recentRoutes,
+        IContentOriginService contentOrigins)
     {
         _routeService = routeService;
         _navigation = navigation;
@@ -47,6 +50,7 @@ public partial class RoutesViewModel : ViewModelBase
         _clipboard = clipboard;
         _dispatcher = dispatcher;
         _recentRoutes = recentRoutes;
+        _contentOrigins = contentOrigins;
 
         TranslationProvider.OnCultureChanged += (_, _) => OnCultureChanged();
         _routeService.RoutesInvalidated += OnRoutesInvalidated;
@@ -102,7 +106,23 @@ public partial class RoutesViewModel : ViewModelBase
     public partial string? SearchTerm { get; set; }
 
     [ObservableProperty]
+    public partial SourceFilter Source { get; set; }
+
+    [ObservableProperty]
+    public partial int DlcCount { get; set; }
+
+    [ObservableProperty]
+    public partial int WorkshopCount { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRouteSources))]
+    public partial int OtherCount { get; set; }
+
+    public bool HasRouteSources => OtherCount < RouteCount;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SearchPlaceholder))]
+    [NotifyPropertyChangedFor(nameof(HasRouteSources))]
     public partial int RouteCount { get; set; }
 
     [ObservableProperty]
@@ -127,6 +147,12 @@ public partial class RoutesViewModel : ViewModelBase
     partial void OnSearchTermChanged(string? value)
     {
         Routes.Filter(value);
+        OnPropertyChanged(nameof(StatusText));
+    }
+
+    partial void OnSourceChanged(SourceFilter value)
+    {
+        Routes.Where(route => SourceFilters.Matches(value, route.Origin));
         OnPropertyChanged(nameof(StatusText));
     }
 
@@ -184,14 +210,38 @@ public partial class RoutesViewModel : ViewModelBase
         {
             var routes = await _routeService.GetRoutes().WaitAsync(token);
 
-            return routes.Select(route => new RouteViewModel(route)).ToList();
+            return routes.Select(route => new RouteViewModel(route, _contentOrigins.ForRoute(route))).ToList();
         }, models =>
         {
             ShowRoutes(models);
+            CountSources(models);
             RouteCount = models.Count;
+            ClearSourceWithoutSources();
             _hasLoadedRoutes = true;
             _imageLoader.Load(models, route => _images.GetRouteImage(route.Model), (route, image) => route.ImageBitmap = image);
         });
+    }
+
+    // The chips hide when no route has a known source, which would leave a chosen filter with no way to clear it.
+    private void ClearSourceWithoutSources()
+    {
+        if (!HasRouteSources)
+        {
+            Source = SourceFilter.All;
+        }
+    }
+
+    private void CountSources(List<RouteViewModel> routes)
+    {
+        DlcCount = routes.Count(route => route.Origin.Source is ContentSource.Dlc);
+        WorkshopCount = routes.Count(route => route.Origin.Source is ContentSource.Workshop);
+        OtherCount = routes.Count(route => route.Origin.Source is ContentSource.None);
+    }
+
+    [RelayCommand]
+    private void ShowSource(SourceFilter filter)
+    {
+        Source = filter;
     }
 
     [RelayCommand]

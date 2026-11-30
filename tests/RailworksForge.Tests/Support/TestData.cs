@@ -138,7 +138,7 @@ public static class TestData
             ContainsPreloadData = true,
         };
 
-        return new BrowserDirectory(product, _ => true);
+        return new BrowserDirectory(product, _ => true, Fakes.ContentOrigins());
     }
 
     public static BrowserDirectory ProviderDirectory(string name = "DTG")
@@ -150,7 +150,7 @@ public static class TestData
             Products = [],
         };
 
-        return new BrowserDirectory(provider, _ => true);
+        return new BrowserDirectory(provider, _ => true, Fakes.ContentOrigins());
     }
 
     public static Track Track(string name = "Concrete Sleepers")

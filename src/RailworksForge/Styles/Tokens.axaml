@@ -23,6 +23,10 @@
             <SolidColorBrush x:Key="WarningForegroundBrush">#FF7A4B00</SolidColorBrush>
             <SolidColorBrush x:Key="SuccessSubtleBrush">#FFDCF5E3</SolidColorBrush>
             <SolidColorBrush x:Key="SuccessForegroundBrush">#FF14532D</SolidColorBrush>
+            <SolidColorBrush x:Key="DlcSubtleBrush">#FFEDE9FE</SolidColorBrush>
+            <SolidColorBrush x:Key="DlcForegroundBrush">#FF5B21B6</SolidColorBrush>
+            <SolidColorBrush x:Key="WorkshopSubtleBrush">#FFCCFBF1</SolidColorBrush>
+            <SolidColorBrush x:Key="WorkshopForegroundBrush">#FF115E59</SolidColorBrush>
             <SolidColorBrush x:Key="ThumbnailBrush">#FFE4E7EC</SolidColorBrush>
 
             <SolidColorBrush x:Key="SuccessBrush">DarkGreen</SolidColorBrush>
@@ -88,6 +92,10 @@
             <SolidColorBrush x:Key="WarningForegroundBrush">#FFFDE68A</SolidColorBrush>
             <SolidColorBrush x:Key="SuccessSubtleBrush">#FF14321F</SolidColorBrush>
             <SolidColorBrush x:Key="SuccessForegroundBrush">#FF86EFAC</SolidColorBrush>
+            <SolidColorBrush x:Key="DlcSubtleBrush">#FF2A2140</SolidColorBrush>
+            <SolidColorBrush x:Key="DlcForegroundBrush">#FFC4B5FD</SolidColorBrush>
+            <SolidColorBrush x:Key="WorkshopSubtleBrush">#FF132F2C</SolidColorBrush>
+            <SolidColorBrush x:Key="WorkshopForegroundBrush">#FF5EEAD4</SolidColorBrush>
             <SolidColorBrush x:Key="ThumbnailBrush">#FF2B3240</SolidColorBrush>
 
             <SolidColorBrush x:Key="SuccessBrush">LightGreen</SolidColorBrush>

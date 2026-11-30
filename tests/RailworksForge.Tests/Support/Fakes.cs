@@ -4,6 +4,8 @@ using Avalonia.Threading;
 
 using NSubstitute;
 
+using RailworksForge.Core.Content;
+using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
 
 namespace RailworksForge.Tests.Support;
@@ -19,6 +21,17 @@ public static class Fakes
             .Do(call => call.Arg<Action>().Invoke());
 
         return dispatcher;
+    }
+
+    public static IContentOriginService ContentOrigins()
+    {
+        var origins = Substitute.For<IContentOriginService>();
+
+        origins.ForRoute(Arg.Any<Route>()).Returns(ContentOrigin.None);
+        origins.ForScenario(Arg.Any<Scenario>()).Returns(ContentOrigin.None);
+        origins.ForProduct(Arg.Any<string>(), Arg.Any<string>()).Returns(ContentOrigin.None);
+
+        return origins;
     }
 
     public static IScenarioEditor Editor(IScenarioEditSession session, Scenario? scenario = null)

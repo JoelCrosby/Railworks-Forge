@@ -5,6 +5,7 @@ using Avalonia.Media.Imaging;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
 
@@ -34,10 +35,12 @@ public partial class RouteViewModel : ObservableObject
 
     public PackagingType PackagingType { get; }
 
+    public ContentOrigin Origin { get; }
+
     [ObservableProperty]
     public partial Bitmap? ImageBitmap { get; set; }
 
-    public RouteViewModel(Route route)
+    public RouteViewModel(Route route, ContentOrigin? origin = null)
     {
         Id = route.Id;
         Name = route.Name;
@@ -45,6 +48,7 @@ public partial class RouteViewModel : ObservableObject
         RoutePropertiesPath = route.RoutePropertiesPath;
         DirectoryPath = route.DirectoryPath;
         PackagingType = route.PackagingType;
+        Origin = origin ?? ContentOrigin.None;
         Model = route;
     }
 

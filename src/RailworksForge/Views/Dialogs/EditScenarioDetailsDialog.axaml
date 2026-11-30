@@ -53,6 +53,9 @@
                 <Border Classes="warning-notice" IsVisible="{Binding IsWorkshopItem}">
                     <TextBlock Text="{echoes:Translate {x:Static translations:Strings.details_workshop_warning_scenario}}" />
                 </Border>
+                <Border Classes="warning-notice" IsVisible="{Binding IsDlc}">
+                    <TextBlock Text="{echoes:Translate {x:Static translations:Strings.details_dlc_warning_scenario}}" />
+                </Border>
 
                 <StackPanel Spacing="8">
                     <TextBlock Classes="group-label" Text="{echoes:Translate {x:Static translations:Strings.details_text_section}}" />

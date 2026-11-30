@@ -23,6 +23,29 @@ public class LauncherService : ILauncherService
         OpenDirectory(path);
     }
 
+    public void OpenUri(string uri)
+    {
+        _ = LaunchUri(uri);
+    }
+
+    private static async Task LaunchUri(string uri)
+    {
+        try
+        {
+            var launcher = Utils.GetApplicationWindow().Launcher;
+            var launched = await launcher.LaunchUriAsync(new Uri(uri));
+
+            if (!launched)
+            {
+                Log.Warning("Could not open {Uri}", uri);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "Failed to open {Uri}", uri);
+        }
+    }
+
     private static async Task LaunchDirectory(string path)
     {
         try

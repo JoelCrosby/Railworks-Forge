@@ -73,6 +73,37 @@
             </Border>
         </Grid>
 
+        <WrapPanel DockPanel.Dock="Top" Margin="24,0,24,8" ItemSpacing="8" LineSpacing="8" IsVisible="{Binding HasRouteSources}">
+            <Button Classes="chip" Classes.on="{Binding Source, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SourceFilter.All}}"
+                    Command="{Binding ShowSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.All}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{echoes:Translate {x:Static translations:Strings.filter_all}}" />
+                    <TextBlock Classes="muted" Text="{Binding RouteCount}" />
+                </StackPanel>
+            </Button>
+            <Button Classes="chip" Classes.on="{Binding Source, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SourceFilter.Dlc}}"
+                    Command="{Binding ShowSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Dlc}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{echoes:Translate {x:Static translations:Strings.source_dlc}}" />
+                    <TextBlock Classes="muted" Text="{Binding DlcCount}" />
+                </StackPanel>
+            </Button>
+            <Button Classes="chip" Classes.on="{Binding Source, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SourceFilter.Workshop}}"
+                    Command="{Binding ShowSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Workshop}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{echoes:Translate {x:Static translations:Strings.source_workshop}}" />
+                    <TextBlock Classes="muted" Text="{Binding WorkshopCount}" />
+                </StackPanel>
+            </Button>
+            <Button Classes="chip" Classes.on="{Binding Source, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SourceFilter.Other}}"
+                    Command="{Binding ShowSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Other}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{echoes:Translate {x:Static translations:Strings.source_other}}" />
+                    <TextBlock Classes="muted" Text="{Binding OtherCount}" />
+                </StackPanel>
+            </Button>
+        </WrapPanel>
+
         <Panel>
             <views:RoutesGrid IsVisible="{Binding IsGridLayout}" />
             <views:RoutesList IsVisible="{Binding IsListLayout}" />

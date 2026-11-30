@@ -2,13 +2,27 @@ using System.IO.Compression;
 using System.Text;
 
 using RailworksForge.Core.Assets;
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Vehicles;
 
 namespace RailworksForge.Core.Tests;
 
 public sealed class VehicleIndexTests : IDisposable
 {
+    private const string ProductCatalogueJson = """
+        {
+            "addOns": [
+                {
+                    "id": 222585,
+                    "title": "Product Pack",
+                    "providedBPSets": [{ "provider": "Provider", "product": "Product" }]
+                }
+            ]
+        }
+        """;
+
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("vehicle-index-tests-");
+    private readonly ContentOriginService _origins = new(ParseProductCatalogue);
 
     [Fact]
     public async Task Index_PersistsSearchableVehiclesAndPrefersLooseOverrides()
@@ -31,7 +45,7 @@ public sealed class VehicleIndexTests : IDisposable
         File.WriteAllBytes(loose, Vehicle("Express locomotive"));
         File.WriteAllBytes(Path.Join(product.FullName, "Scenery.bin"), Vehicle("Scenery", "cSceneryBlueprint"));
 
-        var index = new VehicleIndex(assets, _directory.FullName);
+        var index = new VehicleIndex(assets, _directory.FullName, _origins);
         var progress = await index.RefreshAsync();
 
         Assert.Equal(2, progress.Vehicles);
@@ -46,7 +60,7 @@ public sealed class VehicleIndexTests : IDisposable
         Assert.Empty((await index.SearchAsync("Archived", 200)).Vehicles);
         Assert.Empty((await index.SearchAsync("\" OR *", 200)).Vehicles);
 
-        var reopened = new VehicleIndex(assets, _directory.FullName);
+        var reopened = new VehicleIndex(assets, _directory.FullName, _origins);
 
         Assert.Equal(2, (await reopened.SearchAsync(null, 1)).Total);
         Assert.Single((await reopened.SearchAsync(null, 1)).Vehicles);
@@ -70,7 +84,7 @@ public sealed class VehicleIndexTests : IDisposable
 
         File.WriteAllBytes(path, Vehicle("Original"));
 
-        var index = new VehicleIndex(Path.Join(_directory.FullName, "Assets"), _directory.FullName);
+        var index = new VehicleIndex(Path.Join(_directory.FullName, "Assets"), _directory.FullName, _origins);
 
         await index.RefreshAsync();
 
@@ -97,7 +111,7 @@ public sealed class VehicleIndexTests : IDisposable
 
         File.WriteAllBytes(Path.Join(product.FullName, "Original.bin"), Vehicle("Original"));
 
-        var index = new VehicleIndex(assets, _directory.FullName);
+        var index = new VehicleIndex(assets, _directory.FullName, _origins);
 
         await index.RefreshAsync();
 
@@ -139,7 +153,7 @@ public sealed class VehicleIndexTests : IDisposable
             WriteEntry(archive, "Broken.bin", Vehicle("Broken engine")[..^1]);
         }
 
-        var index = new VehicleIndex(assets, _directory.FullName);
+        var index = new VehicleIndex(assets, _directory.FullName, _origins);
         var progress = await index.RefreshAsync();
         var result = await index.SearchAsync("steam", 200);
         var vehicle = Assert.Single(result.Vehicles);
@@ -156,12 +170,12 @@ public sealed class VehicleIndexTests : IDisposable
 
         File.WriteAllBytes(Path.Join(first.FullName, "Engine.bin"), Vehicle("First"));
 
-        var firstIndex = new VehicleIndex(Path.Join(_directory.FullName, "First"), _directory.FullName);
+        var firstIndex = new VehicleIndex(Path.Join(_directory.FullName, "First"), _directory.FullName, _origins);
 
         await firstIndex.RefreshAsync();
 
         var second = Directory.CreateDirectory(Path.Join(_directory.FullName, "Second"));
-        var secondIndex = new VehicleIndex(second.FullName, _directory.FullName);
+        var secondIndex = new VehicleIndex(second.FullName, _directory.FullName, _origins);
 
         Assert.Empty((await secondIndex.SearchAsync(null, 200)).Vehicles);
     }
@@ -181,7 +195,7 @@ public sealed class VehicleIndexTests : IDisposable
             WriteEntry(archive, "Wagon.bin", Vehicle("Wagon", "cWagonBlueprint"));
         }
 
-        var index = new VehicleIndex(assets, _directory.FullName);
+        var index = new VehicleIndex(assets, _directory.FullName, _origins);
 
         for (var scan = 0; scan < 2; scan++)
         {
@@ -198,6 +212,34 @@ public sealed class VehicleIndexTests : IDisposable
             Assert.Equal(1, result.Skipped);
             Assert.All(updates, update => Assert.InRange(update.Sources, 0, update.TotalSources));
         }
+    }
+
+    [Fact]
+    public async Task Search_GivesEachVehicleItsProductsOrigin()
+    {
+        var assets = Path.Join(_directory.FullName, "Assets");
+        var dlcProduct = Directory.CreateDirectory(Path.Join(assets, "Provider", "Product", "RailVehicles"));
+        var otherProduct = Directory.CreateDirectory(Path.Join(assets, "Provider", "Other", "RailVehicles"));
+
+        File.WriteAllBytes(Path.Join(dlcProduct.FullName, "Engine.bin"), Vehicle("DLC engine"));
+        File.WriteAllBytes(Path.Join(otherProduct.FullName, "Engine.bin"), Vehicle("Other engine"));
+
+        var index = new VehicleIndex(assets, _directory.FullName, _origins);
+
+        await index.RefreshAsync();
+
+        var dlcVehicle = Assert.Single((await index.SearchAsync("DLC", 200)).Vehicles);
+        var otherVehicle = Assert.Single((await index.SearchAsync("Other", 200)).Vehicles);
+
+        Assert.Equal(222585, dlcVehicle.Origin.SteamAppId);
+        Assert.Equal(ContentSource.None, otherVehicle.Origin.Source);
+    }
+
+    private static SteamDlcCatalogue ParseProductCatalogue()
+    {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(ProductCatalogueJson));
+
+        return SteamDlcCatalogue.Parse(stream);
     }
 
     private static void WriteEntry(ZipArchive archive, string path, byte[] bytes)

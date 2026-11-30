@@ -59,12 +59,25 @@ public class ScenarioService : IScenarioService
     // first, so an edited copy wins over the packed original it was extracted from.
     public List<Scenario> GetScenarios(Route route, CancellationToken cancellationToken = default)
     {
+        var unpacked = ReadUnpackedScenarios(route, cancellationToken);
+        var packed = ReadPackedScenarios(route, cancellationToken);
+        var packedArchives = packed
+            .GroupBy(scenario => scenario.Id)
+            .ToDictionary(group => group.Key, group => group.Min(scenario => scenario.RouteArchive));
+        var markedUnpacked = unpacked.Select(scenario => MarkIfPacked(scenario, packedArchives));
         var scenarios = new HashSet<Scenario>();
 
-        scenarios.UnionWith(ReadUnpackedScenarios(route, cancellationToken));
-        scenarios.UnionWith(ReadPackedScenarios(route, cancellationToken));
+        scenarios.UnionWith(markedUnpacked);
+        scenarios.UnionWith(packed);
 
         return scenarios.OrderBy(scenario => scenario.Name).ToList();
+    }
+
+    private static Scenario MarkIfPacked(Scenario scenario, Dictionary<string, ScenarioArchive> packedArchives)
+    {
+        var hasPackedOriginal = packedArchives.TryGetValue(scenario.Id, out var archive);
+
+        return hasPackedOriginal ? scenario with { RouteArchive = archive } : scenario;
     }
 
     private List<Scenario> ReadPackedScenarios(Route route, CancellationToken cancellationToken)

@@ -49,6 +49,11 @@ public record Scenario
 
     public PackagingType PackagingType { get; init; }
 
+    public ulong WorkshopId { get; init; }
+
+    // Also set on a loose copy that was extracted from, and still has its original in, the route's archives.
+    public ScenarioArchive RouteArchive { get; init; }
+
     public ScenarioClass ScenarioClass { get; init; }
 
     public ScenarioPlayerInfo PlayerInfo { get; set; } = ScenarioPlayerInfo.Empty;
@@ -90,6 +95,7 @@ public record Scenario
         var locomotive = consists.FirstOrDefault(c => c.PlayerDriver)?.LocomotiveName ?? string.Empty;
         var duration = doc.SelectInteger("DurationMins");
         var rating = doc.SelectInteger("Rating");
+        var workshopId = doc.DocumentElement.ReadUnsignedLong("WorkshopId");
 
         return new Scenario
         {
@@ -110,12 +116,29 @@ public record Scenario
             Rating = rating,
             Season = season,
             SearchIndex = name.ToLowerInvariant(),
+            WorkshopId = workshopId,
+            RouteArchive = GetRouteArchive(assetPath),
         };
     }
 
     public Scenario? Refresh()
     {
-        return New(Route, AssetPath);
+        var refreshed = New(Route, AssetPath);
+
+        return refreshed is null ? null : refreshed with { RouteArchive = RouteArchive };
+    }
+
+    private static ScenarioArchive GetRouteArchive(AssetPath assetPath)
+    {
+        if (!assetPath.IsArchivePath)
+        {
+            return ScenarioArchive.None;
+        }
+
+        var archiveName = Path.GetFileName(assetPath.Path);
+        var isMainContent = archiveName.Equals("MainContent.ap", StringComparison.OrdinalIgnoreCase);
+
+        return isMainContent ? ScenarioArchive.MainContent : ScenarioArchive.Other;
     }
 
     public void CreateBackup()

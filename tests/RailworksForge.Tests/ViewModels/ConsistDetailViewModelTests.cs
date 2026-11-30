@@ -546,7 +546,8 @@ public class ConsistDetailViewModelTests
         var wcml = new ProductDirectory { Name = "WCML", Path = "/assets/DTG/WCML", ContainsRailVehicles = true, ContainsPreloadData = true };
         var dtg = new ProviderDirectory { Name = "DTG", Path = "/assets/DTG", Products = [wcml] };
         var other = TestData.ProviderDirectory("Armstrong Powerhouse");
-        _directoryTree.GetDirectoryTree().Returns([new BrowserDirectory(dtg, _ => true), other]);
+        var dtgDirectory = new BrowserDirectory(dtg, _ => true, Fakes.ContentOrigins());
+        _directoryTree.GetDirectoryTree().Returns([dtgDirectory, other]);
         await _page.Activate();
 
         _page.DirectoryTreeSearchTerm = "wcml";

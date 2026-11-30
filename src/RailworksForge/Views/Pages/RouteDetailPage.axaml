@@ -31,6 +31,9 @@
                                Title="{Binding Route.Name}">
             <components:PageHeader.Badges>
                 <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <components:SourceBadge Source="{Binding Route.Origin.Source}"
+                                            Text="{Binding Route.Origin, Converter={x:Static converters:ValueConverters.ContentOriginConverter}}"
+                                            ToolTip.Tip="{Binding Route.Origin, Converter={x:Static converters:ValueConverters.ContentOriginTooltipConverter}}" />
                     <components:Badge Content="{Binding ScenarioCountText}" />
                     <components:Badge Classes="success" Content="{Binding CompletedText}" />
                     <components:Badge Content="{Binding Route.PackagingType, Converter={x:Static converters:ValueConverters.PackagingTypeConverter}}" />
@@ -45,6 +48,13 @@
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_in_explorer}}" Command="{Binding OpenInExplorerCommand}" />
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.view_on_steam}}"
+                                          Command="{Binding ViewOnSteamCommand}"
+                                          IsVisible="{Binding Route.Origin.SteamUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <MenuItem.Icon>
+                                        <components:LucideIcon Icon="ExternalLink" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <Separator />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.changes_route_files}}" IsEnabled="False" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.edit_route_details}}" Command="{Binding EditRouteDetailsCommand}" />
@@ -85,6 +95,20 @@
             <Button Classes="chip" Classes.on="{Binding Season, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Winter}"
                     Command="{Binding ToggleSeasonCommand}" CommandParameter="Winter"
                     Content="{echoes:Translate {x:Static translations:Strings.season_winter}}" />
+            <Border Width="1" Height="20" Margin="6,0" VerticalAlignment="Center" Background="{DynamicResource DividerBrush}"
+                    IsVisible="{Binding HasScenarioSources}" />
+            <Button Classes="chip" Classes.on="{Binding Source, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SourceFilter.Dlc}}"
+                    IsVisible="{Binding HasScenarioSources}"
+                    Command="{Binding ToggleSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Dlc}"
+                    Content="{echoes:Translate {x:Static translations:Strings.source_dlc}}" />
+            <Button Classes="chip" Classes.on="{Binding Source, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SourceFilter.Workshop}}"
+                    IsVisible="{Binding HasScenarioSources}"
+                    Command="{Binding ToggleSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Workshop}"
+                    Content="{echoes:Translate {x:Static translations:Strings.source_workshop}}" />
+            <Button Classes="chip" Classes.on="{Binding Source, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SourceFilter.Other}}"
+                    IsVisible="{Binding HasScenarioSources}"
+                    Command="{Binding ToggleSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Other}"
+                    Content="{echoes:Translate {x:Static translations:Strings.source_other}}" />
         </WrapPanel>
 
         <Border Classes="card" Margin="24,0,24,16">
@@ -111,6 +135,15 @@
                         </i:Interaction.Behaviors>
 
                         <DataGrid.Columns>
+                            <DataGridTemplateColumn Width="48" SortMemberPath="Origin.Source">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate DataType="vm:ScenarioRowViewModel">
+                                        <components:SourceBadge HorizontalAlignment="Center"
+                                                                Source="{Binding Origin.Source}"
+                                                                ToolTip.Tip="{Binding Origin, Converter={x:Static converters:ValueConverters.ContentOriginTooltipConverter}}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <!-- Completion is marked beside the name; a fixed slot keeps names aligned on rows without it. -->
                             <DataGridTemplateColumn Header="{echoes:Translate {x:Static translations:Strings.name}}" SortMemberPath="Scenario.Name">
                                 <DataGridTemplateColumn.CellTemplate>

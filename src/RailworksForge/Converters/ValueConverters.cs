@@ -5,6 +5,7 @@ using Avalonia.Data.Converters;
 using LucideAvalonia.Enum;
 
 using RailworksForge.Core.Assets;
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Translations;
@@ -50,6 +51,28 @@ public static class ValueConverters
         };
 
         return label.CurrentValue;
+    });
+
+    public static FuncValueConverter<ContentOrigin?, string?> ContentOriginConverter { get; } = new (origin =>
+    {
+        return origin?.Source switch
+        {
+            ContentSource.Dlc when origin.Title is {} title => NamedDlcLabel(title),
+            ContentSource.Dlc => Strings.source_dlc.CurrentValue,
+            ContentSource.Workshop => Strings.source_workshop.CurrentValue,
+            _ => null,
+        };
+    });
+
+    public static FuncValueConverter<ContentOrigin?, string?> ContentOriginTooltipConverter { get; } = new (origin =>
+    {
+        return origin?.Source switch
+        {
+            ContentSource.Dlc when origin.Title is {} title => title + "\n" + DlcTooltip(origin),
+            ContentSource.Dlc => DlcTooltip(origin),
+            ContentSource.Workshop => string.Format(Strings.source_workshop_tooltip.CurrentValue, origin.WorkshopId),
+            _ => null,
+        };
     });
 
     public static FuncValueConverter<PackagingType, string> PackagingTypeConverter { get; } = new (value =>
@@ -161,4 +184,18 @@ public static class ValueConverters
 
         return label.CurrentValue;
     });
+
+    private static string NamedDlcLabel(string title)
+    {
+        return string.Format(Strings.source_dlc_named.CurrentValue, title);
+    }
+
+    private static string DlcTooltip(ContentOrigin origin)
+    {
+        var isListed = origin.SteamAppId is not null;
+
+        return isListed
+            ? string.Format(Strings.source_dlc_tooltip.CurrentValue, origin.SteamAppId)
+            : Strings.source_dlc_unlisted_tooltip.CurrentValue;
+    }
 }
