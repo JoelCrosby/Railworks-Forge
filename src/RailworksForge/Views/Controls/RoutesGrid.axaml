@@ -81,7 +81,7 @@
 
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <components:UniformWrapPanel MinItemWidth="240" ColumnSpacing="16" RowSpacing="16" />
+                            <components:VirtualizingUniformWrapPanel MinItemWidth="240" ColumnSpacing="16" RowSpacing="16" />
                         </ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
 

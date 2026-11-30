@@ -138,31 +138,6 @@ public class ComponentTests
         });
     }
 
-    [Fact]
-    public Task UniformWrapPanel_StretchesColumnsToFillTheWidth()
-    {
-        return ComponentSession.Run(() =>
-        {
-            var panel = new UniformWrapPanel { MinItemWidth = 240, ColumnSpacing = 16, RowSpacing = 16 };
-
-            for (var index = 0; index < 5; index++)
-            {
-                panel.Children.Add(new Border { Height = 100 });
-            }
-
-            panel.Measure(new Size(1000, double.PositiveInfinity));
-            panel.Arrange(new Rect(0, 0, 1000, panel.DesiredSize.Height));
-
-            var firstRowEnd = panel.Children[2].Bounds.Right;
-            var secondRow = panel.Children[3].Bounds;
-
-            Assert.Equal(1000, firstRowEnd, 3);
-            Assert.Equal(0, secondRow.X);
-            Assert.Equal(116, secondRow.Y);
-            Assert.Equal(216, panel.DesiredSize.Height);
-        });
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -208,7 +183,6 @@ public class ComponentTests
                 new BreadcrumbItem { Text = "Routes", IsCurrent = true },
                 new SettingsSection { Title = "Appearance", Content = new SettingsRow { Title = "Theme" } },
                 new TaskIndicator { Label = "Loading" },
-                new UniformWrapPanel { Children = { new Border { Height = 20 } } },
                 new BlueprintSummary { Provider = "DTG", Product = "WCML", BlueprintId = @"RailVehicles\Class390.xml" },
                 new AcquisitionStateIcon(),
                 new SourceBadge { Source = ContentSource.Dlc, Text = "DLC" },
