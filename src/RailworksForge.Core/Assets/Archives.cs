@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Exceptions;
@@ -10,44 +11,34 @@ namespace RailworksForge.Core.Assets;
 
 public static class Archives
 {
-
-
     private static readonly Lock EntryExistsSyncObj = new ();
+
+    // UTF-32 is checked before UTF-16, as its little-endian byte order mark starts with UTF-16's.
+    private static readonly Encoding[] ByteOrderMarkedEncodings =
+    [
+        Encoding.UTF32,
+        Encoding.UTF8,
+        Encoding.Unicode,
+        Encoding.BigEndianUnicode,
+    ];
 
     public static string GetTextFileContentFromPath(string archivePath, string filePath)
     {
-        using var archive = ZipFile.OpenRead(archivePath);
+        var content = ReadEntry(archivePath, filePath.TrimStart('/'));
 
-        var normalisedFilepath = filePath.StartsWith('/') ? filePath.TrimStart('/') : filePath;
-        var entry = archive.Entries.FirstOrDefault(entry => string.Equals(entry.FullName, normalisedFilepath, StringComparison.OrdinalIgnoreCase));
-
-        if (entry is null)
+        if (content is null)
         {
             ArchiveException.ThrowFileNotFound(archivePath, filePath);
         }
 
-        using var content = entry.Open();
-        using var reader = new StreamReader(content);
-
-        return reader.ReadToEnd();
+        return DecodeText(content);
     }
 
     public static string? TryGetTextFileContentFromPath(string archivePath, string filePath)
     {
-        using var archive = ZipFile.OpenRead(archivePath);
+        var content = ReadEntry(archivePath, filePath.TrimStart('/'));
 
-        var normalisedFilepath = filePath.StartsWith('/') ? filePath.TrimStart('/') : filePath;
-        var entry = archive.Entries.FirstOrDefault(entry => string.Equals(entry.FullName, normalisedFilepath, StringComparison.OrdinalIgnoreCase));
-
-        if (entry is null)
-        {
-            return null;
-        }
-
-        using var content = entry.Open();
-        using var reader = new StreamReader(content);
-
-        return reader.ReadToEnd();
+        return content is null ? null : DecodeText(content);
     }
 
     public static byte[]? ReadFileBytes(string archivePath, string filePath)
@@ -66,28 +57,62 @@ public static class Archives
                 return null;
             }
 
-            using var archive = ZipFile.OpenRead(archivePath);
-            var entry = archive.Entries.FirstOrDefault(entry =>
-                string.Equals(entry.FullName, archiveEntryFilepath, StringComparison.OrdinalIgnoreCase));
+            var content = ReadEntry(archivePath, archiveEntryFilepath);
 
-            if (entry is null)
+            if (content is not null)
             {
-                return null;
+                Log.Debug("read {Path} from archive {Archive}", filePath, archivePath.ToRelativeGamePath());
             }
 
-            Log.Debug("read {Path} from archive {Archive}", filePath, archivePath.ToRelativeGamePath());
-
-            using var stream = entry.Open();
-            using var content = new MemoryStream();
-
-            stream.CopyTo(content);
-
-            return content.ToArray();
+            return content;
         }
         catch
         {
             return null;
         }
+    }
+
+    // An archive the fast reader doesn't handle is read with ZipArchive, which supports every zip feature.
+    private static byte[]? ReadEntry(string archivePath, string entryName)
+    {
+        var result = ZipEntryReader.Read(archivePath, entryName, out var content);
+
+        return result is ZipEntryReadResult.Unsupported ? ReadEntryWithZipArchive(archivePath, entryName) : content;
+    }
+
+    private static byte[]? ReadEntryWithZipArchive(string archivePath, string entryName)
+    {
+        using var archive = ZipFile.OpenRead(archivePath);
+        var entry = archive.Entries.FirstOrDefault(entry =>
+            string.Equals(entry.FullName, entryName, StringComparison.OrdinalIgnoreCase));
+
+        if (entry is null)
+        {
+            return null;
+        }
+
+        using var stream = entry.Open();
+        var content = new byte[entry.Length];
+
+        stream.ReadExactly(content);
+
+        return content;
+    }
+
+    // Decoded as StreamReader would: by byte order mark when there is one, otherwise as UTF-8.
+    private static string DecodeText(ReadOnlySpan<byte> content)
+    {
+        foreach (var encoding in ByteOrderMarkedEncodings)
+        {
+            var preamble = encoding.Preamble;
+
+            if (content.StartsWith(preamble))
+            {
+                return encoding.GetString(content[preamble.Length..]);
+            }
+        }
+
+        return Encoding.UTF8.GetString(content);
     }
 
     public static bool ExtractFileContentFromPath(string archivePath, string filePath, string destination)

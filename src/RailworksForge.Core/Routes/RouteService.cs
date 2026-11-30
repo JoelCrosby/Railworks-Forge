@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+using System.Xml;
 
 using AngleSharp.Dom;
 
@@ -149,27 +149,23 @@ public class RouteService : IRouteService
 
     private static Route ReadRouteFile(string path)
     {
-        using var file = File.OpenRead(path);
-        var doc = XmlDocuments.Parse(file);
+        var text = File.ReadAllText(path);
 
-        return ReadRouteProperties(path, doc);
+        return ReadRouteProperties(path, text);
     }
 
     private static Route ReadCompressedRouteFile(string path)
     {
-        var fileContent = Archives.GetTextFileContentFromPath(path, "/RouteProperties.xml");
-        var doc = XmlDocuments.Parse(fileContent);
+        var text = Archives.GetTextFileContentFromPath(path, "/RouteProperties.xml");
 
-        return ReadRouteProperties(path, doc);
+        return ReadRouteProperties(path, text);
     }
 
-    private static Route ReadRouteProperties(string path, XDocument doc)
+    private static Route ReadRouteProperties(string path, string text)
     {
-        var root = doc.Root ?? throw new InvalidDataException($"route properties at {path} have no root element");
         var id = Directory.GetParent(path)?.Name ?? string.Empty;
-        var name = root.SelectLocalisedStringContent("DisplayName");
+        var (name, workshopId) = ReadListedFields(text);
         var directoryPath = Directory.GetParent(path)?.FullName ?? string.Empty;
-        var workshopId = root.ReadUnsignedLong("WorkshopId");
 
         return new Route
         {
@@ -180,5 +176,24 @@ public class RouteService : IRouteService
             PackagingType = path.EndsWith(".xml") ? PackagingType.Unpacked : PackagingType.Packed,
             WorkshopId = workshopId,
         };
+    }
+
+    // AngleSharp recovers what it can from a malformed file, so such a route stays listed as it was before.
+    private static (string Name, ulong WorkshopId) ReadListedFields(string text)
+    {
+        try
+        {
+            var root = XmlDocuments.Parse(text).Root ?? throw new XmlException("route properties have no root element");
+
+            return (root.SelectLocalisedStringContent("DisplayName"), root.ReadUnsignedLong("WorkshopId"));
+        }
+        catch (XmlException)
+        {
+            var document = XmlParser.ParseDocument(text);
+            var name = document.SelectLocalisedStringContent("DisplayName");
+            var workshopId = document.DocumentElement.ReadUnsignedLong("WorkshopId");
+
+            return (name, workshopId);
+        }
     }
 }

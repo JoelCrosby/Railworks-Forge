@@ -10,6 +10,7 @@
     <PackageReference Include="Polly" />
     <PackageReference Include="Sep" />
     <PackageReference Include="Serilog" />
+    <PackageReference Include="System.IO.Hashing" />
     <PackageReference Include="System.Reactive" />
     <PackageReference Include="System.Runtime.Caching" />
   </ItemGroup>

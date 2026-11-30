@@ -34,6 +34,7 @@
     <PackageVersion Include="Polly" Version="8.9.1" />
     <PackageVersion Include="Sep" Version="0.18.0" />
     <PackageVersion Include="System.Reactive" Version="7.0.0" />
+    <PackageVersion Include="System.IO.Hashing" Version="11.0.0" />
     <PackageVersion Include="System.Runtime.Caching" Version="11.0.0" />
   </ItemGroup>
 
