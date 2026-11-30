@@ -1,14 +1,7 @@
 using System.Collections.Concurrent;
 
-using Dameng.SepEx;
-
-using nietras.SeparatedValues;
-
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
-using RailworksForge.Core.Extensions;
-using RailworksForge.Core.Serialization;
-using RailworksForge.Xml;
 
 namespace RailworksForge.Core.Routes;
 
@@ -31,7 +24,7 @@ public record AssetCheckProgress
 
 public class RouteAssetCheckService : IRouteAssetCheckService
 {
-    private const int MaxParallelConversions = 4;
+    private const int MaxParallelReads = 4;
 
     public async Task<List<Blueprint>> FindMissingAssets(
         Route route,
@@ -49,71 +42,13 @@ public class RouteAssetCheckService : IRouteAssetCheckService
         IProgress<AssetCheckProgress> progress,
         CancellationToken cancellationToken)
     {
-        var cachePath = Paths.GetRouteAssetsCachePath(route);
         var looseSceneryFiles = GetLooseBinFiles(route, "Scenery", true);
         var looseNetworkFiles = GetLooseBinFiles(route, "Networks", false);
         var looseFiles = looseSceneryFiles.Concat(looseNetworkFiles).ToList();
-
-        if (IsCacheCurrent(cachePath, route, looseFiles))
-        {
-            return ReadCachedBlueprints(cachePath);
-        }
-
         var archivedFiles = GetArchivedBinFiles(route, looseFiles);
         var binFiles = looseFiles.Concat(archivedFiles).ToList();
 
-        var blueprints = await ReadBlueprintsFromBinaries(binFiles, progress, cancellationToken);
-
-        WriteCachedBlueprints(cachePath, blueprints);
-
-        return blueprints;
-    }
-
-    private static bool IsCacheCurrent(string cachePath, Route route, List<string> looseFiles)
-    {
-        if (!File.Exists(cachePath))
-        {
-            return false;
-        }
-
-        var cachedAt = File.GetLastWriteTimeUtc(cachePath);
-        var sourcePaths = looseFiles.Append(route.MainContentArchivePath).Where(File.Exists);
-        var hasNewerSource = sourcePaths.Any(path => File.GetLastWriteTimeUtc(path) > cachedAt);
-
-        return !hasNewerSource;
-    }
-
-    private static List<Blueprint> ReadCachedBlueprints(string path)
-    {
-        using var reader = Sep.Reader().FromFile(path);
-
-        return reader.GetRecords<Blueprint>().ToList();
-    }
-
-    private static void WriteCachedBlueprints(string path, IEnumerable<Blueprint> blueprints)
-    {
-        var directory = Directory.GetParent(path)?.FullName;
-
-        if (directory is not null)
-        {
-            Directory.CreateDirectory(directory);
-        }
-
-        var stagingPath = $"{path}.{Guid.NewGuid():N}.tmp";
-
-        try
-        {
-            using (var writer = Sep.Writer().ToFile(stagingPath))
-            {
-                writer.WriteRecords(blueprints);
-            }
-
-            File.Move(stagingPath, path, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(stagingPath);
-        }
+        return await ReadBlueprintsFromBinaries(binFiles, progress, cancellationToken);
     }
 
     private static async Task<List<Blueprint>> ReadBlueprintsFromBinaries(
@@ -127,7 +62,7 @@ public class RouteAssetCheckService : IRouteAssetCheckService
         var options = new ParallelOptions
         {
             CancellationToken = cancellationToken,
-            MaxDegreeOfParallelism = MaxParallelConversions,
+            MaxDegreeOfParallelism = MaxParallelReads,
         };
 
         await Parallel.ForEachAsync(binFiles, options, async (path, token) =>
@@ -165,27 +100,11 @@ public class RouteAssetCheckService : IRouteAssetCheckService
         return results.Keys.ToList();
     }
 
-    private static async Task<List<Blueprint>> ReadBinaryBlueprints(string path, CancellationToken cancellationToken)
+    private static async Task<HashSet<Blueprint>> ReadBinaryBlueprints(string path, CancellationToken cancellationToken)
     {
-        var serialised = await Serz.Convert(path, cancellationToken);
-        await using var xml = File.OpenRead(serialised.OutputPath);
+        var data = await File.ReadAllBytesAsync(path, cancellationToken);
 
-        var document = XmlDocuments.Parse(xml);
-
-        // Scenery tiles reference blueprints from dynamic entities; track, road and loft networks from section properties.
-        const string blueprintSelector =
-            "cDynamicEntity iBlueprintLibrary-cAbsoluteBlueprintID, Network-cSectionGenericProperties iBlueprintLibrary-cAbsoluteBlueprintID";
-
-        return document
-            .QuerySelectorAll(blueprintSelector)
-            .Select(el => new Blueprint
-            {
-                BlueprintSetIdProvider = el.SelectTextContent("Provider"),
-                BlueprintSetIdProduct = el.SelectTextContent("Product"),
-                BlueprintId = el.SelectTextContent("BlueprintID"),
-            })
-            .Where(blueprint => !string.IsNullOrWhiteSpace(blueprint.BlueprintId))
-            .ToList();
+        return PlacedBlueprintReader.Read(data);
     }
 
     private static List<Blueprint> GetMissingAssets(

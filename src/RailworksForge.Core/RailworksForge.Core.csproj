@@ -8,11 +8,9 @@
     <PackageReference Include="AngleSharp" />
     <PackageReference Include="AngleSharp.Xml" />
     <PackageReference Include="CliWrap" />
-    <PackageReference Include="Dameng.SepEx" />
     <PackageReference Include="Gameloop.Vdf" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Polly" />
-    <PackageReference Include="Sep" />
     <PackageReference Include="Serilog" />
     <PackageReference Include="System.IO.Hashing" />
     <PackageReference Include="System.Reactive" />

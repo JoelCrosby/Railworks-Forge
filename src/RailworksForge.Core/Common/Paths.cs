@@ -321,11 +321,6 @@ public static class Paths
 
     public static readonly string PackageCachePath = Path.Join(GetConfigurationFolder(), "package-cache");
 
-    public static string GetRouteAssetsCachePath(Route route)
-    {
-        return Path.Join(GetConfigurationFolder(), "route-assets-cache", $"{route.Id}.csv");
-    }
-
     public static string GetAssetCachePath(string path, bool isBin)
     {
         var renamedOutput = isBin ? path.Replace(".bin", ".bin.xml") : path.Replace(".bin.xml", ".bin");

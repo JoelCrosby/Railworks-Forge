@@ -2,8 +2,6 @@ using System.Diagnostics;
 
 using AngleSharp.Dom;
 
-using Dameng.SepEx;
-
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Scenarios;
@@ -13,17 +11,13 @@ using Serilog;
 
 namespace RailworksForge.Core.Assets;
 
-[GenSepParsable]
 [DebuggerDisplay("{BlueprintSetIdProvider}/{BlueprintSetIdProduct}/{BlueprintId}")]
-public partial class Blueprint
+public class Blueprint
 {
-    [SepColumnName("provider")]
     public required string BlueprintSetIdProvider { get; init; }
 
-    [SepColumnName("product")]
     public required string BlueprintSetIdProduct { get; init; }
 
-    [SepColumnName("id")]
     public required string BlueprintId { get; init; }
 
     public override bool Equals(object? other) => this.Equals(other as Blueprint);
@@ -55,22 +49,16 @@ public partial class Blueprint
         return (BlueprintId, BlueprintSetIdProvider, BlueprintSetIdProduct).GetHashCode();
     }
 
-    [SepColumnIgnore]
     public AcquisitionState AcquisitionState => GetAcquisitionState();
 
-    [SepColumnIgnore]
     public string RelativeBinaryPath => AgnosticBlueprintIdPath.Replace(".xml", ".bin");
 
-    [SepColumnIgnore]
     public string BinaryPath => Path.Join(ProductPath, BlueprintIdPath);
 
-    [SepColumnIgnore]
     public string? BinaryDirectoryPath => Path.GetDirectoryName(BinaryPath);
 
-    [SepColumnIgnore]
     public string ProductPath => Path.Join(Paths.GetAssetsDirectory(), BlueprintSetIdProvider, BlueprintSetIdProduct);
 
-    [SepColumnIgnore]
     public string BlueprintIdPath => BlueprintId.Replace('\\', '/').Replace(".xml", ".bin");
 
     public async Task<IDocument> GetXmlDocument(bool force = false)
@@ -107,7 +95,6 @@ public partial class Blueprint
     }
 
     // Keyed by provider and product as well, since different products commonly ship the same relative path.
-    [SepColumnIgnore]
     private string ArchivedBinaryCachePath => Path.Join(
         Paths.CacheOutputPath,
         "archived-blueprints",
@@ -116,25 +103,20 @@ public partial class Blueprint
         RelativeBinaryPath
     );
 
-    [SepColumnIgnore]
     private string AcquisitionCacheKey => Path
         .Join(BlueprintSetIdProvider, BlueprintSetIdProduct, RelativeBinaryPath)
         .NormalisePath();
 
-    [SepColumnIgnore]
     private string ProductDirectory => Path.Join(
         Paths.GetAssetsDirectory(),
         BlueprintSetIdProvider,
         BlueprintSetIdProduct
     );
 
-    [SepColumnIgnore]
     private string AgnosticBlueprintIdPath => BlueprintId.Replace('\\', Path.DirectorySeparatorChar);
 
-    [SepColumnIgnore]
     private string BlueprintBinaryPath => Path.Join(ProductDirectory, RelativeBinaryPath);
 
-    [SepColumnIgnore]
     private string BlueprintXmlPath => Path.Join(ProductDirectory, AgnosticBlueprintIdPath);
 
     private AcquisitionState GetAcquisitionState()

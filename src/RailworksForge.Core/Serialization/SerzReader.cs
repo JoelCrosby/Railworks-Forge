@@ -17,11 +17,17 @@ public enum SerzNodeKind
 
 public sealed class SerzReader
 {
+    private const string DeltaString = "cDeltaString";
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
     private readonly byte[] _data;
     private readonly List<string> _strings = [];
     private readonly Chunk?[] _chunks = new Chunk[255];
     private int _position;
+    private int _valueOffset;
+    private int _valueCount;
+    private string _valueType = string.Empty;
+    private string? _value;
+    private string[]? _values;
     private int _nextChunk;
     private bool _hasHeader;
 
@@ -38,13 +44,13 @@ public sealed class SerzReader
 
     public int Id { get; private set; }
 
-    public string Value { get; private set; } = string.Empty;
+    public string Value => _value ??= FormatScalar();
 
     public bool IsFloat { get; private set; }
 
-    public double FloatValue { get; private set; }
+    public double FloatValue => IsFloat ? ReadFloat(_valueType, _data.AsSpan(_valueOffset)) : 0;
 
-    public string[] Values { get; private set; } = [];
+    public string[] Values => _values ??= FormatArray();
 
     public ReadOnlyMemory<byte> Blob { get; private set; }
 
@@ -112,16 +118,18 @@ public sealed class SerzReader
         _hasHeader = true;
     }
 
+    // Numbers are formatted only when asked for, since most readers want a few strings out of millions of nodes.
+    // Strings are always read in order, because each new one is added to the table that later nodes refer to.
     private void ReadNode(Chunk chunk)
     {
         Name = chunk.Name;
         Type = chunk.Type;
         Id = 0;
-        Value = string.Empty;
         IsFloat = false;
-        FloatValue = 0;
-        Values = [];
         Blob = ReadOnlyMemory<byte>.Empty;
+        _value = string.Empty;
+        _values = [];
+        _valueType = chunk.Type;
 
         switch (chunk.Kind)
         {
@@ -136,32 +144,18 @@ public sealed class SerzReader
             case 'V':
                 Kind = SerzNodeKind.Value;
                 IsFloat = chunk.Type is "sFloat32" or "sFloat64";
-
-                if (IsFloat)
-                {
-                    FloatValue = ReadFloat(chunk.Type);
-                }
-                else
-                {
-                    Value = ReadValue(chunk.Type);
-                }
-
+                ReadScalar(chunk.Type);
                 break;
             case 'A':
                 Kind = SerzNodeKind.Array;
-                var count = ReadByte();
-                var values = new string[count];
-
-                for (var i = 0; i < count; i++)
-                {
-                    values[i] = ReadValue(chunk.Type);
-                }
-
-                Values = values;
+                ReadArray(chunk.Type);
                 break;
             case 'R':
                 Kind = SerzNodeKind.Reference;
-                Value = BinaryPrimitives.ReadInt32LittleEndian(ReadBytes(4)).ToString(Invariant);
+                _valueType = "sInt32";
+                _valueOffset = _position;
+                _value = null;
+                ReadBytes(4);
                 break;
             case 'N':
                 Kind = SerzNodeKind.Nil;
@@ -176,6 +170,62 @@ public sealed class SerzReader
             default:
                 throw InvalidData($"Unsupported chunk '{chunk.Kind}'");
         }
+    }
+
+    private void ReadScalar(string type)
+    {
+        if (type == DeltaString)
+        {
+            _value = ReadString();
+
+            return;
+        }
+
+        _valueOffset = _position;
+        _value = IsFloat ? string.Empty : null;
+        ReadBytes(GetValueSize(type));
+    }
+
+    private void ReadArray(string type)
+    {
+        var count = ReadByte();
+
+        if (type == DeltaString)
+        {
+            var strings = new string[count];
+
+            for (var i = 0; i < count; i++)
+            {
+                strings[i] = ReadString();
+            }
+
+            _values = strings;
+
+            return;
+        }
+
+        _valueOffset = _position;
+        _valueCount = count;
+        _values = null;
+        ReadBytes(GetValueSize(type) * count);
+    }
+
+    private string FormatScalar()
+    {
+        return FormatValue(_valueType, _data.AsSpan(_valueOffset));
+    }
+
+    private string[] FormatArray()
+    {
+        var size = GetValueSize(_valueType);
+        var values = new string[_valueCount];
+
+        for (var i = 0; i < values.Length; i++)
+        {
+            values[i] = FormatValue(_valueType, _data.AsSpan(_valueOffset + i * size));
+        }
+
+        return values;
     }
 
     private Chunk ReadChunk()
@@ -236,34 +286,43 @@ public sealed class SerzReader
         return value;
     }
 
-    private string ReadValue(string type)
+    private int GetValueSize(string type)
     {
         return type switch
         {
-            "cDeltaString" => ReadString(),
-            "bool" => ReadByte() == 0 ? "0" : "1",
-            "sInt8" => unchecked((sbyte)ReadByte()).ToString(Invariant),
-            "sUInt8" => ReadByte().ToString(Invariant),
-            "sInt16" => BinaryPrimitives.ReadInt16LittleEndian(ReadBytes(2)).ToString(Invariant),
-            "sUInt16" => BinaryPrimitives.ReadUInt16LittleEndian(ReadBytes(2)).ToString(Invariant),
-            "sInt32" => BinaryPrimitives.ReadInt32LittleEndian(ReadBytes(4)).ToString(Invariant),
-            "sUInt32" => ReadUInt32().ToString(Invariant),
-            "sInt64" => BinaryPrimitives.ReadInt64LittleEndian(ReadBytes(8)).ToString(Invariant),
-            "sUInt64" => BinaryPrimitives.ReadUInt64LittleEndian(ReadBytes(8)).ToString(Invariant),
-            "sFloat32" or "sFloat64" => FormatFloat(ReadFloat(type), "F7"),
+            "bool" or "sInt8" or "sUInt8" => 1,
+            "sInt16" or "sUInt16" => 2,
+            "sInt32" or "sUInt32" or "sFloat32" => 4,
+            "sInt64" or "sUInt64" or "sFloat64" => 8,
             _ => throw InvalidData($"Unsupported value type '{type}'"),
         };
     }
 
-    private double ReadFloat(string type)
+    private static string FormatValue(string type, ReadOnlySpan<byte> bytes)
     {
+        return type switch
+        {
+            "bool" => bytes[0] == 0 ? "0" : "1",
+            "sInt8" => unchecked((sbyte)bytes[0]).ToString(Invariant),
+            "sUInt8" => bytes[0].ToString(Invariant),
+            "sInt16" => BinaryPrimitives.ReadInt16LittleEndian(bytes).ToString(Invariant),
+            "sUInt16" => BinaryPrimitives.ReadUInt16LittleEndian(bytes).ToString(Invariant),
+            "sInt32" => BinaryPrimitives.ReadInt32LittleEndian(bytes).ToString(Invariant),
+            "sUInt32" => BinaryPrimitives.ReadUInt32LittleEndian(bytes).ToString(Invariant),
+            "sInt64" => BinaryPrimitives.ReadInt64LittleEndian(bytes).ToString(Invariant),
+            "sUInt64" => BinaryPrimitives.ReadUInt64LittleEndian(bytes).ToString(Invariant),
+            _ => FormatFloat(ReadFloat(type, bytes), "F7"),
+        };
+    }
 
+    private static double ReadFloat(string type, ReadOnlySpan<byte> bytes)
+    {
         if (type == "sFloat32")
         {
-            return BinaryPrimitives.ReadSingleLittleEndian(ReadBytes(4));
+            return BinaryPrimitives.ReadSingleLittleEndian(bytes);
         }
 
-        return BinaryPrimitives.ReadDoubleLittleEndian(ReadBytes(8));
+        return BinaryPrimitives.ReadDoubleLittleEndian(bytes);
     }
 
     private byte ReadByte()
