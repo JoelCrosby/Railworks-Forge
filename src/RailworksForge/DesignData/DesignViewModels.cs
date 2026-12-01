@@ -6,6 +6,7 @@ using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
+using RailworksForge.Reports;
 using RailworksForge.Services;
 using RailworksForge.ViewModels;
 
@@ -112,6 +113,55 @@ public static class DesignViewModels
 
             return viewModel;
         }
+    }
+
+    public static ExportAssetReportViewModel ExportAssetReport
+    {
+        get
+        {
+            var items = MissingAssetItem.CreateAll(
+            [
+                DesignMissingAsset("RSC", "ECMLNorth", @"Scenery\Gantry.xml", MissingAssetReason.ProductNotInstalled),
+                DesignMissingAsset("RSC", "ECMLNorth", @"Scenery\Viaduct.xml", MissingAssetReason.ProductNotInstalled),
+                DesignMissingAsset("AP", "EnhancementPack", @"Scenery\Oak.xml", MissingAssetReason.FileMissing),
+            ]);
+
+            var source = new AssetReportSource
+            {
+                Summary = new AssetReportSummary
+                {
+                    RouteName = DesignData.Route.Name,
+                    CheckedAt = new DateTimeOffset(2026, 12, 1, 14, 32, 0, TimeSpan.Zero),
+                    FilesRead = 1284,
+                    BlueprintCount = 6912,
+                    MissingCount = items.Count,
+                },
+                All = items,
+                Filtered = items,
+                Selected = items.Take(1).ToList(),
+            };
+
+            return DesignServices.Create<ExportAssetReportViewModel>(source);
+        }
+    }
+
+    private static MissingAsset DesignMissingAsset(
+        string provider,
+        string product,
+        string blueprintId,
+        MissingAssetReason reason)
+    {
+        return new MissingAsset
+        {
+            Blueprint = new Blueprint
+            {
+                BlueprintSetIdProvider = provider,
+                BlueprintSetIdProduct = product,
+                BlueprintId = blueprintId,
+            },
+            Reason = reason,
+            RouteFileCount = 3,
+        };
     }
 
     public static ReplaceTrackViewModel ReplaceTrack

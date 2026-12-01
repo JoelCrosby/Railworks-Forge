@@ -35,6 +35,7 @@ public class ViewModelCompositionTests
         Assert.NotNull(DesignViewModels.ScenarioDetail);
         Assert.NotNull(DesignViewModels.ReplaceConsist);
         Assert.NotNull(DesignViewModels.CheckAssets);
+        Assert.NotNull(DesignViewModels.ExportAssetReport);
         Assert.NotNull(DesignViewModels.ReplaceTrack);
 
         var consist = new Consist

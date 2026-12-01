@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
@@ -26,40 +27,47 @@ public class RouteAssetCheckService : IRouteAssetCheckService
 {
     private const int MaxParallelReads = 4;
 
-    public async Task<List<Blueprint>> FindMissingAssets(
+    public async Task<RouteAssetCheckResult> CheckAssets(
         Route route,
         IProgress<AssetCheckProgress> progress,
         CancellationToken cancellationToken)
     {
+        var checkedAt = DateTimeOffset.Now;
+        var stopwatch = Stopwatch.StartNew();
+
         // Packs may have been installed outside the app since the last check, so nothing found earlier is trusted.
         Cache.ClearAcquisitionStates();
 
-        var blueprints = await GetRouteBlueprints(route, progress, cancellationToken);
-        var missing = GetMissingAssets(blueprints, progress, cancellationToken);
+        var binFiles = GetRouteBinFiles(route);
+        var placements = await ReadBlueprintsFromBinaries(binFiles, progress, cancellationToken);
+        var missing = GetMissingAssets(placements, progress, cancellationToken);
 
-        return missing;
+        return new RouteAssetCheckResult
+        {
+            CheckedAt = checkedAt,
+            Duration = stopwatch.Elapsed,
+            FilesRead = binFiles.Count,
+            BlueprintCount = placements.Count,
+            Missing = missing,
+        };
     }
 
-    private static async Task<List<Blueprint>> GetRouteBlueprints(
-        Route route,
-        IProgress<AssetCheckProgress> progress,
-        CancellationToken cancellationToken)
+    private static List<string> GetRouteBinFiles(Route route)
     {
         var looseSceneryFiles = GetLooseBinFiles(route, "Scenery", true);
         var looseNetworkFiles = GetLooseBinFiles(route, "Networks", false);
         var looseFiles = looseSceneryFiles.Concat(looseNetworkFiles).ToList();
         var archivedFiles = GetArchivedBinFiles(route, looseFiles);
-        var binFiles = looseFiles.Concat(archivedFiles).ToList();
 
-        return await ReadBlueprintsFromBinaries(binFiles, progress, cancellationToken);
+        return looseFiles.Concat(archivedFiles).ToList();
     }
 
-    private static async Task<List<Blueprint>> ReadBlueprintsFromBinaries(
+    private static async Task<List<BlueprintPlacement>> ReadBlueprintsFromBinaries(
         List<string> binFiles,
         IProgress<AssetCheckProgress> progress,
         CancellationToken cancellationToken)
     {
-        var results = new ConcurrentDictionary<Blueprint, byte>();
+        var results = new ConcurrentDictionary<Blueprint, int>();
         var processedCount = 0;
         var lastPercentage = -1;
         var options = new ParallelOptions
@@ -74,7 +82,7 @@ public class RouteAssetCheckService : IRouteAssetCheckService
             {
                 foreach (var blueprint in await ReadBinaryBlueprints(path, token))
                 {
-                    results.TryAdd(blueprint, byte.MinValue);
+                    results.AddOrUpdate(blueprint, 1, static (_, count) => count + 1);
                 }
 
                 var count = Interlocked.Increment(ref processedCount);
@@ -100,7 +108,7 @@ public class RouteAssetCheckService : IRouteAssetCheckService
             }
         });
 
-        return results.Keys.ToList();
+        return results.Select(result => new BlueprintPlacement(result.Key, result.Value)).ToList();
     }
 
     private static async Task<HashSet<Blueprint>> ReadBinaryBlueprints(string path, CancellationToken cancellationToken)
@@ -110,27 +118,39 @@ public class RouteAssetCheckService : IRouteAssetCheckService
         return PlacedBlueprintReader.Read(data);
     }
 
-    private static List<Blueprint> GetMissingAssets(
-        List<Blueprint> blueprints,
+    internal static List<MissingAsset> GetMissingAssets(
+        List<BlueprintPlacement> placements,
         IProgress<AssetCheckProgress> progress,
         CancellationToken cancellationToken)
     {
-        var notFound = new List<Blueprint>();
+        var notFound = new List<MissingAsset>();
+        var installedProducts = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         var lastPercentage = -1;
 
-        for (var index = 0; index < blueprints.Count; index++)
+        for (var index = 0; index < placements.Count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var blueprint = blueprints[index];
+            var (blueprint, routeFileCount) = placements[index];
+            var isFound = blueprint.AcquisitionState is AcquisitionState.Found;
 
-            if (blueprint.AcquisitionState is not AcquisitionState.Found)
+            if (!isFound)
             {
-                notFound.Add(blueprint);
+                var isProductInstalled = IsProductInstalled(blueprint, installedProducts);
+                var reason = isProductInstalled
+                    ? MissingAssetReason.FileMissing
+                    : MissingAssetReason.ProductNotInstalled;
+
+                notFound.Add(new MissingAsset
+                {
+                    Blueprint = blueprint,
+                    Reason = reason,
+                    RouteFileCount = routeFileCount,
+                });
             }
 
             var count = index + 1;
-            var percentage = (int)(100L * count / blueprints.Count);
+            var percentage = (int)(100L * count / placements.Count);
 
             if (percentage != lastPercentage)
             {
@@ -140,14 +160,39 @@ public class RouteAssetCheckService : IRouteAssetCheckService
                     Stage = AssetCheckStage.CheckingBlueprints,
                     Percentage = percentage,
                     Completed = count,
-                    Total = blueprints.Count,
+                    Total = placements.Count,
                 };
 
                 Report(progress, blueprintProgress, cancellationToken);
             }
         }
 
-        return notFound.OrderBy(blueprint => blueprint.BlueprintSetIdProvider).ToList();
+        return notFound
+            .OrderBy(asset => asset.Blueprint.BlueprintSetIdProvider, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(asset => asset.Blueprint.BlueprintSetIdProduct, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(asset => asset.Blueprint.BlueprintId, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static bool IsProductInstalled(Blueprint blueprint, Dictionary<string, bool> installedProducts)
+    {
+        var hasProvider = !string.IsNullOrEmpty(blueprint.BlueprintSetIdProvider);
+        var hasProduct = !string.IsNullOrEmpty(blueprint.BlueprintSetIdProduct);
+
+        if (!hasProvider || !hasProduct)
+        {
+            return false;
+        }
+
+        var productPath = blueprint.ProductPath;
+
+        if (!installedProducts.TryGetValue(productPath, out var isInstalled))
+        {
+            isInstalled = Paths.GetActualPathFromInsensitive(productPath) is not null;
+            installedProducts[productPath] = isInstalled;
+        }
+
+        return isInstalled;
     }
 
     private static List<string> GetLooseBinFiles(Route route, string directory, bool allDirectories)
@@ -226,3 +271,5 @@ public class RouteAssetCheckService : IRouteAssetCheckService
         progress.Report(update);
     }
 }
+
+internal readonly record struct BlueprintPlacement(Blueprint Blueprint, int RouteFileCount);

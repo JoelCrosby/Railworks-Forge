@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 
 using Avalonia.Platform.Storage;
@@ -24,7 +26,7 @@ public class StoragePickerService : IStoragePickerService
 
     public async Task<string?> PickFolder(string title)
     {
-        var provider = Utils.GetApplicationWindow().StorageProvider;
+        var provider = Utils.GetTopWindow().StorageProvider;
 
         var folders = await provider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
@@ -35,9 +37,36 @@ public class StoragePickerService : IStoragePickerService
         return folders.FirstOrDefault()?.Path.LocalPath;
     }
 
+    public async Task<string?> SaveTextFile(TextFileSave file)
+    {
+        var provider = Utils.GetTopWindow().StorageProvider;
+
+        var picked = await provider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = file.Title,
+            SuggestedFileName = file.SuggestedFileName,
+            FileTypeChoices = [ToPickerFileType(file.FileType)],
+            ShowOverwritePrompt = true,
+        });
+
+        if (picked is null)
+        {
+            return null;
+        }
+
+        var encoding = new UTF8Encoding(file.IncludeByteOrderMark);
+
+        await using var stream = await picked.OpenWriteAsync();
+        await using var writer = new StreamWriter(stream, encoding);
+
+        await writer.WriteAsync(file.Contents);
+
+        return picked.TryGetLocalPath() ?? picked.Name;
+    }
+
     private static async Task<List<string>> PickFiles(string title, FileTypeFilter fileType, bool allowMultiple)
     {
-        var provider = Utils.GetApplicationWindow().StorageProvider;
+        var provider = Utils.GetTopWindow().StorageProvider;
 
         var files = await provider.OpenFilePickerAsync(new FilePickerOpenOptions
         {

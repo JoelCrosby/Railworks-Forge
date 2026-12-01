@@ -82,19 +82,6 @@ public static class ValueConverters
         return label.CurrentValue;
     });
 
-    public static FuncValueConverter<AcquisitionState, string> AcquisitionStateConverter { get; } = new (value =>
-    {
-        var label = value switch
-        {
-            AcquisitionState.Found => Strings.acquisition_found,
-            AcquisitionState.Partial => Strings.acquisition_partial,
-            AcquisitionState.Missing => Strings.acquisition_missing,
-            _ => Strings.acquisition_unknown,
-        };
-
-        return label.CurrentValue;
-    });
-
     // Seasons arrive as the English names Core parses from the scenario file, and the season icons match on them.
     public static FuncValueConverter<string?, string> SeasonConverter { get; } = new (value =>
     {

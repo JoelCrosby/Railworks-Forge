@@ -320,7 +320,12 @@ public class RouteDetailViewModelTests
     [Fact]
     public async Task CheckAssets_OpensTheAssetCheckForThisRoute()
     {
-        var dialog = new CheckAssetsViewModel(_route.Model, Substitute.For<IRouteAssetCheckService>());
+        var dialog = new CheckAssetsViewModel(
+            _route.Model,
+            Substitute.For<IRouteAssetCheckService>(),
+            _clipboard,
+            _launcher,
+            _dialogs);
         _dialogs.Create<CheckAssetsViewModel>(_route.Model).Returns(dialog);
 
         await _page.CheckAssetsCommand.ExecuteAsync(null);

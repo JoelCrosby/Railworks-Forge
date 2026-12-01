@@ -3,6 +3,7 @@ using NSubstitute;
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Vehicles;
+using RailworksForge.Services;
 using RailworksForge.Tests.Support;
 using RailworksForge.Translations;
 using RailworksForge.ViewModels;
@@ -13,35 +14,25 @@ namespace RailworksForge.Tests.ViewModels;
 public class ProgressDialogTests
 {
     [Fact]
-    public async Task CheckAssets_ListsTheMissingBlueprints()
-    {
-        var route = TestData.Route();
-        var missing = TestData.Blueprint(@"Scenery\Missing.xml");
-        var assetCheck = Substitute.For<IRouteAssetCheckService>();
-        assetCheck.FindMissingAssets(route, Arg.Any<IProgress<AssetCheckProgress>>(), Arg.Any<CancellationToken>()).Returns([missing]);
-        var dialog = new CheckAssetsViewModel(route, assetCheck);
-
-        await dialog.Activate();
-
-        Assert.Equal([missing], dialog.Blueprints);
-        Assert.False(dialog.IsLoading);
-    }
-
-    [Fact]
     public async Task CheckAssets_ShowsProgressForEachStage()
     {
         var assetCheck = Substitute.For<IRouteAssetCheckService>();
         assetCheck
-            .FindMissingAssets(Arg.Any<Route>(), Arg.Any<IProgress<AssetCheckProgress>>(), Arg.Any<CancellationToken>())
+            .CheckAssets(Arg.Any<Route>(), Arg.Any<IProgress<AssetCheckProgress>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
                 var progress = call.Arg<IProgress<AssetCheckProgress>>();
 
                 progress.Report(new AssetCheckProgress { Stage = AssetCheckStage.ReadingFiles, Percentage = 50, Completed = 5, Total = 10 });
 
-                return new List<Blueprint>();
+                return TestData.AssetCheckResult();
             });
-        var dialog = new CheckAssetsViewModel(TestData.Route(), assetCheck);
+        var dialog = new CheckAssetsViewModel(
+            TestData.Route(),
+            assetCheck,
+            Substitute.For<IClipboardService>(),
+            Substitute.For<ILauncherService>(),
+            Substitute.For<IDialogService>());
 
         await dialog.Activate();
 

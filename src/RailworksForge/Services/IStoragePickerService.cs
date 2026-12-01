@@ -10,4 +10,6 @@ public interface IStoragePickerService
     Task<List<string>> PickFiles(string title, FileTypeFilter fileType);
 
     Task<string?> PickFolder(string title);
+
+    Task<string?> SaveTextFile(TextFileSave file);
 }

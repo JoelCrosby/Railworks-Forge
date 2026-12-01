@@ -70,6 +70,37 @@ public static class TestData
         };
     }
 
+    public static MissingAsset MissingAsset(
+        string blueprintId = @"Scenery\Missing.xml",
+        MissingAssetReason reason = MissingAssetReason.ProductNotInstalled,
+        string provider = "DTG",
+        string product = "WCML")
+    {
+        return new MissingAsset
+        {
+            Blueprint = new Blueprint
+            {
+                BlueprintSetIdProvider = provider,
+                BlueprintSetIdProduct = product,
+                BlueprintId = blueprintId,
+            },
+            Reason = reason,
+            RouteFileCount = 2,
+        };
+    }
+
+    public static RouteAssetCheckResult AssetCheckResult(params MissingAsset[] missing)
+    {
+        return new RouteAssetCheckResult
+        {
+            CheckedAt = new DateTimeOffset(2026, 12, 1, 14, 32, 0, TimeSpan.Zero),
+            Duration = TimeSpan.FromSeconds(41),
+            FilesRead = 120,
+            BlueprintCount = 900,
+            Missing = missing.ToList(),
+        };
+    }
+
     public static Consist Consist(
         string serviceName = "1A01",
         AcquisitionState state = AcquisitionState.Found,

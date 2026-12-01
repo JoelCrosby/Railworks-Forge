@@ -61,6 +61,15 @@ public class Blueprint
 
     public string BlueprintIdPath => BlueprintId.Replace('\\', '/').Replace(".xml", ".bin");
 
+    public string GetNearestExistingDirectory()
+    {
+        var assetsDirectory = Paths.GetAssetsDirectory();
+        var productDirectory = Paths.GetActualPathFromInsensitive(ProductDirectory);
+        var providerDirectory = Paths.GetActualPathFromInsensitive(Path.Join(assetsDirectory, BlueprintSetIdProvider));
+
+        return productDirectory ?? providerDirectory ?? assetsDirectory;
+    }
+
     public async Task<IDocument> GetXmlDocument(bool force = false)
     {
         if (Paths.Exists(BlueprintBinaryPath))

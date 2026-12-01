@@ -1,19 +1,22 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:converters="clr-namespace:RailworksForge.Converters"
         xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
         xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
         xmlns:design="using:RailworksForge.DesignData"
-             xmlns:loading="using:RailworksForge.Views.Controls"
+        xmlns:loading="using:RailworksForge.Views.Controls"
+        xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Xaml.Behaviors.Interactivity"
+        xmlns:bh="using:RailworksForge.Behaviours"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:RailworksForge.ViewModels"
-        xmlns:controls="using:RailworksForge.Views.Components"
-        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="720"
+        xmlns:components="using:RailworksForge.Views.Components"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="760"
         x:Class="RailworksForge.Views.Dialogs.CheckAssetsDialog"
         x:DataType="vm:CheckAssetsViewModel"
         Width="1280"
-        Height="720"
+        Height="760"
+        MinWidth="960"
+        MinHeight="560"
         WindowStartupLocation="CenterOwner"
         Title="{echoes:Translate {x:Static translations:Strings.check_route_assets_title}}">
 
@@ -21,12 +24,88 @@
         <x:Static Member="design:DesignViewModels.CheckAssets" />
     </Design.DataContext>
 
+    <Window.Styles>
+        <Style Selector="DataGridRowGroupHeader">
+            <Setter Property="IsPropertyNameVisible" Value="False" />
+            <Setter Property="IsItemCountVisible" Value="False" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style Selector="Border.stat">
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusLarge}" />
+            <Setter Property="Padding" Value="14,10" />
+        </Style>
+
+        <Style Selector="Border.stat.danger">
+            <Setter Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
+        </Style>
+
+        <Style Selector="Border.stat.danger TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+        </Style>
+
+        <Style Selector="Border.stat.warning">
+            <Setter Property="Background" Value="{DynamicResource WarningSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.stat.warning TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.stat-value">
+            <Setter Property="FontSize" Value="{StaticResource SubtitleFontSize}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style Selector="Border.field-value">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
+            <Setter Property="Padding" Value="10,4,4,4" />
+        </Style>
+
+        <Style Selector="SelectableTextBlock.mono">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style Selector="Button.icon">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+    </Window.Styles>
 
     <Grid RowDefinitions="Auto,*,Auto">
         <Border Grid.Row="0" Padding="24,16" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
-            <StackPanel Spacing="4">
-                <TextBlock FontWeight="SemiBold" FontSize="{StaticResource SubtitleFontSize}" Text="{echoes:Translate {x:Static translations:Strings.check_route_asset_availability}}" />
-            </StackPanel>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Command="{Binding CheckAgainCommand}" IsEnabled="{Binding !IsLoading}">
+                        <components:IconLabel Icon="RefreshCw" Text="{echoes:Translate {x:Static translations:Strings.asset_check_again}}" />
+                    </Button>
+                    <Button Command="{Binding CopyReportCommand}">
+                        <components:IconLabel Icon="Copy" Text="{echoes:Translate {x:Static translations:Strings.asset_check_copy_report}}" />
+                    </Button>
+                    <Button Classes="primary" Command="{Binding ExportCommand}">
+                        <components:IconLabel Icon="Download" Text="{echoes:Translate {x:Static translations:Strings.asset_check_export}}" />
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock FontWeight="SemiBold" FontSize="{StaticResource SubtitleFontSize}" Text="{echoes:Translate {x:Static translations:Strings.asset_check_title}}" />
+                    <TextBlock Classes="muted" Text="{Binding CheckedText}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </DockPanel>
         </Border>
 
         <StackPanel Grid.Row="1" IsVisible="{Binding IsLoading}" VerticalAlignment="Bottom">
@@ -39,32 +118,226 @@
             </Border>
         </StackPanel>
 
-        <DockPanel Grid.Row="1" IsVisible="{Binding !IsLoading}">
-            <Panel>
-                <DataGrid BorderThickness="0,1,0,0"
+        <Panel Grid.Row="1" IsVisible="{Binding !IsLoading}">
+            <loading:LoadingState DataContext="{Binding Loading}" />
+        </Panel>
+
+        <StackPanel Grid.Row="1" IsVisible="{Binding IsAllFound}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14" MaxWidth="440">
+            <Border Width="64" Height="64" CornerRadius="32" HorizontalAlignment="Center" Background="{DynamicResource SuccessSubtleBrush}">
+                <components:LucideIcon Icon="CircleCheckBig" Width="30" Height="30" StrokeThickness="2" StrokeBrush="{DynamicResource SuccessForegroundBrush}" />
+            </Border>
+            <TextBlock HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{StaticResource HeadingFontSize}" Text="{echoes:Translate {x:Static translations:Strings.asset_check_all_found}}" />
+            <TextBlock Classes="muted" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding AllFoundText}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" IsVisible="{Binding HasMissing}">
+            <UniformGrid Grid.Row="0" Columns="4" ColumnSpacing="12" Margin="24,14,24,12">
+                <Border Classes="stat">
+                    <StackPanel>
+                        <TextBlock Classes="muted caption" Text="{echoes:Translate {x:Static translations:Strings.asset_check_files_read}}" />
+                        <TextBlock Classes="stat-value" Text="{Binding FilesRead, StringFormat={}{0:N0}}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="stat">
+                    <StackPanel>
+                        <TextBlock Classes="muted caption" Text="{echoes:Translate {x:Static translations:Strings.asset_check_unique_blueprints}}" />
+                        <TextBlock Classes="stat-value" Text="{Binding BlueprintCount, StringFormat={}{0:N0}}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="stat danger">
+                    <StackPanel>
+                        <TextBlock Classes="caption" Text="{echoes:Translate {x:Static translations:Strings.asset_check_missing_blueprints}}" />
+                        <TextBlock Classes="stat-value" Text="{Binding MissingCount, StringFormat={}{0:N0}}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="stat warning">
+                    <StackPanel>
+                        <TextBlock Classes="caption" Text="{echoes:Translate {x:Static translations:Strings.asset_check_products_affected}}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Classes="stat-value" Text="{Binding ProductsAffected}" />
+                            <TextBlock VerticalAlignment="Center" Text="{Binding ProductsNotInstalledText, StringFormat={}· {0}}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <DockPanel Grid.Row="1" Margin="24,0,24,12">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <components:Badge Classes="accent" IsVisible="{Binding HasSelection}" Content="{Binding SelectionText}" />
+                    <Button Classes="small" Command="{Binding CopySelectedRowsCommand}">
+                        <components:IconLabel Icon="Copy" Text="{echoes:Translate {x:Static translations:Strings.asset_check_copy_rows}}" />
+                    </Button>
+                </StackPanel>
+
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <components:SearchBox Width="320"
+                                          Placeholder="{echoes:Translate {x:Static translations:Strings.asset_check_filter_hint}}"
+                                          Text="{Binding SearchTerm}" />
+                    <Button Classes="chip" Classes.on="{Binding IsShowingAll}"
+                            Command="{Binding ShowStatusCommand}" CommandParameter="{x:Static vm:MissingAssetFilter.All}"
+                            Content="{echoes:Translate {x:Static translations:Strings.filter_all}}" />
+                    <Button Classes="chip" Classes.on="{Binding IsShowingNotInstalled}"
+                            Command="{Binding ShowStatusCommand}" CommandParameter="{x:Static vm:MissingAssetFilter.ProductNotInstalled}"
+                            Content="{echoes:Translate {x:Static translations:Strings.missing_asset_not_installed}}" />
+                    <Button Classes="chip" Classes.on="{Binding IsShowingFileMissing}"
+                            Command="{Binding ShowStatusCommand}" CommandParameter="{x:Static vm:MissingAssetFilter.FileMissing}"
+                            Content="{echoes:Translate {x:Static translations:Strings.missing_asset_file_missing}}" />
+                    <CheckBox VerticalAlignment="Center" Margin="6,0,0,0" IsChecked="{Binding IsGroupedByProduct}"
+                              Content="{echoes:Translate {x:Static translations:Strings.asset_check_group_by_product}}" />
+                </WrapPanel>
+            </DockPanel>
+
+            <Grid Grid.Row="2" ColumnDefinitions="*,340">
+                <DataGrid Grid.Column="0"
+                          Name="MissingAssetsDataGrid"
+                          BorderThickness="0,1,0,0"
                           BorderBrush="{DynamicResource DividerBrush}"
-                          ItemsSource="{Binding Blueprints}"
-                          SelectionMode="Single"
+                          ItemsSource="{Binding AssetsView}"
+                          SelectedItem="{Binding SelectedAsset}"
+                          SelectionMode="Extended"
+                          ClipboardCopyMode="None"
                           IsReadOnly="True"
                           CanUserResizeColumns="True"
                           CanUserReorderColumns="True"
-                          CanUserSortColumns="True"
-                >
+                          CanUserSortColumns="True">
+                    <i:Interaction.Behaviors>
+                        <bh:DataGridSelectedItemsBehaviour SelectedItems="{Binding SelectedAssets}" />
+                    </i:Interaction.Behaviors>
+
+                    <DataGrid.KeyBindings>
+                        <KeyBinding Gesture="Ctrl+C" Command="{Binding CopySelectedRowsCommand}" />
+                    </DataGrid.KeyBindings>
+
+                    <DataGrid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_copy_rows}}" InputGesture="Ctrl+C" Command="{Binding CopySelectedRowsCommand}" />
+                            <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_copy_blueprint_ids}}" Command="{Binding CopyBlueprintIdsCommand}" />
+                            <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_copy_all_fields}}" Command="{Binding CopyAllFieldsCommand}" />
+                            <Separator />
+                            <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_open_folder}}" Command="{Binding OpenFolderCommand}" />
+                            <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_search_web}}" Command="{Binding SearchWebCommand}" />
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
+
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="{echoes:Translate {x:Static translations:Strings.availability_state}}" Binding="{Binding AcquisitionState, Converter={x:Static converters:ValueConverters.AcquisitionStateConverter}}" />
-                        <DataGridTextColumn Header="{echoes:Translate {x:Static translations:Strings.provider}}" Binding="{Binding BlueprintSetIdProvider}" />
-                        <DataGridTextColumn Header="{echoes:Translate {x:Static translations:Strings.product}}" Binding="{Binding BlueprintSetIdProduct}" />
-                        <DataGridTextColumn Header="{echoes:Translate {x:Static translations:Strings.blueprint_id}}" Binding="{Binding BlueprintId}" />
+                        <DataGridTemplateColumn Header="{echoes:Translate {x:Static translations:Strings.report_status}}" SortMemberPath="Reason">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="vm:MissingAssetItem">
+                                    <Panel Margin="12,0">
+                                        <components:Badge Classes="danger" IsVisible="{Binding IsProductNotInstalled}" Content="{Binding StatusText}" />
+                                        <components:Badge Classes="warning" IsVisible="{Binding IsFileMissing}" Content="{Binding StatusText}" />
+                                    </Panel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{echoes:Translate {x:Static translations:Strings.provider}}" Binding="{Binding Provider}" x:DataType="vm:MissingAssetItem" />
+                        <DataGridTextColumn Header="{echoes:Translate {x:Static translations:Strings.product}}" Binding="{Binding Product}" x:DataType="vm:MissingAssetItem" />
+                        <DataGridTextColumn Header="{echoes:Translate {x:Static translations:Strings.blueprint_id}}" Binding="{Binding BlueprintId}" x:DataType="vm:MissingAssetItem" Width="*" FontFamily="{StaticResource MonoFontFamily}" />
+                        <DataGridTextColumn Header="{echoes:Translate {x:Static translations:Strings.report_route_files}}" Binding="{Binding RouteFileCount}" x:DataType="vm:MissingAssetItem" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <loading:LoadingState DataContext="{Binding Loading}" />
-            </Panel>
-        </DockPanel>
 
-        <Border Grid.Row="2" Height="64" Padding="24,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}">
-            <StackPanel  Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                <Button Command="{Binding DismissCommand}" Content="{echoes:Translate {x:Static translations:Strings.close}}" />
-            </StackPanel>
+                <Border Grid.Column="1" BorderThickness="1,1,0,0" BorderBrush="{DynamicResource DividerBrush}" Background="{DynamicResource SurfaceRaisedBrush}">
+                    <Panel>
+                        <TextBlock Classes="muted" Margin="16" TextWrapping="Wrap" IsVisible="{Binding !HasSelectedAsset}"
+                                   Text="{echoes:Translate {x:Static translations:Strings.asset_check_no_selection}}" />
+
+                        <DockPanel Margin="16" IsVisible="{Binding HasSelectedAsset}">
+                            <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding CopyAllFieldsCommand}">
+                                    <components:IconLabel Icon="Copy" Text="{echoes:Translate {x:Static translations:Strings.asset_check_copy_all_fields}}" />
+                                </Button>
+                                <UniformGrid Columns="2" ColumnSpacing="8">
+                                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding OpenFolderCommand}">
+                                        <components:IconLabel Icon="FolderOpen" Text="{echoes:Translate {x:Static translations:Strings.asset_check_open_folder}}" />
+                                    </Button>
+                                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding SearchWebCommand}">
+                                        <components:IconLabel Icon="ExternalLink" Text="{echoes:Translate {x:Static translations:Strings.asset_check_search_web}}" />
+                                    </Button>
+                                </UniformGrid>
+                            </StackPanel>
+
+                            <ScrollViewer>
+                                <StackPanel Spacing="14">
+                                    <DockPanel>
+                                        <Panel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                            <components:Badge Classes="danger" IsVisible="{Binding SelectedAsset.IsProductNotInstalled, FallbackValue=False}" Content="{Binding SelectedAsset.StatusText}" />
+                                            <components:Badge Classes="warning" IsVisible="{Binding SelectedAsset.IsFileMissing, FallbackValue=False}" Content="{Binding SelectedAsset.StatusText}" />
+                                        </Panel>
+                                        <TextBlock Classes="heading" TextTrimming="CharacterEllipsis" Text="{Binding SelectedAsset.Name}" />
+                                    </DockPanel>
+
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="group-label" Text="{echoes:Translate {x:Static translations:Strings.asset_check_provider_product}}" />
+                                        <Border Classes="field-value">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Classes="ghost icon" Command="{Binding CopyFieldCommand}" CommandParameter="{Binding SelectedAsset.ProductName}"
+                                                        ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.copy}}">
+                                                    <components:LucideIcon Icon="Copy" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
+                                                </Button>
+                                                <SelectableTextBlock Classes="mono" Text="{Binding SelectedAsset.ProductName}" />
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="group-label" Text="{echoes:Translate {x:Static translations:Strings.blueprint_id}}" />
+                                        <Border Classes="field-value">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Classes="ghost icon" Command="{Binding CopyFieldCommand}" CommandParameter="{Binding SelectedAsset.BlueprintId}"
+                                                        ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.copy}}">
+                                                    <components:LucideIcon Icon="Copy" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
+                                                </Button>
+                                                <SelectableTextBlock Classes="mono" Text="{Binding SelectedAsset.BlueprintId}" />
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="group-label" Text="{echoes:Translate {x:Static translations:Strings.report_expected_path}}" />
+                                        <Border Classes="field-value">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Classes="ghost icon" Command="{Binding CopyFieldCommand}" CommandParameter="{Binding SelectedAsset.ExpectedPath}"
+                                                        ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.copy}}">
+                                                    <components:LucideIcon Icon="Copy" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
+                                                </Button>
+                                                <SelectableTextBlock Classes="mono" Text="{Binding SelectedAsset.ExpectedPath}" />
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="group-label" Text="{echoes:Translate {x:Static translations:Strings.asset_check_placed_in}}" />
+                                        <TextBlock Text="{Binding SelectedAsset.RouteFileCountText}" />
+                                    </StackPanel>
+
+                                    <Border Classes="warning-notice">
+                                        <SelectableTextBlock Foreground="{DynamicResource WarningForegroundBrush}" FontSize="{StaticResource CaptionFontSize}" TextWrapping="Wrap"
+                                                             Text="{Binding SelectedAsset.Explanation}" />
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Panel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="2" Height="56" Padding="24,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding DismissCommand}" Content="{echoes:Translate {x:Static translations:Strings.close}}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <components:LucideIcon Icon="Check" Width="14" Height="14" StrokeThickness="2.5" StrokeBrush="{DynamicResource SuccessForegroundBrush}" />
+                        <TextBlock Foreground="{DynamicResource SuccessForegroundBrush}" Text="{Binding Notice}" TextTrimming="CharacterEllipsis" MaxWidth="640" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasMissing}">
+                        <TextBlock Classes="muted" Text="{Binding ShowingText}" />
+                        <TextBlock Classes="muted" Text="{echoes:Translate {x:Static translations:Strings.asset_check_copy_hint}}" />
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
         </Border>
     </Grid>
 </Window>

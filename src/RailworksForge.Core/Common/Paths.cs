@@ -146,6 +146,11 @@ public static class Paths
         return _assetsDirectory;
     }
 
+    internal static void OverrideAssetsDirectory(string? path)
+    {
+        _assetsDirectory = path;
+    }
+
     // Guards against archive entries such as "..\..\.bashrc" writing outside the directory being extracted into.
     public static string ResolveWithin(string rootDirectory, string relativePath)
     {

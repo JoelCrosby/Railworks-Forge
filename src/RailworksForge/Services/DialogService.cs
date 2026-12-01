@@ -34,7 +34,7 @@ public class DialogService(IServiceProvider services) : IDialogService
 
     private static async Task<object?> ShowWindow(DialogViewModel dialog)
     {
-        var owner = Utils.GetApplicationWindow();
+        var owner = Utils.GetTopWindow();
         var window = (Window)ViewLocator.CreateView(dialog);
 
         window.DataContext = dialog;

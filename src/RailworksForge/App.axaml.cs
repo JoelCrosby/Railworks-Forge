@@ -101,6 +101,7 @@ public class App : Application
         ViewLocator.Register<SettingsViewModel, SettingsPage>();
 
         ViewLocator.Register<CheckAssetsViewModel, CheckAssetsDialog>();
+        ViewLocator.Register<ExportAssetReportViewModel, ExportAssetReportDialog>();
         ViewLocator.Register<ConfirmationDialogViewModel, ConfirmationDialog>();
         ViewLocator.Register<VehicleIndexDialogViewModel, VehicleIndexDialog>();
         ViewLocator.Register<ReplaceConsistViewModel, ReplaceConsistDialog>();
