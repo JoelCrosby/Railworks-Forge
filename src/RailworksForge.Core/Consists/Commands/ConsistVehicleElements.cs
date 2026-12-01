@@ -1,5 +1,8 @@
 using AngleSharp.Dom;
 
+using RailworksForge.Core.Assets;
+using RailworksForge.Core.Common;
+
 namespace RailworksForge.Core.Consists.Commands;
 
 internal static class ConsistVehicleElements
@@ -30,8 +33,32 @@ internal static class ConsistVehicleElements
         return railVehicle;
     }
 
-    public static bool IsLeadVehicle(IElement railVehicle)
+    // The same rule as Consist.GetLeadVehicle: a consist is led by an engine at its front, or else by one at its rear
+    // (a propelled train), and otherwise by its first vehicle.
+    public static IElement? GetLeadVehicle(IElement railVehicles)
     {
-        return railVehicle.ParentElement?.FirstElementChild == railVehicle;
+        var vehicles = ConsistVehicleOrder.GetVehicles(railVehicles);
+
+        if (vehicles.Count is 0)
+        {
+            return null;
+        }
+
+        var first = vehicles[0];
+        var last = vehicles[^1];
+
+        if (IsEngine(first))
+        {
+            return first;
+        }
+
+        return IsEngine(last) ? last : first;
+    }
+
+    private static bool IsEngine(IElement railVehicle)
+    {
+        var componentName = railVehicle.QuerySelector("Component")?.FirstElementChild?.LocalName;
+
+        return Utilities.ParseBlueprintType(componentName) is BlueprintType.Engine;
     }
 }

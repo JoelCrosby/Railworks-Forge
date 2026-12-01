@@ -16,12 +16,12 @@ public static class AngleSharpExtensions
 {
     public static string SelectTextContent(this IElement? node)
     {
-        return node?.Text().Trim().ReplaceLineEndings(string.Empty) ?? string.Empty;
+        return node?.Text().Trim().ReplaceLineEndings(" ") ?? string.Empty;
     }
 
     public static string SelectTextContent(this IElement node, string selector)
     {
-        return node.QuerySelector(selector)?.Text().Trim().ReplaceLineEndings(string.Empty) ?? string.Empty;
+        return node.QuerySelector(selector)?.Text().Trim().ReplaceLineEndings(" ") ?? string.Empty;
     }
 
     public static string SelectTextContent(this IDocument document, string selector)
@@ -55,7 +55,7 @@ public static class AngleSharpExtensions
             .FirstOrDefault(child => string.IsNullOrWhiteSpace(child.TextContent) is false)?
             .Text()
             .Trim()
-            .ReplaceLineEndings(string.Empty) ?? string.Empty;
+            .ReplaceLineEndings(" ") ?? string.Empty;
     }
 
     public static string SelectLocalisedStringContent(this IDocument document, string selector)

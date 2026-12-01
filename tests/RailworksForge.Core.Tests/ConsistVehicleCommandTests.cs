@@ -215,7 +215,7 @@ public class ConsistVehicleCommandTests
         var serviceConsist = ConsistVehicleElements.FindServiceConsist(context.ScenarioDocument, consist);
         var addedElement = ConsistVehicleElements.FindVehicle(serviceConsist, added);
 
-        await ConsistVehicleOrder.PlaceAt(context, consist, serviceConsist, addedElement, 1);
+        ConsistVehicleOrder.PlaceAt(serviceConsist, addedElement, 1);
 
         var (_, reordered) = GetServiceConsist(context.ScenarioDocument);
         var reorderedIds = reordered.Select(vehicle => vehicle.Id).ToList();

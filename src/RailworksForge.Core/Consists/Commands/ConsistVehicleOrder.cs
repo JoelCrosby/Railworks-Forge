@@ -13,7 +13,7 @@ internal static class ConsistVehicleOrder
         return railVehicles.Children.Where(element => element.LocalName == "cOwnedEntity").ToList();
     }
 
-    public static async Task PlaceAt(ConsistCommandContext context, Consist consist, IElement serviceConsist, IElement vehicle, int position)
+    public static void PlaceAt(IElement serviceConsist, IElement vehicle, int position)
     {
         var vehicles = GetVehicles(vehicle.ParentElement!);
         var currentIndex = vehicles.IndexOf(vehicle);
@@ -27,13 +27,13 @@ internal static class ConsistVehicleOrder
         vehicles.RemoveAt(currentIndex);
         vehicles.Insert(newIndex, vehicle);
 
-        await Apply(context, consist, serviceConsist, vehicles);
+        Apply(serviceConsist, vehicles);
     }
 
-    public static async Task Apply(ConsistCommandContext context, Consist consist, IElement serviceConsist, List<IElement> ordered)
+    // The lead vehicle is left to the caller, which knows what the lead was before its whole edit.
+    public static void Apply(IElement serviceConsist, List<IElement> ordered)
     {
         var railVehicles = ordered[0].ParentElement!;
-        var previousLead = railVehicles.FirstElementChild;
 
         foreach (var vehicle in ordered)
         {
@@ -41,13 +41,6 @@ internal static class ConsistVehicleOrder
         }
 
         ReorderInitialVehicleNumbers(serviceConsist, ordered);
-
-        var leadChanged = ordered[0] != previousLead;
-
-        if (leadChanged)
-        {
-            await ServiceVehicleUpdates.UpdateLeadVehicleFrom(context.ScenarioPropertiesDocument, consist, ordered[0]);
-        }
     }
 
     private static void ReorderInitialVehicleNumbers(IElement serviceConsist, List<IElement> vehicles)

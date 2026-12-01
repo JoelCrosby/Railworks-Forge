@@ -93,10 +93,10 @@ public class Packager
 
         if (isRwp)
         {
-            var authorBytes = new byte[filestream.ReadByte()];
-            await filestream.ReadExactlyAsync(authorBytes);
-            eProtection = (Protection) filestream.ReadByte();
-            author = Encoding.UTF8.GetString(authorBytes);
+            var header = await ReadRwpHeader(filestream, fileInfo.Name);
+
+            author = header.Author;
+            eProtection = header.Protection;
         }
         else
         {
@@ -173,6 +173,41 @@ public class Packager
         RaisePackageInstallProgress(InstallStage.Installed, false);
     }
 
+    private sealed record RwpHeader(string Author, Protection Protection);
+
+    // An .rwp starts with the author's name and a protection flag before the zip data.
+    private static async Task<RwpHeader> ReadRwpHeader(Stream stream, string packageName)
+    {
+        var authorLength = stream.ReadByte();
+
+        try
+        {
+            var isTruncated = authorLength < 0;
+
+            if (isTruncated)
+            {
+                throw new EndOfStreamException();
+            }
+
+            var authorBytes = new byte[authorLength];
+
+            await stream.ReadExactlyAsync(authorBytes);
+
+            var protection = stream.ReadByte();
+
+            if (protection < 0)
+            {
+                throw new EndOfStreamException();
+            }
+
+            return new RwpHeader(Encoding.UTF8.GetString(authorBytes), (Protection)protection);
+        }
+        catch (EndOfStreamException exception)
+        {
+            throw new InvalidDataException($"{packageName} is empty or truncated, so it is not a valid package.", exception);
+        }
+    }
+
     private static async Task<byte[]> ReadEntryBytes(ZipArchiveEntry entry)
     {
         var bytes = new byte[entry.Length];
@@ -240,6 +275,13 @@ public class Packager
             );
 
             var guid = ExtractGuid(xmlStr);
+
+            // Each entry is written to a folder named by its ID; without a usable one it would share a folder with others.
+            if (guid is null)
+            {
+                Log.Warning("Skipping a {Element} entry with no valid ID", elementName);
+                continue;
+            }
             var relativeOutputPath = getRelativeOutputPath(guid);
             var resolvedFileName = Paths.ResolveWithin(outputDirectory, relativeOutputPath);
             var fileName = Paths.GetWritePath(resolvedFileName);
@@ -280,17 +322,27 @@ public class Packager
         return [entryGamePath];
     }
 
-    private static string ExtractGuid(string value)
+    private static string? ExtractGuid(string value)
     {
-        const string emptyValue = "00000000-0000-0000-0000-000000000000";
+        const string startTag = "<DevString d:type=\"cDeltaString\">";
+        const string endTag = "</DevString>";
 
-        var start = value.IndexOf("<DevString d:type=\"cDeltaString\">", StringComparison.Ordinal);
-        var end = value.IndexOf("</DevString>", StringComparison.Ordinal);
+        var start = value.IndexOf(startTag, StringComparison.Ordinal);
+        var valueStart = start + startTag.Length;
+        var end = start < 0 ? -1 : value.IndexOf(endTag, valueStart, StringComparison.Ordinal);
 
-        var a = start + "<DevString d:type=\"cDeltaString\">".Length;
-        var b = end - start - "<DevString d:type=\"cDeltaString\">".Length;
+        if (end < 0)
+        {
+            return null;
+        }
 
-        return start >= 0 && end >= 0 ? value.Substring(a, b) : emptyValue;
+        var candidate = value[valueStart..end].Trim();
+        var isFolderName = candidate.Length > 0
+            && candidate is not ("." or "..")
+            && candidate.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+            && candidate.IndexOfAny(['/', '\\']) < 0;
+
+        return isFolderName ? candidate : null;
     }
 
     private static void DeleteAllBlueprintsPak()

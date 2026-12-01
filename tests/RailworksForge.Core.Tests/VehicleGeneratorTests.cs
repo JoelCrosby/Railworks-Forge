@@ -7,6 +7,9 @@ using RailworksForge.Core.Common;
 using RailworksForge.Core.Consists;
 using RailworksForge.Core.Consists.Commands;
 using RailworksForge.Core.Extensions;
+using RailworksForge.Core.Packaging;
+using RailworksForge.Core.Routes;
+using RailworksForge.Core.Scenarios;
 using RailworksForge.Core.Vehicles;
 
 namespace RailworksForge.Core.Tests;
@@ -224,6 +227,143 @@ public class VehicleGeneratorTests
         var targets = document.QuerySelectorAll("RailVehicleNumber e").Select(element => element.TextContent);
 
         Assert.Equal(["B", "A"], targets);
+    }
+
+    [Fact]
+    public async Task ReplaceConsist_WithAShorterConsist_KeepsTheNumbersOfTheVehiclesItReplaces()
+    {
+        var document = ParseScenario();
+        var context = CreateContext(document);
+        var consist = GetConsist(document, ServiceConsistId);
+        var previousNumbers = GetServiceVehicles(document).Select(vehicle => vehicle.SelectTextContent("UniqueNumber")).ToList();
+        var request = new ReplaceConsistRequest
+        {
+            Target = new TargetConsist(consist),
+            PreloadConsist = CreatePreload(3),
+        };
+
+        await new ReplaceConsist(request).Run(context);
+
+        var vehicles = GetServiceVehicles(document);
+        var numbers = vehicles.Select(vehicle => vehicle.SelectTextContent("UniqueNumber"));
+        var names = vehicles.Select(vehicle => vehicle.SelectTextContent("Name")).Distinct();
+        var orphaned = ServiceVehicleUpdates.FindOrphanedInstructionTargets(document, previousNumbers.Skip(3));
+
+        Assert.Equal(previousNumbers.Take(3), numbers);
+        Assert.Equal(["TTA Liquid Tank Green"], names);
+        Assert.Equal(previousNumbers.Skip(3), orphaned);
+    }
+
+    [Fact]
+    public async Task ReplaceConsist_LeavesEveryIdInTheScenarioUnique()
+    {
+        var document = ParseScenario();
+        var context = CreateContext(document);
+        var consist = GetConsist(document, ServiceConsistId);
+        var request = new ReplaceConsistRequest
+        {
+            Target = new TargetConsist(consist),
+            PreloadConsist = CreatePreload(8),
+        };
+
+        await new ReplaceConsist(request).Run(context);
+
+        var ids = document.DocumentElement
+            .DescendantsAndSelf<IElement>()
+            .Select(element => element.GetAttribute("d:id"))
+            .OfType<string>()
+            .ToList();
+
+        var numbers = GetServiceVehicles(document).Select(vehicle => vehicle.SelectTextContent("UniqueNumber")).ToList();
+
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+        Assert.Equal(8, numbers.Count);
+        Assert.Equal(numbers.Count, numbers.Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData("cEngine,cWagon,cWagon", 0)]
+    [InlineData("cWagon,cWagon,cEngine", 2)]
+    [InlineData("cWagon,cWagon,cWagon", 0)]
+    [InlineData("cEngine,cWagon,cEngine", 0)]
+    public void GetLeadVehicle_MatchesTheConsistLeadRule(string components, int expectedIndex)
+    {
+        var vehicleXml = components
+            .Split(',')
+            .Select((component, index) => $"<cOwnedEntity d:id=\"{index + 1}\"><Component><{component}/></Component></cOwnedEntity>");
+
+        var document = XmlParser.ParseDocument($"""
+            <RailVehicles xmlns:d="http://www.kuju.com/TnT/2003/Delta">{string.Concat(vehicleXml)}</RailVehicles>
+            """);
+
+        var railVehicles = document.DocumentElement;
+        var lead = ConsistVehicleElements.GetLeadVehicle(railVehicles);
+
+        Assert.Same(railVehicles.Children[expectedIndex], lead);
+    }
+
+    private static PreloadConsist CreatePreload(int length)
+    {
+        var entries = Enumerable
+            .Range(0, length)
+            .Select(_ => new ConsistEntry
+            {
+                Blueprint = WagonBlueprint,
+                Flipped = false,
+                Document = XmlParser.ParseDocument(WagonBlueprintXml),
+            })
+            .ToList();
+
+        return new PreloadConsist
+        {
+            LocomotiveName = "TTA",
+            DisplayName = "TTA",
+            Blueprint = WagonBlueprint,
+            ConsistEntries = entries,
+            IsReskin = false,
+        };
+    }
+
+    private static ConsistCommandContext CreateContext(IDocument document)
+    {
+        var route = new Route
+        {
+            Id = "route",
+            Name = "Route",
+            RoutePropertiesPath = "/routes/route/RouteProperties.xml",
+            DirectoryPath = "/routes/route",
+            PackagingType = PackagingType.Unpacked,
+        };
+
+        var scenario = new Scenario
+        {
+            Id = "scenario",
+            Route = route,
+            Name = "Scenario",
+            Locomotive = "Locomotive",
+            Duration = 60,
+            Rating = 1,
+            DirectoryPath = "/routes/route/Scenarios/scenario",
+            ScenarioPropertiesPath = "/routes/route/Scenarios/scenario/ScenarioProperties.xml",
+            AssetPath = AssetPath.Empty,
+        };
+
+        return new ConsistCommandContext
+        {
+            Scenario = scenario,
+            ScenarioDocument = document,
+            ScenarioPropertiesDocument = document,
+        };
+    }
+
+    private static Consist GetConsist(IDocument document, string consistId)
+    {
+        var nodes = ScenarioNode.ReadConsists(document);
+
+        return nodes
+            .Select((node, index) => Consist.ParseScenarioConsist(node, index))
+            .OfType<Consist>()
+            .First(candidate => candidate.Id == consistId);
     }
 
     private static ScenarioConsist ParseWagon()

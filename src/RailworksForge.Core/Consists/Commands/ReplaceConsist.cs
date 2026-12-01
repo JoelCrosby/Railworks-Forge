@@ -133,7 +133,28 @@ public class ReplaceConsist : IConsistCommand
 
             // Vehicles are matched by position, so instructions that targeted a replaced vehicle follow its replacement.
             ServiceVehicleUpdates.RenameInstructionTargets(document, numberChanges);
+
+            var removedNumbers = previousNumbers.Skip(selectedConsistLength).ToList();
+
+            WarnAboutOrphanedInstructionTargets(document, consist, removedNumbers);
         }
+    }
+
+    // A shorter replacement has no vehicle to take over the rear vehicles' numbers, so instructions that targeted them
+    // are left pointing at vehicles that no longer exist. There is no right vehicle to retarget them to.
+    private static void WarnAboutOrphanedInstructionTargets(IDocument document, Consist consist, List<string> removedNumbers)
+    {
+        var orphanedNumbers = ServiceVehicleUpdates.FindOrphanedInstructionTargets(document, removedNumbers);
+
+        if (orphanedNumbers.Count is 0)
+        {
+            return;
+        }
+
+        Log.Warning(
+            "Replacing {Service} removed vehicles {Numbers} that instructions still target",
+            consist.ServiceName,
+            orphanedNumbers);
     }
 
     private void GetUpdatedScenarioProperties(ConsistCommandContext context)

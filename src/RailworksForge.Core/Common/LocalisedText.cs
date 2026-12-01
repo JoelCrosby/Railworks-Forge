@@ -37,7 +37,7 @@ public sealed record LocalisedText
             var language = FirstLanguageWithText;
             var text = language is null ? string.Empty : this[language.Value];
 
-            return text.Trim().ReplaceLineEndings(string.Empty);
+            return text.Trim().ReplaceLineEndings(" ");
         }
     }
 

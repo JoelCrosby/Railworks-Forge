@@ -5,6 +5,7 @@ using RailworksForge.Core.Common;
 using RailworksForge.Core.Config;
 using RailworksForge.Core.Consists;
 using RailworksForge.Core.Exceptions;
+using RailworksForge.Core.Extensions;
 
 namespace RailworksForge.Core.Tests;
 
@@ -127,7 +128,34 @@ public class RobustnessTests : IDisposable
         Assert.Equal("Loco", consist.DisplayName);
     }
 
-    private static void WriteEntry(ZipArchive archive, string name, string content)
+    [Fact]
+    public void GetBackupArchiveName_UsesA24HourSortableTimestamp()
+    {
+        var name = Utilities.GetBackupArchiveName();
+
+        Assert.Matches(@"^backup-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[0-9a-f]{6}\.zip$", name);
+    }
+
+    [Fact]
+    public void SelectLocalisedStringContent_KeepsLinesApart()
+    {
+        var document = XmlParser.ParseDocument("""
+            <Root>
+                <Description>
+                    <Localisation-cUserLocalisedString>
+                        <English>First sentence.
+            Second sentence.</English>
+                    </Localisation-cUserLocalisedString>
+                </Description>
+            </Root>
+            """);
+
+        var description = document.DocumentElement.SelectLocalisedStringContent("Description");
+
+        Assert.Equal("First sentence. Second sentence.", description);
+    }
+
+        private static void WriteEntry(ZipArchive archive, string name, string content)
     {
         using var writer = new StreamWriter(archive.CreateEntry(name).Open());
 

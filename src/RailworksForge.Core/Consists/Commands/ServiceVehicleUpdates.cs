@@ -50,6 +50,17 @@ public static class ServiceVehicleUpdates
         UpdateLeadVehicle(scenarioPropertiesDocument, consist, leadVehicle);
     }
 
+    public static async Task UpdateLeadIfChanged(ConsistCommandContext context, Consist consist, IElement railVehicles, IElement? previousLead)
+    {
+        var lead = ConsistVehicleElements.GetLeadVehicle(railVehicles);
+        var leadChanged = lead is not null && lead != previousLead;
+
+        if (leadChanged)
+        {
+            await UpdateLeadVehicleFrom(context.ScenarioPropertiesDocument, consist, lead!);
+        }
+    }
+
     public static void AppendInitialVehicleNumber(IDocument scenarioDocument, IElement serviceConsist, string number)
     {
         if (serviceConsist.QuerySelector("Driver cDriver InitialRV") is not { } initialRv)
@@ -110,6 +121,25 @@ public static class ServiceVehicleUpdates
                 entry.SetTextContent(number!);
             }
         }
+    }
+
+    public static List<string> FindOrphanedInstructionTargets(IDocument scenarioDocument, IEnumerable<string> numbers)
+    {
+        var numbersStillInUse = scenarioDocument
+            .QuerySelectorAll("RailVehicles cOwnedEntity UniqueNumber")
+            .Select(element => element.TextContent)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var targetedNumbers = scenarioDocument
+            .QuerySelectorAll("cDriverInstructionTarget RailVehicleNumber e")
+            .Select(element => element.TextContent)
+            .ToHashSet(StringComparer.Ordinal);
+
+        return numbers
+            .Where(number => !string.IsNullOrEmpty(number))
+            .Where(number => targetedNumbers.Contains(number) && !numbersStillInUse.Contains(number))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
     }
 
     private static IElement? FindInitialVehicleNumber(IElement serviceConsist, string number)

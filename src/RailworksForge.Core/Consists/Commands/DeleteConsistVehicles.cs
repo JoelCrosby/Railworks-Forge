@@ -15,7 +15,7 @@ public class DeleteConsistVehicles : IConsistCommand
     {
         var serviceConsist = ConsistVehicleElements.FindServiceConsist(context.ScenarioDocument, _request.Consist);
         var railVehicles = serviceConsist.QuerySelector("RailVehicles");
-        var previousLead = railVehicles?.FirstElementChild;
+        var previousLead = railVehicles is null ? null : ConsistVehicleElements.GetLeadVehicle(railVehicles);
         var vehicleCount = railVehicles is null ? 0 : ConsistVehicleOrder.GetVehicles(railVehicles).Count;
         var removesEveryVehicle = _request.Vehicles.Count >= vehicleCount;
 
@@ -38,12 +38,9 @@ public class DeleteConsistVehicles : IConsistCommand
             }
         }
 
-        var lead = railVehicles?.FirstElementChild;
-        var leadChanged = lead is not null && lead != previousLead;
-
-        if (leadChanged)
+        if (railVehicles is not null)
         {
-            await ServiceVehicleUpdates.UpdateLeadVehicleFrom(context.ScenarioPropertiesDocument, _request.Consist, lead!);
+            await ServiceVehicleUpdates.UpdateLeadIfChanged(context, _request.Consist, railVehicles, previousLead);
         }
     }
 }

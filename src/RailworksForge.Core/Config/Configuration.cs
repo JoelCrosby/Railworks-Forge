@@ -113,7 +113,7 @@ public class Configuration
         }
     }
 
-        internal static void SaveConfig<TValue>(string filename, TValue value, JsonTypeInfo<TValue> typeInfo)
+    internal static void SaveConfig<TValue>(string filename, TValue value, JsonTypeInfo<TValue> typeInfo)
     {
         try
         {

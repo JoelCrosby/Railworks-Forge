@@ -144,7 +144,7 @@ public sealed class ScenarioNode
 
     public string SelectTextContent(string selector)
     {
-        return QuerySelector(selector)?.TextContent.Trim().ReplaceLineEndings(string.Empty) ?? string.Empty;
+        return QuerySelector(selector)?.TextContent.Trim().ReplaceLineEndings(" ") ?? string.Empty;
     }
 
     public string SelectLocalisedStringContent(string selector)
@@ -155,7 +155,7 @@ public sealed class ScenarioNode
             .FirstOrDefault(child => !string.IsNullOrWhiteSpace(child.TextContent))?
             .TextContent
             .Trim()
-            .ReplaceLineEndings(string.Empty) ?? string.Empty;
+            .ReplaceLineEndings(" ") ?? string.Empty;
     }
 
     private IEnumerable<ScenarioNode> Descendants()

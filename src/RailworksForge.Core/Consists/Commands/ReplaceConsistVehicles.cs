@@ -25,7 +25,12 @@ public class ReplaceConsistVehicles : IConsistCommand
             throw new Exception("unable to find scenario consist");
         }
 
+        var railVehicles = serviceConsist.QuerySelector("RailVehicles")
+            ?? throw new Exception("unable to find rail vehicles in scenario consist");
+
         var generation = VehicleGeneration.For(document);
+        var previousLead = ConsistVehicleElements.GetLeadVehicle(railVehicles);
+        var replacedBy = new Dictionary<IElement, RollingStockEntry>();
 
         foreach (var replacement in _request.Replacements)
         {
@@ -40,7 +45,6 @@ public class ReplaceConsistVehicles : IConsistCommand
 
             var blueprint = replacement.Replacement.Blueprint;
             var flipped = replacement.Target.Flipped;
-            var isLeadVehicle = IsLeadVehicle(railVehicle, replacement.Target);
             var previousNumber = railVehicle.SelectTextContent("UniqueNumber");
 
             var vehicleDocument = await blueprint.GetXmlDocument();
@@ -53,6 +57,7 @@ public class ReplaceConsistVehicles : IConsistCommand
                 previousNumber);
 
             railVehicle.Replace(generated.Element);
+            replacedBy[generated.Element] = replacement.Replacement;
             generation.Numbers.Release(previousNumber);
 
             var numberChanged = !string.IsNullOrEmpty(previousNumber) && previousNumber != generated.Number;
@@ -64,22 +69,32 @@ public class ReplaceConsistVehicles : IConsistCommand
             }
 
             ServiceVehicleUpdates.AddRequiredBlueprintSet(context.ScenarioPropertiesDocument, blueprint);
-
-            if (isLeadVehicle)
-            {
-                ServiceVehicleUpdates.UpdateLeadVehicle(context.ScenarioPropertiesDocument, _request.Consist, replacement.Replacement);
-            }
         }
+
+        await UpdateLead(context, railVehicles, previousLead, replacedBy);
     }
 
-    // A propelled consist leads with the engine at its rear, which the consist has already worked out.
-    private bool IsLeadVehicle(IElement railVehicle, ConsistRailVehicle target)
+    // Worked out once every vehicle is replaced, since swapping an engine for a wagon (or back) can move the lead to
+    // another vehicle. A replacement's own entry is used when it leads, so its blueprint isn't read again.
+    private async Task UpdateLead(
+        ConsistCommandContext context,
+        IElement railVehicles,
+        IElement? previousLead,
+        Dictionary<IElement, RollingStockEntry> replacedBy)
     {
-        if (_request.Consist.LeadVehicle is { } leadVehicle)
+        var lead = ConsistVehicleElements.GetLeadVehicle(railVehicles);
+
+        if (lead is null)
         {
-            return leadVehicle.Element.Id == target.Id;
+            return;
         }
 
-        return railVehicle.ParentElement?.FirstElementChild == railVehicle;
+        if (replacedBy.TryGetValue(lead, out var replacement))
+        {
+            ServiceVehicleUpdates.UpdateLeadVehicle(context.ScenarioPropertiesDocument, _request.Consist, replacement);
+            return;
+        }
+
+        await ServiceVehicleUpdates.UpdateLeadIfChanged(context, _request.Consist, railVehicles, previousLead);
     }
 }

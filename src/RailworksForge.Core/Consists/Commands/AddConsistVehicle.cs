@@ -43,11 +43,15 @@ public class AddConsistVehicle : IConsistCommand
         var generation = VehicleGeneration.For(document);
         var generated = await VehicleGenerator.GenerateVehicle(generation, template, scenarioConsist, false);
 
+        var previousLead = ConsistVehicleElements.GetLeadVehicle(railVehicles);
+
         railVehicles.AppendChild(generated.Element);
 
         ServiceVehicleUpdates.AppendInitialVehicleNumber(document, serviceConsist, generated.Number);
         ServiceVehicleUpdates.AddRequiredBlueprintSet(context.ScenarioPropertiesDocument, blueprint);
 
-        await ConsistVehicleOrder.PlaceAt(context, _request.Consist, serviceConsist, generated.Element, position);
+        ConsistVehicleOrder.PlaceAt(serviceConsist, generated.Element, position);
+
+        await ServiceVehicleUpdates.UpdateLeadIfChanged(context, _request.Consist, railVehicles, previousLead);
     }
 }

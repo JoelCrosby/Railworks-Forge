@@ -24,9 +24,9 @@ public static class ValueConverters
         return (hours, remainingMinutes) switch
         {
             (0, 0) => "–",
-            (0, _) => $"{remainingMinutes}m",
-            (_, 0) => $"{hours}h",
-            _ => $"{hours}h {remainingMinutes:00}m",
+            (0, _) => string.Format(Strings.duration_minutes_short.CurrentValue, remainingMinutes),
+            (_, 0) => string.Format(Strings.duration_hours.CurrentValue, hours),
+            _ => string.Format(Strings.duration_hours_minutes.CurrentValue, hours, remainingMinutes),
         };
     });
 

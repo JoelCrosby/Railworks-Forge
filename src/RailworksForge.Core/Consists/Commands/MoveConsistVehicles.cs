@@ -42,7 +42,12 @@ public class MoveConsistVehicles : IConsistCommand
             return;
         }
 
-        await ConsistVehicleOrder.Apply(context, _request.Consist, serviceConsist, ordered);
+        var railVehicles = original[0].ParentElement!;
+        var previousLead = ConsistVehicleElements.GetLeadVehicle(railVehicles);
+
+        ConsistVehicleOrder.Apply(serviceConsist, ordered);
+
+        await ServiceVehicleUpdates.UpdateLeadIfChanged(context, _request.Consist, railVehicles, previousLead);
     }
 
     private static void ShiftOnce(List<IElement> vehicles, HashSet<IElement> selected, int direction)

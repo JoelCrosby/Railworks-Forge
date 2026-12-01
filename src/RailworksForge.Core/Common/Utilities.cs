@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
@@ -67,7 +69,10 @@ public static class Utilities
 
     public static string GetBackupArchiveName()
     {
-        return $"backup-{Guid.NewGuid().ToString()[..6]}-{DateTimeOffset.UtcNow:dd-MMM-yy_hh-mm}.zip";
+        // Sortable and the same in every locale; the 24-hour clock keeps morning and evening backups apart.
+        var timestamp = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture);
+
+        return $"backup-{timestamp}-{Guid.NewGuid().ToString()[..6]}.zip";
     }
 
     public static BlueprintType ParseBlueprintType(string? tagName)

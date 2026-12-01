@@ -256,7 +256,7 @@ public class Blueprint
             .Replace(Paths.CacheOutputPath, string.Empty);
 
         var parts = relative
-            .Split('/', StringSplitOptions.RemoveEmptyEntries)
+            .Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries)
             .Where(p => !p.Contains(Paths.ArchivePathPreserveSuffix))
             .ToArray();
 

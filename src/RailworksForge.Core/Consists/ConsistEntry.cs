@@ -22,6 +22,12 @@ public class ConsistEntry
 
     private IDocument? _xmlDocument;
 
+    // Supplies the blueprint up front, so the entry is used without reading the blueprint from the game folder.
+    internal IDocument? Document
+    {
+        init => _xmlDocument = value;
+    }
+
     public async Task<IDocument> GetXmlDocument()
     {
         if (_xmlDocument is not null)
