@@ -82,6 +82,7 @@ public class App : Application
         services.AddSingleton<IAppLifetimeService, AppLifetimeService>();
         services.AddSingleton<ToolsActivity>();
         services.AddSingleton<IImageService, ImageService>();
+        services.AddSingleton<IRouteImageEncoder, RouteImageEncoder>();
         services.AddSingleton<IRecentRoutesService, RecentRoutesService>();
 
         services.AddSingleton<MainWindowViewModel>();
@@ -109,5 +110,6 @@ public class App : Application
         ViewLocator.Register<SaveConsistViewModel, SaveConsistDialog>();
         ViewLocator.Register<EditScenarioDetailsViewModel, EditScenarioDetailsDialog>();
         ViewLocator.Register<EditRouteDetailsViewModel, EditRouteDetailsDialog>();
+        ViewLocator.Register<ChangeRouteImageViewModel, ChangeRouteImageDialog>();
     }
 }

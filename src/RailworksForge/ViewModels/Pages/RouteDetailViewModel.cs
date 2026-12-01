@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Avalonia.Media.Imaging;
@@ -89,12 +91,16 @@ public partial class RouteDetailViewModel(
 
     private bool HasSelectedScenario => SelectedScenario is not null;
 
+    private bool IsIdle => Loading.IsIdle;
+
     protected override Task OnActivated()
     {
         scenarioService.PlayerInfoUpdated -= OnPlayerInfoUpdated;
         scenarioService.PlayerInfoUpdated += OnPlayerInfoUpdated;
         TranslationProvider.OnCultureChanged -= OnCultureChanged;
         TranslationProvider.OnCultureChanged += OnCultureChanged;
+        Loading.PropertyChanged -= OnLoadingChanged;
+        Loading.PropertyChanged += OnLoadingChanged;
 
         return Loading.RunAsync(
             Strings.loading_scenarios.CurrentValue,
@@ -107,6 +113,15 @@ public partial class RouteDetailViewModel(
         _imageLoader.Cancel();
         scenarioService.PlayerInfoUpdated -= OnPlayerInfoUpdated;
         TranslationProvider.OnCultureChanged -= OnCultureChanged;
+        Loading.PropertyChanged -= OnLoadingChanged;
+    }
+
+    private void OnLoadingChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(LoadingOperation.IsLoading))
+        {
+            ChangeRouteImageCommand.NotifyCanExecuteChanged();
+        }
     }
 
     private void OnCultureChanged(object? sender, CultureInfo culture)
@@ -331,6 +346,37 @@ public partial class RouteDetailViewModel(
             _ => routeService.UpdateDetails(Route.Model, edited),
             Route.Update,
             allowRetry: false);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private async Task ChangeRouteImage()
+    {
+        var dialog = dialogs.Create<ChangeRouteImageViewModel>(Route);
+        var change = await dialogs.Show(dialog);
+
+        if (change is null)
+        {
+            return;
+        }
+
+        await Loading.RunAsync(
+            Strings.saving_route_image.CurrentValue,
+            token => SaveRouteImage(change, token),
+            image => Route.ImageBitmap = image,
+            allowRetry: false);
+    }
+
+    private async Task<Bitmap?> SaveRouteImage(RouteImageChange change, CancellationToken cancellationToken)
+    {
+        var save = change.Image is { } image
+            ? routeService.UpdateImage(Route.Model, image, cancellationToken)
+            : routeService.RestoreOriginalImage(Route.Model, cancellationToken);
+
+        await save;
+
+        images.InvalidateRouteImage(Route.Model);
+
+        return images.GetRouteImage(Route.Model);
     }
 
     [RelayCommand]

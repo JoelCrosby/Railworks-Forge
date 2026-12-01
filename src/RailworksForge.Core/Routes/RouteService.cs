@@ -67,6 +67,21 @@ public class RouteService : IRouteService
         return route with { Name = details.Name.DisplayText };
     }
 
+    public bool HasReplacedImage(Route route)
+    {
+        return RouteImageWriter.HasReplacedImage(route);
+    }
+
+    public Task UpdateImage(Route route, byte[] image, CancellationToken cancellationToken = default)
+    {
+        return RouteImageWriter.WriteImage(route, image, cancellationToken);
+    }
+
+    public Task RestoreOriginalImage(Route route, CancellationToken cancellationToken = default)
+    {
+        return RouteImageWriter.RestoreOriginalImage(route, cancellationToken);
+    }
+
     private static async Task<IDocument> GetPropertiesDocument(Route route)
     {
         var document = await route.GetRoutePropertiesDocument();

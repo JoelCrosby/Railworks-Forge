@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -235,6 +237,30 @@ public class ComponentTests
 
             Assert.Equal(22, iconOnly.Bounds.Width);
             Assert.True(labelled.Bounds.Width > 100);
+        });
+    }
+
+    [Fact]
+    public Task PageHeader_DisabledImageAction_LeavesTheThumbnailUncovered()
+    {
+        return ComponentSession.Run(() =>
+        {
+            var header = new PageHeader
+            {
+                Title = "Highland Line",
+                ImageCommandText = "Change image",
+                ImageCommand = new RelayCommand(() => { }, () => false),
+            };
+
+            Show(header);
+
+            var imageAction = header.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("thumbnail-action"));
+            var presenter = imageAction.GetVisualDescendants().OfType<ContentPresenter>().First(child => child.Name == "PART_ContentPresenter");
+            var background = Assert.IsAssignableFrom<ISolidColorBrush>(presenter.Background);
+
+            Assert.False(imageAction.IsEffectivelyEnabled);
+            Assert.Equal(0, background.Color.A);
+            Assert.Equal(1, imageAction.Opacity);
         });
     }
 

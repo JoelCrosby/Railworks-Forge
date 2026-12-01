@@ -1,0 +1,126 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+        xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
+        xmlns:components="using:RailworksForge.Views.Components"
+        xmlns:design="using:RailworksForge.DesignData"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:RailworksForge.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="560"
+        x:Class="RailworksForge.Views.Dialogs.ChangeRouteImageDialog"
+        x:DataType="vm:ChangeRouteImageViewModel"
+        Width="720"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        DragDrop.AllowDrop="True"
+        Title="{echoes:Translate {x:Static translations:Strings.change_route_image_title}}">
+
+    <Design.DataContext>
+        <x:Static Member="design:DesignViewModels.ChangeRouteImage" />
+    </Design.DataContext>
+
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding DismissCommand}" />
+        <KeyBinding Gesture="Ctrl+V" Command="{Binding PasteImageCommand}" />
+    </Window.KeyBindings>
+
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="24,20,24,12" Spacing="2">
+            <TextBlock Classes="heading" Text="{echoes:Translate {x:Static translations:Strings.change_route_image_heading}}" />
+            <TextBlock Classes="muted caption" Text="{echoes:Translate {x:Static translations:Strings.change_route_image_hint}}" />
+        </StackPanel>
+
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="24,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding DismissCommand}" Content="{echoes:Translate {x:Static translations:Strings.cancel}}" />
+                    <Button Classes="primary" IsDefault="True" Command="{Binding SaveCommand}" Content="{echoes:Translate {x:Static translations:Strings.save_image}}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding RestoreOriginalCommand}" IsVisible="{Binding HasReplacedImage}">
+                        <components:IconLabel Icon="RotateCcw" Text="{echoes:Translate {x:Static translations:Strings.restore_original_image}}" />
+                    </Button>
+                    <Button Command="{Binding ChooseImageCommand}" IsVisible="{Binding HasSource}"
+                            Content="{echoes:Translate {x:Static translations:Strings.choose_another_image}}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <StackPanel Margin="24,0,24,20" Spacing="14">
+            <Border Classes="warning-notice">
+                <TextBlock Text="{echoes:Translate {x:Static translations:Strings.route_image_backup_notice}}" />
+            </Border>
+            <Border Classes="warning-notice" IsVisible="{Binding IsDlc}">
+                <TextBlock Text="{echoes:Translate {x:Static translations:Strings.details_dlc_warning_route}}" />
+            </Border>
+            <Border Classes="warning-notice" IsVisible="{Binding IsWorkshopItem}">
+                <TextBlock Text="{echoes:Translate {x:Static translations:Strings.details_workshop_warning_route}}" />
+            </Border>
+            <Border Classes="error-notice" IsVisible="{Binding HasError}">
+                <TextBlock Text="{Binding ErrorMessage}" />
+            </Border>
+
+            <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Classes="field-label" IsVisible="{Binding HasSource}"
+                               Text="{echoes:Translate {x:Static translations:Strings.drag_to_position}}" />
+
+                    <Border Height="280"
+                            CornerRadius="{StaticResource RadiusMedium}"
+                            BorderBrush="{DynamicResource ControlBorderBrush}"
+                            BorderThickness="1"
+                            Background="{DynamicResource TextControlBackground}"
+                            IsVisible="{Binding ShowsDropZone}">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+                            <components:LucideIcon Icon="Image" Width="32" Height="32" StrokeThickness="1.6"
+                                                   HorizontalAlignment="Center"
+                                                   StrokeBrush="{DynamicResource TextMutedBrush}" />
+                            <TextBlock HorizontalAlignment="Center" FontWeight="Medium"
+                                       Text="{echoes:Translate {x:Static translations:Strings.drop_image_here}}" />
+                            <TextBlock Classes="muted caption" HorizontalAlignment="Center"
+                                       Text="{echoes:Translate {x:Static translations:Strings.paste_image_hint}}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" HorizontalAlignment="Center">
+                                <Button Command="{Binding ChooseImageCommand}" Content="{echoes:Translate {x:Static translations:Strings.choose_image}}" />
+                                <Button Command="{Binding PasteImageCommand}" Content="{echoes:Translate {x:Static translations:Strings.paste_image}}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Height="262"
+                            CornerRadius="{StaticResource RadiusMedium}"
+                            Background="{DynamicResource ThumbnailBrush}"
+                            ClipToBounds="True"
+                            IsVisible="{Binding HasSource}">
+                        <components:ImageCropFrame Source="{Binding Source}" Position="{Binding CropPosition}" />
+                    </Border>
+
+                    <TextBlock Classes="muted caption" IsVisible="{Binding HasSource}" Text="{Binding SizesText}" />
+                    <TextBlock Classes="caption" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap"
+                               IsVisible="{Binding IsLowResolution}" Text="{Binding LowResolutionText}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="field-label" Text="{echoes:Translate {x:Static translations:Strings.preview_in_game}}" />
+                        <components:Thumbnail Width="200" Height="100" CornerRadius="{StaticResource RadiusMedium}"
+                                              PlaceholderIcon="Route" Source="{Binding Preview}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="field-label" Text="{echoes:Translate {x:Static translations:Strings.preview_route_card}}" />
+                        <components:Thumbnail Width="200" Height="103" CornerRadius="{StaticResource RadiusMedium}"
+                                              PlaceholderIcon="Route" Source="{Binding Preview}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="field-label" Text="{echoes:Translate {x:Static translations:Strings.preview_page_header}}" />
+                        <components:Thumbnail Width="120" Height="68" HorizontalAlignment="Left"
+                                              CornerRadius="{StaticResource RadiusMedium}"
+                                              PlaceholderIcon="Route" Source="{Binding Preview}" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </DockPanel>
+
+</Window>

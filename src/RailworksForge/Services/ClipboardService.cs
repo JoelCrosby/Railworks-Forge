@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 
 using Avalonia.Input.Platform;
+using Avalonia.Media.Imaging;
 
 using RailworksForge.Util;
 
@@ -11,8 +12,16 @@ public class ClipboardService : IClipboardService
 {
     public Task SetText(string text)
     {
-        var clipboard = Utils.GetApplicationWindow().Clipboard ?? throw new Exception("unable to get clipboard instance");
+        return GetClipboard().SetTextAsync(text);
+    }
 
-        return clipboard.SetTextAsync(text);
+    public Task<Bitmap?> GetBitmap()
+    {
+        return GetClipboard().TryGetBitmapAsync();
+    }
+
+    private static IClipboard GetClipboard()
+    {
+        return Utils.GetApplicationWindow().Clipboard ?? throw new Exception("unable to get clipboard instance");
     }
 }

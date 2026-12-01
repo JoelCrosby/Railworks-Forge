@@ -27,6 +27,8 @@
     <DockPanel>
         <components:PageHeader DockPanel.Dock="Top"
                                Image="{Binding Route.ImageBitmap}"
+                               ImageCommand="{Binding ChangeRouteImageCommand}"
+                               ImageCommandText="{echoes:Translate {x:Static translations:Strings.change_image}}"
                                PlaceholderIcon="Route"
                                Title="{Binding Route.Name}">
             <components:PageHeader.Badges>
@@ -58,6 +60,7 @@
                                 <Separator />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.changes_route_files}}" IsEnabled="False" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.edit_route_details}}" Command="{Binding EditRouteDetailsCommand}" />
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.change_route_image}}" Command="{Binding ChangeRouteImageCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.replace_track_action}}"
                                           Foreground="{DynamicResource WarningTextBrush}"
                                           Command="{Binding ReplaceTrackCommand}" />

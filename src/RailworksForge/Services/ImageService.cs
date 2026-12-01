@@ -33,7 +33,12 @@ public class ImageService : IImageService
 
     public Bitmap? GetRouteImage(Route route)
     {
-        return GetOrRead($"route:{route.DirectoryPath}", () => _assetImages.GetRouteImage(route));
+        return GetOrRead(GetRouteKey(route), () => _assetImages.GetRouteImage(route));
+    }
+
+    public void InvalidateRouteImage(Route route)
+    {
+        _images.TryRemove(GetRouteKey(route), out _);
     }
 
     public Bitmap? GetBlueprintImage(Blueprint? blueprint)
@@ -51,6 +56,11 @@ public class ImageService : IImageService
         var images = consist.ImageBlueprints.Select(GetBlueprintImage);
 
         return images.FirstOrDefault(image => image is not null);
+    }
+
+    private static string GetRouteKey(Route route)
+    {
+        return $"route:{route.DirectoryPath}";
     }
 
     private void ClearMisses()

@@ -22,14 +22,19 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Grid Margin="{TemplateBinding Padding}" ColumnDefinitions="Auto,*,Auto">
-                    <components:Thumbnail Grid.Column="0"
-                                          Width="160"
-                                          Height="90"
-                                          Margin="0,0,20,0"
-                                          VerticalAlignment="Top"
-                                          CornerRadius="{StaticResource RadiusMedium}"
-                                          Source="{TemplateBinding Image}"
-                                          PlaceholderIcon="{TemplateBinding PlaceholderIcon}" />
+                    <Panel Grid.Column="0" Width="160" Height="90" Margin="0,0,20,0" VerticalAlignment="Top">
+                        <components:Thumbnail CornerRadius="{StaticResource RadiusMedium}"
+                                              Source="{TemplateBinding Image}"
+                                              PlaceholderIcon="{TemplateBinding PlaceholderIcon}" />
+                        <Button Classes="thumbnail-action"
+                                Command="{TemplateBinding ImageCommand}"
+                                IsVisible="{TemplateBinding ImageCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                ToolTip.Tip="{TemplateBinding ImageCommandText}">
+                            <Border Classes="thumbnail-action-label">
+                                <components:IconLabel Icon="ImagePlus" Text="{TemplateBinding ImageCommandText}" />
+                            </Border>
+                        </Button>
+                    </Panel>
 
                     <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Center">
                         <TextBlock Classes="page-title"
@@ -55,5 +60,45 @@
                 </Grid>
             </ControlTemplate>
         </Setter>
+    </Style>
+
+    <Style Selector="components|PageHeader Button.thumbnail-action">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="components|PageHeader Button.thumbnail-action:pointerover /template/ ContentPresenter#PART_ContentPresenter, components|PageHeader Button.thumbnail-action:pressed /template/ ContentPresenter#PART_ContentPresenter, components|PageHeader Button.thumbnail-action:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#8C0F0F14" />
+    </Style>
+
+    <!-- The button is disabled while the page loads; the theme's disabled fill would otherwise grey the thumbnail. -->
+    <Style Selector="components|PageHeader Button.thumbnail-action:disabled">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="components|PageHeader Button.thumbnail-action:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="components|PageHeader Border.thumbnail-action-label">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Padding" Value="10,5" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
+        <Setter Property="Background" Value="#24FFFFFF" />
+        <Setter Property="BorderBrush" Value="#48FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="TextElement.Foreground" Value="White" />
+    </Style>
+
+    <Style Selector="components|PageHeader Button.thumbnail-action:pointerover Border.thumbnail-action-label, components|PageHeader Button.thumbnail-action:focus-visible Border.thumbnail-action-label">
+        <Setter Property="Opacity" Value="1" />
     </Style>
 </Styles>

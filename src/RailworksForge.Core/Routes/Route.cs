@@ -32,6 +32,8 @@ public record Route
 
     public string TracksBinaryPath => Paths.GetWritePath(Path.Join(DirectoryPath, "Networks", "Tracks.bin"));
 
+    public string LooseImagePath => Paths.GetWritePath(Path.Join(DirectoryPath, "RouteInformation", "Image.png"));
+
     // A loose file already on disk may differ in case from the expected name, and edits must replace that copy.
     public string LoosePropertiesPath
     {
@@ -71,7 +73,17 @@ public record Route
     // Only the files a track replacement rewrites; anything not loose is still intact inside the route archives.
     public void CreateBackup()
     {
-        var loosePaths = new[] { TracksBinaryPath, LoosePropertiesPath }.Where(File.Exists).ToList();
+        WriteBackup([TracksBinaryPath, LoosePropertiesPath]);
+    }
+
+    internal void CreateImageBackup()
+    {
+        WriteBackup([LooseImagePath]);
+    }
+
+    private void WriteBackup(string[] candidatePaths)
+    {
+        var loosePaths = candidatePaths.Where(File.Exists).ToList();
 
         if (loosePaths.Count is 0)
         {

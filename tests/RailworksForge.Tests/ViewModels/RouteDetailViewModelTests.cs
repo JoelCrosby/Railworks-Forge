@@ -21,6 +21,7 @@ public class RouteDetailViewModelTests
     private readonly ILauncherService _launcher = Substitute.For<ILauncherService>();
     private readonly IClipboardService _clipboard = Substitute.For<IClipboardService>();
     private readonly IContentOriginService _origins = Fakes.ContentOrigins();
+    private readonly IImageService _images = Substitute.For<IImageService>();
     private readonly Scenario _first = TestData.Scenario("1A01 Euston - Glasgow");
     private readonly Scenario _second = TestData.Scenario("1S96 Willesden - Shieldmuir");
     private readonly RouteDetailViewModel _page;
@@ -35,7 +36,7 @@ public class RouteDetailViewModelTests
             _routes,
             _tracks,
             _origins,
-            Substitute.For<IImageService>(),
+            _images,
             _navigation,
             _dialogs,
             _launcher,
@@ -315,6 +316,72 @@ public class RouteDetailViewModelTests
 
         Assert.Equal("archive is locked", _page.Loading.ErrorMessage);
         await _dialogs.DidNotReceiveWithAnyArgs().Show(Arg.Any<EditRouteDetailsViewModel>());
+    }
+
+    [Fact]
+    public async Task ChangeRouteImage_SavesTheNewImageAndRereadsTheThumbnail()
+    {
+        byte[] png = [0x89, 0x50, 0x4E, 0x47];
+        var change = new RouteImageChange { Image = png };
+        ShowImageDialogReturning(change);
+
+        await _page.ChangeRouteImageCommand.ExecuteAsync(null);
+
+        await _routes.Received(1).UpdateImage(_route.Model, png, Arg.Any<CancellationToken>());
+        _images.Received(1).InvalidateRouteImage(_route.Model);
+        _images.Received(1).GetRouteImage(_route.Model);
+    }
+
+    [Fact]
+    public async Task ChangeRouteImage_RestoresTheOriginalImage()
+    {
+        ShowImageDialogReturning(RouteImageChange.RestoreOriginal);
+
+        await _page.ChangeRouteImageCommand.ExecuteAsync(null);
+
+        await _routes.Received(1).RestoreOriginalImage(_route.Model, Arg.Any<CancellationToken>());
+        await _routes.DidNotReceiveWithAnyArgs().UpdateImage(default!, default!, default);
+    }
+
+    [Fact]
+    public async Task ChangeRouteImage_CancelledDialog_ChangesNothing()
+    {
+        ShowImageDialogReturning(null);
+
+        await _page.ChangeRouteImageCommand.ExecuteAsync(null);
+
+        await _routes.DidNotReceiveWithAnyArgs().UpdateImage(default!, default!, default);
+        await _routes.DidNotReceiveWithAnyArgs().RestoreOriginalImage(default!, default);
+    }
+
+    [Fact]
+    public async Task ChangeRouteImage_IsUnavailableWhileThePageIsLoading()
+    {
+        var scenarios = new TaskCompletionSource<List<Scenario>>();
+        _scenarios.GetScenarios(_route.Model, Arg.Any<CancellationToken>()).Returns(_ => scenarios.Task.Result);
+
+        var activation = _page.Activate();
+
+        await Wait.Until(() => _page.Loading.IsLoading);
+
+        Assert.False(_page.ChangeRouteImageCommand.CanExecute(null));
+
+        scenarios.SetResult([_first]);
+        await activation;
+
+        Assert.True(_page.ChangeRouteImageCommand.CanExecute(null));
+    }
+
+    private void ShowImageDialogReturning(RouteImageChange? change)
+    {
+        var dialog = new ChangeRouteImageViewModel(
+            _route,
+            _routes,
+            Substitute.For<IRouteImageEncoder>(),
+            Substitute.For<IStoragePickerService>(),
+            _clipboard);
+        _dialogs.Create<ChangeRouteImageViewModel>(_route).Returns(dialog);
+        _dialogs.Show(dialog).Returns(change);
     }
 
     [Fact]

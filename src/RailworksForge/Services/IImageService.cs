@@ -10,6 +10,8 @@ public interface IImageService
 {
     Bitmap? GetRouteImage(Route route);
 
+    void InvalidateRouteImage(Route route);
+
     Bitmap? GetBlueprintImage(Blueprint? blueprint);
 
     Bitmap? GetConsistImage(Consist consist);

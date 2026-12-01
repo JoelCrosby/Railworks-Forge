@@ -47,6 +47,16 @@ public static class DesignViewModels
         StatusMessage = "Installing package 2 of 8...",
     };
 
+    public static ChangeRouteImageViewModel ChangeRouteImage
+    {
+        get
+        {
+            var route = new RouteViewModel(DesignData.Route);
+
+            return DesignServices.Create<ChangeRouteImageViewModel>(route);
+        }
+    }
+
     public static RouteDetailViewModel RouteDetail
     {
         get

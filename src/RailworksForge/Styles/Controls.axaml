@@ -149,6 +149,18 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <Style Selector="Border.error-notice">
+        <Setter Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
+        <Setter Property="Padding" Value="10,8" />
+    </Style>
+
+    <Style Selector="Border.error-notice TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
     <Style Selector="Border.field-hint">
         <Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />

@@ -1,3 +1,5 @@
+using System.Windows.Input;
+
 using Avalonia;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
@@ -10,6 +12,12 @@ public class PageHeader : TemplatedControl
 {
     public static readonly StyledProperty<IImage?> ImageProperty =
         AvaloniaProperty.Register<PageHeader, IImage?>(nameof(Image));
+
+    public static readonly StyledProperty<ICommand?> ImageCommandProperty =
+        AvaloniaProperty.Register<PageHeader, ICommand?>(nameof(ImageCommand));
+
+    public static readonly StyledProperty<string?> ImageCommandTextProperty =
+        AvaloniaProperty.Register<PageHeader, string?>(nameof(ImageCommandText));
 
     public static readonly StyledProperty<LucideIconNames> PlaceholderIconProperty =
         AvaloniaProperty.Register<PageHeader, LucideIconNames>(nameof(PlaceholderIcon), LucideIconNames.TrainFront);
@@ -30,6 +38,18 @@ public class PageHeader : TemplatedControl
     {
         get => GetValue(ImageProperty);
         set => SetValue(ImageProperty, value);
+    }
+
+    public ICommand? ImageCommand
+    {
+        get => GetValue(ImageCommandProperty);
+        set => SetValue(ImageCommandProperty, value);
+    }
+
+    public string? ImageCommandText
+    {
+        get => GetValue(ImageCommandTextProperty);
+        set => SetValue(ImageCommandTextProperty, value);
     }
 
     public LucideIconNames PlaceholderIcon
