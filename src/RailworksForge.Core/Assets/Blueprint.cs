@@ -70,7 +70,13 @@ public class Blueprint
             return await ParseXmlFile(converted.OutputPath);
         }
 
-        var productDirectory = Paths.GetActualPathFromInsensitive(ProductDirectory) ?? ProductDirectory;
+        var productDirectory = Paths.GetActualPathFromInsensitive(ProductDirectory);
+
+        if (productDirectory is null)
+        {
+            throw new Exception($"unable to get blueprint xml for path {BlueprintBinaryPath}, product is not installed");
+        }
+
         var archives = Directory.EnumerateFiles(productDirectory, "*.ap", SearchOption.AllDirectories);
 
         foreach (var archive in archives)

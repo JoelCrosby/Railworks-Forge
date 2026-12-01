@@ -31,6 +31,9 @@ public class RouteAssetCheckService : IRouteAssetCheckService
         IProgress<AssetCheckProgress> progress,
         CancellationToken cancellationToken)
     {
+        // Packs may have been installed outside the app since the last check, so nothing found earlier is trusted.
+        Cache.ClearAcquisitionStates();
+
         var blueprints = await GetRouteBlueprints(route, progress, cancellationToken);
         var missing = GetMissingAssets(blueprints, progress, cancellationToken);
 
@@ -160,31 +163,54 @@ public class RouteAssetCheckService : IRouteAssetCheckService
         return Directory.EnumerateFiles(absolutePath, "*.bin", searchOption).ToList();
     }
 
-    // Loose files take precedence in game, so only archived files without a loose copy are extracted.
+    // Loose files take precedence in game, so only archived files without a loose copy are extracted,
+    // and a file in more than one archive is read once, from the first archive that holds it.
     private static List<string> GetArchivedBinFiles(Route route, List<string> looseFiles)
     {
-        var archivePath = route.MainContentArchivePath;
+        var coveredPaths = looseFiles
+            .Select(path => Path.GetRelativePath(route.DirectoryPath, path).Replace('\\', '/'))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        if (!File.Exists(archivePath))
+        var files = new List<string>();
+
+        foreach (var archivePath in GetRouteArchives(route.DirectoryPath))
+        {
+            var extracted = Archives.ExtractEntriesToCache(archivePath, entryPath =>
+            {
+                var normalisedPath = entryPath.Replace('\\', '/');
+
+                return IsRouteBinaryEntry(normalisedPath) && coveredPaths.Add(normalisedPath);
+            });
+
+            files.AddRange(extracted);
+        }
+
+        return files;
+    }
+
+    // Every archive in the route folder adds to the route, with MainContent.ap read first.
+    internal static List<string> GetRouteArchives(string routeDirectory)
+    {
+        if (!Directory.Exists(routeDirectory))
         {
             return [];
         }
 
-        var looseRelativePaths = looseFiles
-            .Select(path => Path.GetRelativePath(route.DirectoryPath, path).Replace('\\', '/'))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return Directory
+            .EnumerateFiles(routeDirectory, "*.ap", SearchOption.TopDirectoryOnly)
+            .OrderBy(path => !Path.GetFileName(path).Equals("MainContent.ap", StringComparison.OrdinalIgnoreCase))
+            .ThenBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
 
-        return Archives.ExtractEntriesToCache(archivePath, entryPath =>
-        {
-            var normalisedPath = entryPath.Replace('\\', '/');
-            var isBinary = normalisedPath.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
-            var isScenery = normalisedPath.StartsWith("Scenery/", StringComparison.OrdinalIgnoreCase);
-            var isNetwork = normalisedPath.StartsWith("Networks/", StringComparison.OrdinalIgnoreCase)
-                && normalisedPath.Count(c => c == '/') is 1;
-            var hasLooseCopy = looseRelativePaths.Contains(normalisedPath);
+    internal static bool IsRouteBinaryEntry(string normalisedPath)
+    {
+        var isBinary = normalisedPath.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
+        var isScenery = normalisedPath.StartsWith("Scenery/", StringComparison.OrdinalIgnoreCase);
+        var isNetwork = normalisedPath.StartsWith("Networks/", StringComparison.OrdinalIgnoreCase)
+            && normalisedPath.AsSpan().Count('/') is 1;
 
-            return isBinary && (isScenery || isNetwork) && !hasLooseCopy;
-        });
+        return isBinary && (isScenery || isNetwork);
     }
 
     private static void Report(
