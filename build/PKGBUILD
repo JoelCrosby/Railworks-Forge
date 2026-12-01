@@ -7,7 +7,8 @@ arch=(x86_64)
 url="https://github.com/JoelCrosby/railworks-forge"
 license=('MIT')
 depends=(icu fontconfig)
-makedepends=(git dotnet-sdk clang)
+# The .NET 11 SDK isn't listed: Arch's dotnet-sdk is older, so build() uses whichever dotnet is on PATH.
+makedepends=(git clang)
 optdepends=()
 provides=(railworks-forge)
 conflicts=(railworks-forge)
@@ -21,6 +22,11 @@ pkgver() {
 }
 
 build() {
+	if ! command -v dotnet >/dev/null; then
+		echo "The .NET 11 SDK is needed on PATH to build railworks-forge" >&2
+		return 1
+	fi
+
 	cd "${pkgname}"
 	rm -rf publish
 	dotnet publish "src/RailworksForge" -r linux-x64 -c Release -o publish
