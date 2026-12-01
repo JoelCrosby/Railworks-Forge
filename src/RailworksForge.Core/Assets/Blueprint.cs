@@ -51,7 +51,7 @@ public class Blueprint
 
     public AcquisitionState AcquisitionState => GetAcquisitionState();
 
-    public string RelativeBinaryPath => AgnosticBlueprintIdPath.Replace(".xml", ".bin");
+    public string RelativeBinaryPath => ToBinaryExtension(AgnosticBlueprintIdPath);
 
     public string BinaryPath => Path.Join(ProductPath, BlueprintIdPath);
 
@@ -59,7 +59,7 @@ public class Blueprint
 
     public string ProductPath => Path.Join(Paths.GetAssetsDirectory(), BlueprintSetIdProvider, BlueprintSetIdProduct);
 
-    public string BlueprintIdPath => BlueprintId.Replace('\\', '/').Replace(".xml", ".bin");
+    public string BlueprintIdPath => ToBinaryExtension(BlueprintId.Replace('\\', '/'));
 
     public string GetNearestExistingDirectory()
     {
@@ -72,9 +72,10 @@ public class Blueprint
 
     public async Task<IDocument> GetXmlDocument(bool force = false)
     {
-        if (Paths.Exists(BlueprintBinaryPath))
+        // Paths.Exists ignores case, so the binary is opened by its casing on disk rather than the expected one.
+        if (Paths.GetActualPathFromInsensitive(BlueprintBinaryPath) is { } binaryPath)
         {
-            var converted = await Serz.Convert(BlueprintBinaryPath, force: force);
+            var converted = await Serz.Convert(binaryPath, force: force);
 
             return await ParseXmlFile(converted.OutputPath);
         }
@@ -132,7 +133,15 @@ public class Blueprint
     {
         return Cache.ProductArchives.GetOrAdd(
             productDirectory,
-            static directory => Directory.EnumerateFiles(directory, "*.ap", SearchOption.AllDirectories).ToList());
+            static directory => Paths.EnumerateArchives(directory, recursive: true).ToList());
+    }
+
+    // Blueprint ids name the .xml source, while the game ships the converted .bin.
+    private static string ToBinaryExtension(string path)
+    {
+        var isXml = path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
+
+        return isXml ? path[..^".xml".Length] + ".bin" : path;
     }
 
     private static async Task<IDocument> ParseXmlFile(string path)

@@ -241,8 +241,8 @@ public class RouteAssetCheckService : IRouteAssetCheckService
             return [];
         }
 
-        return Directory
-            .EnumerateFiles(routeDirectory, "*.ap", SearchOption.TopDirectoryOnly)
+        return Paths
+            .EnumerateArchives(routeDirectory)
             .OrderBy(path => !Path.GetFileName(path).Equals("MainContent.ap", StringComparison.OrdinalIgnoreCase))
             .ThenBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
             .ToList();

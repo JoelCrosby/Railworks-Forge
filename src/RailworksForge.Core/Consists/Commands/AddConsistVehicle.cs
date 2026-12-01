@@ -40,7 +40,8 @@ public class AddConsistVehicle : IConsistCommand
         var blueprint = _request.VehicleToAdd.Blueprint;
         var vehicleDocument = await blueprint.GetXmlDocument();
         var scenarioConsist = ScenarioConsist.ParseConsist(vehicleDocument, blueprint);
-        var generated = await VehicleGenerator.GenerateVehicle(document, template, scenarioConsist, blueprint, false);
+        var generation = VehicleGeneration.For(document);
+        var generated = await VehicleGenerator.GenerateVehicle(generation, template, scenarioConsist, false);
 
         railVehicles.AppendChild(generated.Element);
 

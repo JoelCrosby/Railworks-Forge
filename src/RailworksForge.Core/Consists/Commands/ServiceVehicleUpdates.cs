@@ -79,23 +79,36 @@ public static class ServiceVehicleUpdates
     // consist), so they are renamed across the scenario — but only when no other vehicle still has the old number.
     public static void RenameInstructionTargets(IDocument scenarioDocument, string previousNumber, string number)
     {
-        var vehiclesWithPreviousNumber = scenarioDocument
-            .QuerySelectorAll("RailVehicles cOwnedEntity UniqueNumber")
-            .Count(element => element.TextContent == previousNumber);
+        var numberChanges = new Dictionary<string, string>(StringComparer.Ordinal) { [previousNumber] = number };
 
-        if (vehiclesWithPreviousNumber > 0)
+        RenameInstructionTargets(scenarioDocument, numberChanges);
+    }
+
+    // Applied in one pass, so a target renamed to a number that is itself being renamed is not renamed twice.
+    public static void RenameInstructionTargets(IDocument scenarioDocument, Dictionary<string, string> numberChanges)
+    {
+        if (numberChanges.Count is 0)
         {
             return;
         }
 
-        var instructionTargets = scenarioDocument
-            .QuerySelectorAll("cDriverInstructionTarget RailVehicleNumber e")
-            .Where(entry => entry.TextContent == previousNumber)
-            .ToList();
+        var numbersStillInUse = scenarioDocument
+            .QuerySelectorAll("RailVehicles cOwnedEntity UniqueNumber")
+            .Select(element => element.TextContent)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var instructionTargets = scenarioDocument.QuerySelectorAll("cDriverInstructionTarget RailVehicleNumber e");
 
         foreach (var entry in instructionTargets)
         {
-            entry.SetTextContent(number);
+            var previousNumber = entry.TextContent;
+            var isRenamed = numberChanges.TryGetValue(previousNumber, out var number);
+            var isStillInUse = numbersStillInUse.Contains(previousNumber);
+
+            if (isRenamed && !isStillInUse)
+            {
+                entry.SetTextContent(number!);
+            }
         }
     }
 

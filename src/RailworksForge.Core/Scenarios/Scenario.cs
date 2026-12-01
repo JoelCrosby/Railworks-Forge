@@ -68,10 +68,12 @@ public record Scenario
     public string BackupDirectory => Path.Join(Paths.GetConfigurationFolder(), "backups", "scenarios", Id);
 
     // Identifies the saved version of the scenario, so buffered edits can tell whether it changed under them.
-    public DateTime? SavedVersion => HasBinary ? File.GetLastWriteTimeUtc(BinaryPath) : null;
+    public DateTime? SavedVersion => LooseBinaryPath is { } path ? File.GetLastWriteTimeUtc(path) : null;
 
     private string BinaryPath => Path.Join(DirectoryPath, "Scenario.bin");
-    private bool HasBinary => Paths.Exists(BinaryPath);
+
+    // The loose binary may differ in case from the expected name, so it is read by its casing on disk.
+    private string? LooseBinaryPath => Paths.GetActualPathFromInsensitive(BinaryPath);
 
     // readArchivedDocument lets a caller that already has the archive open parse the entry without reopening it.
     public static Scenario? New(Route route, AssetPath assetPath, Func<IDocument>? readArchivedDocument = null)
@@ -222,7 +224,7 @@ public record Scenario
 
         if (entry is null)
         {
-            throw new Exception("could not file scenario properties entry in archive");
+            throw new Exception("could not find the scenario properties entry in the archive");
         }
 
         using var content = entry.Open();
@@ -248,7 +250,7 @@ public record Scenario
 
         if (document is null)
         {
-            throw new Exception($"could not read RouteProperties.xml for scenario {Name}");
+            throw new Exception($"could not read ScenarioProperties.xml for scenario {Name}");
         }
 
         return document;
@@ -257,14 +259,14 @@ public record Scenario
     // Reading the binary directly is much faster than converting it to XML and parsing that.
     public Task<byte[]> ReadBinary(CancellationToken cancellationToken)
     {
-        var path = HasBinary ? BinaryPath : ExtractBinary();
+        var path = LooseBinaryPath ?? ExtractBinary();
 
         return File.ReadAllBytesAsync(path, cancellationToken);
     }
 
     public async Task<string> ConvertBinToXml(bool useCache = true)
     {
-        var inputPath = HasBinary ? BinaryPath : ExtractBinary();
+        var inputPath = LooseBinaryPath ?? ExtractBinary();
         var result = await Serz.Convert(inputPath, force: !useCache);
 
         return result.OutputPath;
@@ -272,17 +274,21 @@ public record Scenario
 
     public async Task<string> ExportBinToXml()
     {
-        var inputPath = HasBinary ? BinaryPath : ExtractBinary();
+        var inputPath = LooseBinaryPath ?? ExtractBinary();
         var result = await Serz.Convert(inputPath, force: true);
 
         var filename = Path.GetFileName(result.OutputPath);
         var destination = Path.Join(DirectoryPath, filename);
+
+        Directory.CreateDirectory(DirectoryPath);
 
         File.Copy(result.OutputPath, destination, overwrite: true);
 
         return destination;
     }
 
+    // Extracted into the cache: a loose Scenario.bin in the route folder would override the archived scenario, so
+    // the game would stop picking up updates to the route for a scenario that was only opened.
     private string ExtractBinary()
     {
         var archivePath = PackagingType is PackagingType.Packed ? AssetPath.Path : Route.MainContentArchivePath;
@@ -293,14 +299,15 @@ public record Scenario
         }
 
         var entryPath = $"Scenarios/{Id}/Scenario.bin";
-        var extracted = Archives.ExtractFileContentFromPath(archivePath, entryPath, BinaryPath);
+        var cachedBinaryPath = Paths.GetAssetCachePath(BinaryPath, false);
+        var extracted = Archives.ExtractFileContentFromPath(archivePath, entryPath, cachedBinaryPath);
 
         if (!extracted)
         {
             throw new FileNotFoundException($"could not find {entryPath} in {archivePath}");
         }
 
-        return BinaryPath;
+        return cachedBinaryPath;
     }
 
     private string? GetPropertiesText()
@@ -321,20 +328,19 @@ public record Scenario
                 ?? throw new Exception("could not find compressed scenario properties file");
         }
 
-        var productArchives = Directory.EnumerateFiles(DirectoryPath, "*.ap", SearchOption.TopDirectoryOnly);
+        var entryPath = $"Scenarios/{Id}/ScenarioProperties.xml";
 
-        foreach (var productArchive in productArchives)
+        foreach (var routeArchive in Paths.EnumerateArchives(Route.DirectoryPath))
         {
-            var path = Path.Join("Scenarios", Id, "ScenarioProperties.xml");
-            var result =  Archives.TryGetTextFileContentFromPath(productArchive, path);
+            var result = Archives.TryGetTextFileContentFromPath(routeArchive, entryPath);
 
-            if (result is null) continue;
-
-            return result;
+            if (result is not null)
+            {
+                return result;
+            }
         }
 
         throw new Exception("could not find compressed scenario properties file");
-
     }
 
     public async Task<string> ConvertXmlToBin()
@@ -344,11 +350,13 @@ public record Scenario
         var path = Path.Join(DirectoryPath, "Scenario.bin.xml");
         var result = await Serz.Convert(path, force: true);
 
-        File.Move(result.OutputPath, BinaryPath, overwrite: true);
+        var binaryDestination = Paths.GetWritePath(BinaryPath);
 
-        await Paths.CreateMd5HashFile(BinaryPath);
+        File.Move(result.OutputPath, binaryDestination, overwrite: true);
 
-        return BinaryPath;
+        await Paths.CreateMd5HashFile(binaryDestination);
+
+        return binaryDestination;
     }
 
     public static List<ConsistRailVehicle> GetServiceConsistVehicles(IReadOnlyList<ScenarioNode> consistNodes, Consist consist)

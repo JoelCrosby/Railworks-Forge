@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
@@ -14,10 +16,9 @@ public record GeneratedVehicle(IElement Element, string Number);
 public class VehicleGenerator
 {
     public static async Task<GeneratedVehicle> GenerateVehicle(
-        IDocument document,
+        VehicleGeneration generation,
         IElement prevElem,
         ScenarioConsist vehicle,
-        Blueprint blueprint,
         bool flipped,
         string? fallbackNumber = null)
     {
@@ -43,13 +44,14 @@ public class VehicleGenerator
             throw new Exception("could not find type specific element for vehicle type");
         }
 
+        var document = generation.Document;
+
         AddFollowers(prevElem, typeSpecificElement);
         AddEntityContainers(document, vehicle, cOwnedEntity);
         AddCargoComponents(document, vehicle, cOwnedEntity);
 
         UpdateComponentCpos(prevElem, vehicle, cOwnedEntity);
         UpdateEntityId(document, cOwnedEntity);
-        UpdateOwnedEntityIds(cOwnedEntity);
         UpdateBlueprintIds(vehicle, cOwnedEntity);
         UpdateFlipped(cOwnedEntity, flipped);
         UpdateMass(cOwnedEntity, vehicle);
@@ -59,25 +61,52 @@ public class VehicleGenerator
             UpdateReskinBlueprintIds(vehicle, cOwnedEntity);
         }
 
-        cOwnedEntity.UpdateTextElement("Name", vehicle.Name!);
+        // The followers and position were copied from the previous vehicle along with their ids.
+        generation.Ids.ReassignAll(cOwnedEntity);
 
-        var templateNumber = cOwnedEntity.SelectTextContent("UniqueNumber");
-        var number = vehicle.Number ?? GetAvailableNumber(vehicle, blueprint) ?? fallbackNumber ?? templateNumber;
+        cOwnedEntity.UpdateTextElement("Name", vehicle.Name ?? string.Empty);
+
+        var usedNumbers = generation.Numbers;
+        var listedNumber = GetAvailableNumber(vehicle, usedNumbers);
+        var number = vehicle.Number ?? listedNumber ?? NonEmpty(fallbackNumber) ?? GenerateNumber(usedNumbers);
 
         cOwnedEntity.UpdateTextElement("UniqueNumber", number);
+        usedNumbers.Add(number);
 
         return new GeneratedVehicle(cOwnedEntity, number);
     }
 
     private static void UpdateMass(IElement cOwnedEntity, ScenarioConsist consist)
     {
-        if (consist.Mass.ToString() is {} mass)
+        if (consist.Mass is not { } mass)
         {
-            cOwnedEntity.QuerySelector("TotalMass")?.SetTextContent(mass);
+            return;
+        }
+
+        cOwnedEntity.QuerySelector("TotalMass")?.SetFloatContent(mass);
+    }
+
+    private static string? NonEmpty(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    // Instructions find vehicles by number, so a vehicle with no number of its own gets one nothing else uses.
+    private static string GenerateNumber(VehicleNumbers usedNumbers)
+    {
+        while (true)
+        {
+            var candidate = Random.Shared.Next(10000, 99999).ToString(CultureInfo.InvariantCulture);
+
+            if (!usedNumbers.Contains(candidate))
+            {
+                return candidate;
+            }
         }
     }
 
-    private static string? GetAvailableNumber(ScenarioConsist vehicle, Blueprint blueprint)
+    // Prefers a number no vehicle in the scenario has yet; wagons may share one, so a used number is the fallback.
+    private static string? GetAvailableNumber(ScenarioConsist vehicle, VehicleNumbers usedNumbers)
     {
         var path = vehicle.NumberingListPath;
 
@@ -86,11 +115,7 @@ public class VehicleGenerator
             return null;
         }
 
-        var normalisedPath = path.Replace('\\', Path.DirectorySeparatorChar) + ".dcsv";
-        var filepath = Path.Join(Paths.GetAssetsDirectory(), normalisedPath);
-
-        var existingPath = Paths.GetActualPathFromInsensitive(filepath);
-        var text = existingPath != null ? File.ReadAllText(existingPath) : GetCompressedText();
+        var text = ReadNumberingList(path);
 
         if (text is null)
         {
@@ -110,28 +135,56 @@ public class VehicleGenerator
             return null;
         }
 
-        return numbers[Random.Shared.Next(numbers.Count)];
+        var unusedNumbers = numbers.Where(number => !usedNumbers.Contains(number)).ToList();
+        var candidates = unusedNumbers.Count > 0 ? unusedNumbers : numbers;
 
-        string? GetCompressedText()
-        {
-            return GetCompressedNumberingList(blueprint, normalisedPath);
-        }
+        return candidates[Random.Shared.Next(candidates.Count)];
     }
 
-    private static string? GetCompressedNumberingList(Blueprint blueprint, string path)
+    private static string? ReadNumberingList(string path)
     {
-        var productPath = Path.Join(blueprint.BlueprintSetIdProvider, blueprint.BlueprintSetIdProduct);
-        var fullProductPath = Path.Join(Paths.GetAssetsDirectory(), productPath);
-        var productArchives = Directory.EnumerateFiles(fullProductPath, "*.ap", SearchOption.TopDirectoryOnly);
-        var normalisedPath = path.Replace(productPath, string.Empty);
+        var assetRelativePath = path.Replace('\\', '/') + ".dcsv";
+        var filepath = Path.Join(Paths.GetAssetsDirectory(), assetRelativePath);
 
-        foreach (var productArchive in productArchives)
+        if (Paths.GetActualPathFromInsensitive(filepath) is { } existingPath)
         {
-            var file = Archives.TryGetTextFileContentFromPath(productArchive, normalisedPath);
+            return File.ReadAllText(existingPath);
+        }
 
-            if (file is null) continue;
+        return GetCompressedNumberingList(assetRelativePath);
+    }
 
-            return file;
+    // The list's path starts with its provider and product, and archive entries are relative to the product folder.
+    private static string? GetCompressedNumberingList(string assetRelativePath)
+    {
+        var pathParts = assetRelativePath.Split('/', 3, StringSplitOptions.RemoveEmptyEntries);
+        var hasProductRelativePath = pathParts.Length is 3;
+
+        if (!hasProductRelativePath)
+        {
+            return null;
+        }
+
+        var expectedProductDirectory = Path.Join(Paths.GetAssetsDirectory(), pathParts[0], pathParts[1]);
+        var productDirectory = Paths.GetActualPathFromInsensitive(expectedProductDirectory);
+
+        if (productDirectory is null)
+        {
+            return null;
+        }
+
+        var productRelativePath = pathParts[2];
+
+        foreach (var productArchive in Paths.EnumerateArchives(productDirectory))
+        {
+            var entryPath = Archives.FindProductEntry(productDirectory, productArchive, productRelativePath);
+
+            if (entryPath is null)
+            {
+                continue;
+            }
+
+            return Archives.TryGetTextFileContentFromPath(productArchive, entryPath);
         }
 
         return null;
@@ -243,22 +296,6 @@ public class VehicleGenerator
     {
         var entityId = cOwnedEntity.QuerySelector("EntityID");
         entityId?.AppendChild(document.GenerateCGuid());
-    }
-
-    private static void UpdateOwnedEntityIds(IElement cOwnedEntity)
-    {
-        var idElements = cOwnedEntity
-            .DescendantsAndSelf<IElement>()
-            .Where(elem => elem.GetAttribute("d:id") == string.Empty);
-
-        var idRandom = new Random();
-
-        foreach (var elem in idElements)
-        {
-            var id = idRandom.Next(100000000, 999999999);
-            elem.RemoveAttribute("d:id");
-            elem.SetAttribute(Utilities.NS, "d:id", id.ToString());
-        }
     }
 
     private static void UpdateReskinBlueprintIds(ScenarioConsist vehicle, IElement cOwnedEntity)

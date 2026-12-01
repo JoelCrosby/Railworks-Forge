@@ -117,11 +117,10 @@ public class TrackService : ITrackService
         await document.ToXmlAsync(destination);
 
         var output = await Serz.Convert(destination, force: true);
-        var destinationDirectory = Path.Join(route.DirectoryPath, "Networks");
+        var binaryDestination = route.TracksBinaryPath;
+        var destinationDirectory = Path.GetDirectoryName(binaryDestination)!;
 
         Directory.CreateDirectory(destinationDirectory);
-
-        var binaryDestination = Path.Join(destinationDirectory, "Tracks.bin");
 
         File.Copy(output.OutputPath, binaryDestination, true);
     }

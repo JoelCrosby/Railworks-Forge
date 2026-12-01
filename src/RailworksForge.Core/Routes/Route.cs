@@ -27,9 +27,10 @@ public record Route
 
     public ulong WorkshopId { get; init; }
 
-    public string MainContentArchivePath => Path.Join(DirectoryPath, "MainContent.ap");
+    // Both may differ in case from the expected names on disk, and track edits must replace the existing Tracks.bin.
+    public string MainContentArchivePath => Paths.GetWritePath(Path.Join(DirectoryPath, "MainContent.ap"));
 
-    public string TracksBinaryPath => Path.Join(DirectoryPath, "Networks", "Tracks.bin");
+    public string TracksBinaryPath => Paths.GetWritePath(Path.Join(DirectoryPath, "Networks", "Tracks.bin"));
 
     // A loose file already on disk may differ in case from the expected name, and edits must replace that copy.
     public string LoosePropertiesPath
@@ -58,7 +59,7 @@ public record Route
 
     public void ExtractScenarios()
     {
-        var archives = Directory.EnumerateFiles(DirectoryPath, "*.ap", SearchOption.TopDirectoryOnly);
+        var archives = Paths.EnumerateArchives(DirectoryPath);
 
         foreach (var archive in archives)
         {
@@ -191,14 +192,12 @@ public record Route
 
     private Task<IDocument> GetArchivedPropertiesDocument()
     {
-        var archivePath = Path.Join(DirectoryPath, "MainContent.ap");
-
-        using var archive = ZipFile.Open(archivePath, ZipArchiveMode.Read);
-        var entry = archive.Entries.FirstOrDefault(e => e.FullName == "RouteProperties.xml");
+        using var archive = ZipFile.Open(MainContentArchivePath, ZipArchiveMode.Read);
+        var entry = archive.Entries.FirstOrDefault(IsRoutePropertiesEntry);
 
         if (entry is null)
         {
-            throw new Exception("could not file scenario properties entry in archive");
+            throw new Exception("could not find the route properties entry in the archive");
         }
 
         using var content = entry.Open();
@@ -206,5 +205,10 @@ public record Route
 
         var file = reader.ReadToEnd();
         return XmlParser.ParseDocumentAsync(file);
+    }
+
+    private static bool IsRoutePropertiesEntry(ZipArchiveEntry entry)
+    {
+        return string.Equals(entry.FullName, "RouteProperties.xml", StringComparison.OrdinalIgnoreCase);
     }
 }

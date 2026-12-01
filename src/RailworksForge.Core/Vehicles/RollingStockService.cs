@@ -88,7 +88,7 @@ public class RollingStockService : IRollingStockService
             .Where(path => !Path.GetFileName(path).Equals("MetaData.bin", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        foreach (var package in Directory.EnumerateFiles(directory.Path, "*.ap", SearchOption.AllDirectories))
+        foreach (var package in Paths.EnumerateArchives(directory.Path, recursive: true))
         {
             cancellationToken.ThrowIfCancellationRequested();
             binFiles.AddRange(Archives.ExtractFilesOfType(package, ".bin"));

@@ -43,6 +43,7 @@ public class ReplaceConsist : IConsistCommand
 
         var target = _request.Target;
         var preload = _request.PreloadConsist;
+        var generation = VehicleGeneration.For(document);
 
         foreach (var consist in target.GetConsists())
         {
@@ -69,10 +70,17 @@ public class ReplaceConsist : IConsistCommand
             }
 
             var selectedConsistLength = preload.ConsistEntries.Count;
+            var previousNumbers = blueprintNodes.Select(node => node.SelectTextContent("UniqueNumber")).ToList();
+            var numberChanges = new Dictionary<string, string>(StringComparer.Ordinal);
 
             foreach (var node in blueprintNodes)
             {
                 node.RemoveFromParent();
+            }
+
+            foreach (var number in previousNumbers)
+            {
+                generation.Numbers.Release(number);
             }
 
             var cDriver = serviceConsist.QuerySelector("Driver cDriver");
@@ -91,7 +99,8 @@ public class ReplaceConsist : IConsistCommand
             for (var i = 0; i < selectedConsistLength; i++)
             {
                 var consistVehicle = preload.ConsistEntries[i];
-                var railVehicle = await AddConsistVehicle(consistVehicle, document, previousVehicle);
+                var previousNumber = i < previousNumbers.Count ? previousNumbers[i] : null;
+                var railVehicle = await AddConsistVehicle(consistVehicle, generation, previousVehicle, previousNumber);
 
                 if (railVehicle is null)
                 {
@@ -113,7 +122,17 @@ public class ReplaceConsist : IConsistCommand
 
                 railVehicles.AppendChild(element);
                 previousVehicle = element;
+
+                var isRenumbered = !string.IsNullOrEmpty(previousNumber) && previousNumber != railVehicle.Number;
+
+                if (isRenumbered)
+                {
+                    numberChanges.TryAdd(previousNumber!, railVehicle.Number);
+                }
             }
+
+            // Vehicles are matched by position, so instructions that targeted a replaced vehicle follow its replacement.
+            ServiceVehicleUpdates.RenameInstructionTargets(document, numberChanges);
         }
     }
 
@@ -153,7 +172,12 @@ public class ReplaceConsist : IConsistCommand
         serviceElement.UpdateTextElement("LocoBP iBlueprintLibrary-cAbsoluteBlueprintID BlueprintID", preload.Blueprint.BlueprintId);
         serviceElement.UpdateTextElement("LocoBP iBlueprintLibrary-cAbsoluteBlueprintID BlueprintSetID iBlueprintLibrary-cBlueprintSetID Provider", preload.Blueprint.BlueprintSetIdProvider);
         serviceElement.UpdateTextElement("LocoBP iBlueprintLibrary-cAbsoluteBlueprintID BlueprintSetID iBlueprintLibrary-cBlueprintSetID Product", preload.Blueprint.BlueprintSetIdProduct);
-        serviceElement.UpdateTextElement("LocoClass", LocoClassUtils.ToLongFormString(preload.EngineType));
+
+        if (preload.EngineType is not LocoClass.Unknown)
+        {
+            serviceElement.UpdateTextElement("LocoClass", LocoClassUtils.ToLongFormString(preload.EngineType));
+        }
+
         serviceElement.UpdateTextElement("LocoAuthor", preload.Blueprint.BlueprintSetIdProvider);
     }
 
@@ -178,17 +202,20 @@ public class ReplaceConsist : IConsistCommand
         document.UpdateBlueprintSetCollection(blueprint, "RequiredSet");
     }
 
-    private static async Task<GeneratedVehicle> AddConsistVehicle(ConsistEntry consistVehicle, IDocument document, IElement scenarioNode)
+    private static async Task<GeneratedVehicle> AddConsistVehicle(
+        ConsistEntry consistVehicle,
+        VehicleGeneration generation,
+        IElement scenarioNode,
+        string? previousNumber)
     {
         var vehicleDocument = await consistVehicle.GetXmlDocument();
         var scenarioConsist = ScenarioConsist.ParseConsist(vehicleDocument, consistVehicle.Blueprint);
 
         return await VehicleGenerator.GenerateVehicle(
-            document,
+            generation,
             scenarioNode,
             scenarioConsist,
-            consistVehicle.Blueprint,
-            consistVehicle.Flipped
-        );
+            consistVehicle.Flipped,
+            previousNumber);
     }
 }

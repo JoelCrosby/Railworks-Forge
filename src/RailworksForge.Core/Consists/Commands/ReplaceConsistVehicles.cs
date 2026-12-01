@@ -1,3 +1,5 @@
+using AngleSharp.Dom;
+
 using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Vehicles;
 
@@ -23,6 +25,8 @@ public class ReplaceConsistVehicles : IConsistCommand
             throw new Exception("unable to find scenario consist");
         }
 
+        var generation = VehicleGeneration.For(document);
+
         foreach (var replacement in _request.Replacements)
         {
             var railVehicle = serviceConsist
@@ -36,20 +40,20 @@ public class ReplaceConsistVehicles : IConsistCommand
 
             var blueprint = replacement.Replacement.Blueprint;
             var flipped = replacement.Target.Flipped;
-            var isLeadVehicle = railVehicle.ParentElement?.FirstElementChild == railVehicle;
+            var isLeadVehicle = IsLeadVehicle(railVehicle, replacement.Target);
             var previousNumber = railVehicle.SelectTextContent("UniqueNumber");
 
             var vehicleDocument = await blueprint.GetXmlDocument();
             var scenarioConsist = ScenarioConsist.ParseConsist(vehicleDocument, blueprint);
             var generated = await VehicleGenerator.GenerateVehicle(
-                document,
+                generation,
                 railVehicle,
                 scenarioConsist,
-                blueprint,
                 flipped,
                 previousNumber);
 
             railVehicle.Replace(generated.Element);
+            generation.Numbers.Release(previousNumber);
 
             var numberChanged = !string.IsNullOrEmpty(previousNumber) && previousNumber != generated.Number;
 
@@ -66,5 +70,16 @@ public class ReplaceConsistVehicles : IConsistCommand
                 ServiceVehicleUpdates.UpdateLeadVehicle(context.ScenarioPropertiesDocument, _request.Consist, replacement.Replacement);
             }
         }
+    }
+
+    // A propelled consist leads with the engine at its rear, which the consist has already worked out.
+    private bool IsLeadVehicle(IElement railVehicle, ConsistRailVehicle target)
+    {
+        if (_request.Consist.LeadVehicle is { } leadVehicle)
+        {
+            return leadVehicle.Element.Id == target.Id;
+        }
+
+        return railVehicle.ParentElement?.FirstElementChild == railVehicle;
     }
 }

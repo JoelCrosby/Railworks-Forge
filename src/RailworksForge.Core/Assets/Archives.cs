@@ -24,7 +24,7 @@ public static class Archives
 
     public static string GetTextFileContentFromPath(string archivePath, string filePath)
     {
-        var content = ReadEntry(archivePath, filePath.TrimStart('/'));
+        var content = ReadEntry(archivePath, ToEntryName(filePath));
 
         if (content is null)
         {
@@ -36,7 +36,7 @@ public static class Archives
 
     public static string? TryGetTextFileContentFromPath(string archivePath, string filePath)
     {
-        var content = ReadEntry(archivePath, filePath.TrimStart('/'));
+        var content = ReadEntry(archivePath, ToEntryName(filePath));
 
         return content is null ? null : DecodeText(content);
     }
@@ -70,6 +70,12 @@ public static class Archives
         {
             return null;
         }
+    }
+
+    // Entry names always use '/', while callers may build the path with the platform's separator.
+    private static string ToEntryName(string filePath)
+    {
+        return filePath.Replace('\\', '/').TrimStart('/');
     }
 
     // An archive the fast reader doesn't handle is read with ZipArchive, which supports every zip feature.
@@ -228,7 +234,8 @@ public static class Archives
 
         foreach (var entry in entries)
         {
-            var destination = Paths.ResolveWithin(containingDirectory, entry.FullName);
+            var resolvedDestination = Paths.ResolveWithin(containingDirectory, entry.FullName);
+            var destination = Paths.GetWritePath(resolvedDestination);
             var destinationDir = Path.GetDirectoryName(destination);
 
             DirectoryException.ThrowIfNotExists(destinationDir);

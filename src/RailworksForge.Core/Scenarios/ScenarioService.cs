@@ -82,8 +82,8 @@ public class ScenarioService : IScenarioService
 
     private List<Scenario> ReadPackedScenarios(Route route, CancellationToken cancellationToken)
     {
-        var entries = Directory
-            .EnumerateFiles(route.DirectoryPath, "*.ap")
+        var entries = Paths
+            .EnumerateArchives(route.DirectoryPath)
             .SelectMany(package => ReadPropertiesEntries(package, cancellationToken))
             .ToList();
 

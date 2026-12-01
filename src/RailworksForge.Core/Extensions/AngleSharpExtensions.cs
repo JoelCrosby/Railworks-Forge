@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 using AngleSharp;
@@ -120,42 +121,35 @@ public static class AngleSharpExtensions
             return;
         }
 
-        var needle = $"{blueprint.BlueprintSetIdProvider}:{blueprint.BlueprintSetIdProduct}".ToLowerInvariant();
-        var providerProductSet = collectionElement
+        var isAlreadyListed = collectionElement
             .QuerySelectorAll("iBlueprintLibrary-cBlueprintSetID")
-            .Aggregate(new Dictionary<string, int>(), (acc, curr) =>
-            {
-                var provider = curr.SelectTextContent("Provider");
-                var product = curr.SelectTextContent("Product");
-                var index = $"{provider}:{product}".ToLowerInvariant();
+            .Any(set => IsSameBlueprintSet(set, blueprint));
 
-                var textIdValue = curr.GetAttribute("d:id");
-                var isIntId = int.TryParse(textIdValue, out var idValue);
-                var id = isIntId ? idValue : -1;
-
-                acc.TryAdd(index, id);
-
-                return acc;
-            });
-
-        if (providerProductSet.ContainsKey(needle))
+        if (isAlreadyListed)
         {
             return;
         }
 
-        var currentEntryId = providerProductSet.OrderByDescending(pair => pair.Value).Select(p => p.Value).FirstOrDefault();
-        var initialId = currentEntryId == 0 ? new Random().Next(10000, 99999) : currentEntryId;
-        var entryId = initialId + 2;
-
+        var entryId = EntityIds.InUse(document).Next();
         var setElement = CreateBlueprintSetElement(document, blueprint, entryId);
 
         collectionElement.AppendChild(setElement);
     }
 
+    private static bool IsSameBlueprintSet(IElement set, Blueprint blueprint)
+    {
+        var provider = set.SelectTextContent("Provider");
+        var product = set.SelectTextContent("Product");
+        var isSameProvider = string.Equals(provider, blueprint.BlueprintSetIdProvider, StringComparison.OrdinalIgnoreCase);
+        var isSameProduct = string.Equals(product, blueprint.BlueprintSetIdProduct, StringComparison.OrdinalIgnoreCase);
+
+        return isSameProvider && isSameProduct;
+    }
+
     private static IElement CreateBlueprintSetElement(this IDocument document, Blueprint blueprint, int entryId)
     {
         var setElement = document.CreateXmlElement("iBlueprintLibrary-cBlueprintSetID");
-        setElement.SetAttribute(Utilities.NS, "d:id", entryId.ToString());
+        setElement.SetAttribute(Utilities.NS, "d:id", entryId.ToString(CultureInfo.InvariantCulture));
 
         var providerElement = document.CreateXmlElement("Provider");
         providerElement.SetAttribute(Utilities.NS, "d:type", "cDeltaString");

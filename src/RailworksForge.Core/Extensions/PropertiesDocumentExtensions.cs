@@ -113,6 +113,14 @@ public static class PropertiesDocumentExtensions
         element.SetTextContent(value.ToString("R", CultureInfo.InvariantCulture));
     }
 
+    // An sFloat32 keeps the value's exact bits in alt_encoding, which Serz can read in place of the text.
+    public static void SetFloatContent(this IElement element, float value)
+    {
+        element.SetAttribute(Utilities.NS, "d:alt_encoding", EncodeFloat(value));
+        element.SetAttribute(Utilities.NS, "d:precision", "string");
+        element.SetTextContent(value.ToString("R", CultureInfo.InvariantCulture));
+    }
+
     public static string EncodeFloat(double value)
     {
         Span<byte> bits = stackalloc byte[sizeof(double)];

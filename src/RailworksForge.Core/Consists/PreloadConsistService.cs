@@ -44,7 +44,7 @@ public class PreloadConsistService : IPreloadConsistService
             return preloadDirectory;
         }
 
-        foreach (var package in Directory.EnumerateFiles(assetPath, "*.ap"))
+        foreach (var package in Paths.EnumerateArchives(assetPath))
         {
             Archives.ExtractDirectory(package, "PreLoad");
         }

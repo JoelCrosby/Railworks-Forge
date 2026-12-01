@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
@@ -41,14 +43,15 @@ public class ScenarioConsist : Consist
 
         var consist = Consist.ParseConsist(el);
 
-        var vehicleType = Utilities.ParseBlueprintType(el.QuerySelector("Blueprint")?.FirstElementChild?.NodeName);
+        var vehicleBlueprint = el.QuerySelector("Blueprint")?.FirstElementChild;
+        var vehicleType = Utilities.ParseBlueprintType(vehicleBlueprint?.NodeName);
         var entityCount = el.QuerySelectorAll("cEntityContainerBlueprint-sChild").Length;
         var cargoComponents = GetCargoComponents(el);
 
-        var name = el.SelectTextContent("cEngineBlueprint Name");
+        var nameElement = vehicleBlueprint?.ChildElement("Name") ?? vehicleBlueprint?.QuerySelector("Name");
+        var name = nameElement?.SelectTextContent();
         var numberList = el.QuerySelector("NumberingList CsvFile")?.Text();
-
-        _ = float.TryParse(el.QuerySelector("Mass")?.Text(), out var mass);
+        var mass = ParseFloat(el.QuerySelector("Mass")?.TextContent);
 
         return new ScenarioConsist
         {
@@ -78,24 +81,47 @@ public class ScenarioConsist : Consist
         var components = new List<CargoComponent>();
         var cargoDef = element.QuerySelector("CargoDef");
 
-        if (cargoDef is null) return components;
+        if (cargoDef is null)
+        {
+            return components;
+        }
 
         foreach (var cBulkCargoDef in cargoDef.Children)
         {
             var capacity = cBulkCargoDef.QuerySelector("Capacity");
-            var component = new CargoComponent("0", "0000000000000000");
-
-            if (capacity is not null)
-            {
-                var alt = capacity.GetAttribute("alt_encoding") ?? string.Empty;
-
-                component = new CargoComponent(capacity.TextContent, alt);
-            }
+            var component = capacity is null ? EmptyCargo : ParseCargoComponent(capacity);
 
             components.Add(component);
         }
 
         return components;
+    }
+
+    private static readonly CargoComponent EmptyCargo = new("0", PropertiesDocumentExtensions.EncodeFloat(0));
+
+    private static CargoComponent ParseCargoComponent(IElement capacity)
+    {
+        var value = capacity.TextContent.Trim();
+        var altEncoding = capacity.GetAttribute("d:alt_encoding");
+
+        if (!string.IsNullOrEmpty(altEncoding))
+        {
+            return new CargoComponent(value, altEncoding);
+        }
+
+        var parsed = ParseFloat(value) ?? 0;
+        var encoded = PropertiesDocumentExtensions.EncodeFloat(parsed);
+        var invariantValue = parsed.ToString("R", CultureInfo.InvariantCulture);
+
+        return new CargoComponent(invariantValue, encoded);
+    }
+
+    // Blueprint values are written with a '.' whatever the user's locale.
+    private static float? ParseFloat(string? text)
+    {
+        var isNumber = float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value);
+
+        return isNumber ? value : null;
     }
 }
 

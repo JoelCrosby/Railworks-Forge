@@ -78,4 +78,57 @@ public class PathsTests : IDisposable
             Directory.Delete(folder, recursive: true);
         }
     }
+
+    [Fact]
+    public void GetWritePath_KeepsTheCasingOfFoldersAlreadyOnDisk()
+    {
+        Directory.CreateDirectory(Path.Join(_root.FullName, "route", "networks"));
+
+        var writePath = Paths.GetWritePath(Path.Join(_root.FullName, "Route", "Networks", "Tracks.bin"));
+
+        File.WriteAllText(writePath, string.Empty);
+
+        var routeFolders = Directory.GetDirectories(_root.FullName, "route", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive });
+        var networkFolders = Directory.GetDirectories(routeFolders.Single());
+
+        Assert.Single(networkFolders);
+        Assert.True(File.Exists(Path.Join(networkFolders[0], "Tracks.bin")));
+    }
+
+    [Fact]
+    public void GetWritePath_ReplacesAnExistingFileWithDifferentCasing()
+    {
+        var existing = Path.Join(_root.FullName, "Assets", "Kuju", "RailSimulator", "Blueprint.bin");
+
+        var writePath = Paths.GetWritePath(Path.Join(_root.FullName, "assets", "kuju", "railsimulator", "blueprint.bin"));
+
+        Assert.Equal(existing, writePath, ignoreCase: !OperatingSystem.IsLinux());
+    }
+
+    [Fact]
+    public void GetAssetCachePath_OnlyChangesTheFileExtension()
+    {
+        var folder = Path.Join(Paths.CacheOutputPath, "Content", "Routes", _root.Name + ".binaries");
+        var cached = Path.Join(folder, "Networks", "Tracks.BIN");
+
+        try
+        {
+            Assert.Equal(cached + ".xml", Paths.GetAssetCachePath(cached, isBin: true));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void EnumerateArchives_MatchesTheExtensionIgnoringCase()
+    {
+        File.WriteAllText(Path.Join(_root.FullName, "MainContent.AP"), string.Empty);
+        File.WriteAllText(Path.Join(_root.FullName, "Other.ap"), string.Empty);
+
+        var archives = Paths.EnumerateArchives(_root.FullName).Select(Path.GetFileName).Order();
+
+        Assert.Equal(["MainContent.AP", "Other.ap"], archives);
+    }
 }

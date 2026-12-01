@@ -280,6 +280,45 @@ public static class Paths
         return basePath;
     }
 
+    // For a file about to be written: the folders and file that already exist keep their casing on disk, so the write
+    // replaces them rather than creating a sibling that only differs in case, which the game could load instead.
+    public static string GetWritePath(string path)
+    {
+        var normalisedPath = NormaliseSeparators(path);
+
+        if (IsFileSystemCaseInsensitive || Path.Exists(normalisedPath))
+        {
+            return normalisedPath;
+        }
+
+        var basePath = Path.GetPathRoot(normalisedPath) ?? string.Empty;
+        var parts = normalisedPath[basePath.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+
+        for (var index = 0; index < parts.Length; index++)
+        {
+            var exactPath = Path.Join(basePath, parts[index]);
+
+            if (Path.Exists(exactPath))
+            {
+                basePath = exactPath;
+                continue;
+            }
+
+            var match = Directory.Exists(basePath) ? FindEntryIgnoringCase(basePath, parts[index]) : null;
+
+            if (match is null)
+            {
+                var missingPart = string.Join(Path.DirectorySeparatorChar, parts[index..]);
+
+                return Path.Join(basePath, missingPart);
+            }
+
+            basePath = match;
+        }
+
+        return basePath;
+    }
+
     private static string? FindEntryIgnoringCase(string directory, string name)
     {
         var hasWildcard = name.AsSpan().IndexOfAny('*', '?') >= 0;
@@ -328,14 +367,12 @@ public static class Paths
 
     public static string GetAssetCachePath(string path, bool isBin)
     {
-        var renamedOutput = isBin ? path.Replace(".bin", ".bin.xml") : path.Replace(".bin.xml", ".bin");
+        var renamedOutput = isBin ? AppendXmlExtension(path) : RemoveXmlExtension(path);
 
         // A file extracted from an archive is already in the cache, and its output goes beside it rather than into
         // a copy of the cache's own path nested inside the cache.
         var isInCache = renamedOutput.StartsWith(CacheOutputPath + Path.DirectorySeparatorChar, StringComparison.Ordinal);
-        var flattened = isInCache
-            ? renamedOutput[CacheOutputPath.Length..]
-            : renamedOutput.Replace(GetGameDirectory(), string.Empty);
+        var flattened = isInCache ? renamedOutput[CacheOutputPath.Length..] : GetCacheRelativePath(renamedOutput);
 
         var outputPath = Path.Join(CacheOutputPath, flattened);
         var parentDir = Directory.GetParent(outputPath)?.FullName;
@@ -350,8 +387,9 @@ public static class Paths
 
     public static string GetArchiveCachePath(string path)
     {
-        var renamedOutput = path.Replace(".ap", ArchivePathPreserveSuffix);
-        var flattened = renamedOutput.Replace(GetGameDirectory(), string.Empty);
+        var isArchive = path.EndsWith(".ap", StringComparison.OrdinalIgnoreCase);
+        var renamedOutput = isArchive ? path[..^".ap".Length] + ArchivePathPreserveSuffix : path;
+        var flattened = GetCacheRelativePath(renamedOutput);
 
         var outputPath = Path.Join(CacheOutputPath, flattened);
         var parentDir = Directory.GetParent(outputPath)?.FullName;
@@ -360,6 +398,51 @@ public static class Paths
         Directory.CreateDirectory(parentDir);
 
         return outputPath;
+    }
+
+    private static string AppendXmlExtension(string path)
+    {
+        var isBinary = path.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
+
+        return isBinary ? path + ".xml" : path;
+    }
+
+    private static string RemoveXmlExtension(string path)
+    {
+        var isBinaryXml = path.EndsWith(".bin.xml", StringComparison.OrdinalIgnoreCase);
+
+        return isBinaryXml ? path[..^".xml".Length] : path;
+    }
+
+    // A path outside the game folder keeps its full path under the cache, without the drive or root it starts with.
+    private static string GetCacheRelativePath(string path)
+    {
+        var gameDirectory = Path.TrimEndingDirectorySeparator(GetGameDirectory());
+        var isInGameDirectory = gameDirectory.Length > 0
+            && path.StartsWith(gameDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+        if (isInGameDirectory)
+        {
+            return path[gameDirectory.Length..];
+        }
+
+        var root = Path.GetPathRoot(path) ?? string.Empty;
+
+        return path[root.Length..];
+    }
+
+    // Archive names are matched ignoring case, since Linux file systems would otherwise miss "Main.AP".
+    public static IEnumerable<string> EnumerateArchives(string directory, bool recursive = false)
+    {
+        var options = new EnumerationOptions
+        {
+            MatchCasing = MatchCasing.CaseInsensitive,
+            RecurseSubdirectories = recursive,
+            IgnoreInaccessible = true,
+            AttributesToSkip = 0,
+        };
+
+        return Directory.EnumerateFiles(directory, "*.ap", options);
     }
 
     public static List<DirectoryInfo> GetAssetProviders()

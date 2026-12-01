@@ -126,7 +126,7 @@ public class Serz
 
     private static bool IsBinary(string path)
     {
-        return Path.GetExtension(path) == ".bin";
+        return Path.GetExtension(path).Equals(".bin", StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task RunSerz(string inputPath, string outputPath, CancellationToken token)

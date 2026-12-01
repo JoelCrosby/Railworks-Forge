@@ -14,13 +14,13 @@ public class Packager
     private InstallStage _stage;
     private string _packageName = string.Empty;
 
-    private static readonly HashSet<string> ForbiddenExtensions =
-    [
+    private static readonly HashSet<string> ForbiddenExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
         ".bak",
         ".pak",
         ".tgt",
         ".cost",
-    ];
+    };
 
     public async Task InstallPackage(string filename, IProgress<InstallProgress> progress)
     {
@@ -91,10 +91,11 @@ public class Packager
         var author = defaultAuthor;
         var eProtection = defaultProtection;
         var extension = Path.GetExtension(filename);
+        var isRwp = extension.Equals(".rwp", StringComparison.OrdinalIgnoreCase);
 
         var entryNameIndex = 0;
 
-        if (extension == ".rwp")
+        if (isRwp)
         {
             var authorBytes = new byte[filestream.ReadByte()];
             await filestream.ReadExactlyAsync(authorBytes);
@@ -154,7 +155,8 @@ public class Packager
 
             var entryRelativePath = entry.FullName[entryNameIndex..].Replace('\\', '/').TrimStart('/');
             var entryFilename = Path.GetFileName(entryRelativePath);
-            var entryGamePath = Paths.ResolveWithin(gameDirectory, entryRelativePath);
+            var resolvedGamePath = Paths.ResolveWithin(gameDirectory, entryRelativePath);
+            var entryGamePath = Paths.GetWritePath(resolvedGamePath);
 
             var writtenPaths = entryFilename switch
             {
@@ -246,7 +248,9 @@ public class Packager
             );
 
             var guid = ExtractGuid(xmlStr);
-            var fileName = Paths.ResolveWithin(outputDirectory, getRelativeOutputPath(guid));
+            var relativeOutputPath = getRelativeOutputPath(guid);
+            var resolvedFileName = Paths.ResolveWithin(outputDirectory, relativeOutputPath);
+            var fileName = Paths.GetWritePath(resolvedFileName);
             var fileInfo = new FileInfo(fileName);
 
             Directory.CreateDirectory(fileInfo.DirectoryName!);
@@ -273,11 +277,13 @@ public class Packager
     {
         var isForbidden = ForbiddenExtensions.Contains(Path.GetExtension(entryGamePath));
 
-        if (!isForbidden)
+        if (isForbidden)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(entryGamePath)!);
-            entry.ExtractToFile(entryGamePath, true);
+            return [];
         }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(entryGamePath)!);
+        entry.ExtractToFile(entryGamePath, true);
 
         return [entryGamePath];
     }

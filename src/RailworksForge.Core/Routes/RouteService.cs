@@ -81,7 +81,7 @@ public class RouteService : IRouteService
                 RecurseSubdirectories = true,
                 MaxRecursionDepth = 1,
             })
-            .Where(file => file.EndsWith("RouteProperties.xml") || file.EndsWith("MainContent.ap"))
+            .Where(IsRouteFile)
             .Aggregate(new Dictionary<string, List<string>>(), (acc, route) =>
             {
                 var dir = Path.GetDirectoryName(route);
@@ -104,7 +104,7 @@ public class RouteService : IRouteService
             })
             .Select(pair =>
             {
-                if (pair.Value.FirstOrDefault(p => p.EndsWith(".xml")) is {} xml)
+                if (pair.Value.FirstOrDefault(IsXmlFile) is {} xml)
                 {
                     return xml;
                 }
@@ -114,6 +114,20 @@ public class RouteService : IRouteService
             .ToList();
 
         return ReadRouteFiles(routeFiles);
+    }
+
+    private static bool IsRouteFile(string path)
+    {
+        var fileName = Path.GetFileName(path);
+        var isProperties = string.Equals(fileName, "RouteProperties.xml", StringComparison.OrdinalIgnoreCase);
+        var isMainArchive = string.Equals(fileName, "MainContent.ap", StringComparison.OrdinalIgnoreCase);
+
+        return isProperties || isMainArchive;
+    }
+
+    private static bool IsXmlFile(string path)
+    {
+        return path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
     }
 
     // Each route is parsed on its own, so they are read in parallel; most of the time is spent parsing.
@@ -132,12 +146,7 @@ public class RouteService : IRouteService
     {
         try
         {
-            return Path.GetExtension(path) switch
-            {
-                ".xml" => ReadRouteFile(path),
-                ".ap" => ReadCompressedRouteFile(path),
-                _ => throw new Exception("unrecognised route extension"),
-            };
+            return IsXmlFile(path) ? ReadRouteFile(path) : ReadCompressedRouteFile(path);
         }
         catch (Exception e)
         {
@@ -173,7 +182,7 @@ public class RouteService : IRouteService
             Name = name,
             RoutePropertiesPath = path,
             DirectoryPath = directoryPath,
-            PackagingType = path.EndsWith(".xml") ? PackagingType.Unpacked : PackagingType.Packed,
+            PackagingType = IsXmlFile(path) ? PackagingType.Unpacked : PackagingType.Packed,
             WorkshopId = workshopId,
         };
     }

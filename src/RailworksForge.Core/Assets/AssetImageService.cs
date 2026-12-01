@@ -44,7 +44,7 @@ public class AssetImageService
         }
 
         var entryPath = Path.Join(Path.GetDirectoryName(blueprint.BlueprintIdPath), "LocoInformation", "image.png");
-        var archives = Directory.EnumerateFiles(productPath, "*.ap");
+        var archives = Paths.EnumerateArchives(productPath);
         var archiveImages = archives.Select(archive => Archives.ReadFileBytes(archive, entryPath));
 
         return archiveImages.FirstOrDefault(image => image is not null);

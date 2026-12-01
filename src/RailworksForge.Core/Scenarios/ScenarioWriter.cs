@@ -15,7 +15,7 @@ public static class ScenarioWriter
     {
         Directory.CreateDirectory(scenario.DirectoryPath);
 
-        var binDestination = Path.Join(scenario.DirectoryPath, "Scenario.bin");
+        var binDestination = Paths.GetWritePath(Path.Join(scenario.DirectoryPath, "Scenario.bin"));
         var stagingXmlPath = Path.Join(scenario.DirectoryPath, StagingXmlFilename);
 
         try
@@ -38,7 +38,7 @@ public static class ScenarioWriter
     {
         Directory.CreateDirectory(scenario.DirectoryPath);
 
-        var destination = Path.Join(scenario.DirectoryPath, "ScenarioProperties.xml");
+        var destination = Paths.GetWritePath(Path.Join(scenario.DirectoryPath, "ScenarioProperties.xml"));
         var stagingPath = $"{destination}.forge-staging";
 
         await document.ToXmlAsync(stagingPath);
