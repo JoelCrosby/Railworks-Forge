@@ -270,6 +270,20 @@ public class SerzInternalTests
         Assert.Equal(text, element.TextContent);
     }
 
+    // Scenario briefings can store characters outside the BMP as CESU-8 surrogates, each counted as one character.
+    [Fact]
+    public void ToXml_DecodesCesu8SurrogatePairs()
+    {
+        byte[] text = [(byte)'a', 0xED, 0xA0, 0xB5, 0xED, 0xB7, 0xA7, (byte)'b'];
+        byte[] newString = [0xFF, 0xFF, 4, 0, 0, 0, .. text];
+        var value = ValueRecord("value", "cDeltaString", newString);
+        var data = BuildSerz(OpenRecord("cRoot"), value, CloseRecord("cRoot"));
+        var document = new SerzInternal(ref data).ToXml();
+        var element = Assert.Single(document.QuerySelectorAll("cRoot > *"));
+
+        Assert.Equal("a\U0001D5E7b", element.TextContent);
+    }
+
     // SDBCache.bin descriptions contain bare \r, \r\n and \r\r\n. serz64.exe writes them raw and decodes &#xD; as NUL.
     [Fact]
     public void Convert_WritesCarriageReturnsRawLikeSerz()

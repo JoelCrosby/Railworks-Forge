@@ -275,24 +275,79 @@ public sealed class SerzReader
 
         var count = ReadLength();
         var start = _position;
+        var charCount = 0;
+        var hasEncodedSurrogates = false;
 
-        // SERZ counts Unicode characters rather than UTF-8 bytes.
+        // SERZ counts characters rather than UTF-8 bytes, with each CESU-8 surrogate counted as its own character.
         for (var i = 0; i < count; i++)
         {
-            var status = Rune.DecodeFromUtf8(_data.AsSpan(_position, _length - _position), out _, out var consumed);
+            var remaining = _data.AsSpan(_position, _length - _position);
+            var status = Rune.DecodeFromUtf8(remaining, out var rune, out var consumed);
 
-            if (status != System.Buffers.OperationStatus.Done)
+            if (status == System.Buffers.OperationStatus.Done)
+            {
+                _position += consumed;
+                charCount += rune.Utf16SequenceLength;
+                continue;
+            }
+
+            if (!IsEncodedSurrogate(remaining))
             {
                 throw InvalidData("Invalid or truncated UTF-8 string");
             }
 
-            _position += consumed;
+            _position += 3;
+            charCount++;
+            hasEncodedSurrogates = true;
         }
 
-        var value = Encoding.UTF8.GetString(_data, start, _position - start);
+        var value = hasEncodedSurrogates
+            ? DecodeWithSurrogates(_data.AsSpan(start, _position - start), charCount)
+            : Encoding.UTF8.GetString(_data, start, _position - start);
+
         _strings.Add(value);
 
         return value;
+    }
+
+    // Some game text stores characters outside the BMP as two 3-byte UTF-16 surrogates (CESU-8), which strict UTF-8
+    // decoding rejects.
+    private static bool IsEncodedSurrogate(ReadOnlySpan<byte> bytes)
+    {
+
+        if (bytes.Length < 3)
+        {
+            return false;
+        }
+
+        var hasSurrogateLeadByte = bytes[0] == 0xED;
+        var hasSurrogateRange = (bytes[1] & 0xE0) == 0xA0;
+        var hasContinuationByte = (bytes[2] & 0xC0) == 0x80;
+
+        return hasSurrogateLeadByte && hasSurrogateRange && hasContinuationByte;
+    }
+
+    private static string DecodeWithSurrogates(ReadOnlySpan<byte> bytes, int charCount)
+    {
+        var chars = charCount <= 256 ? stackalloc char[charCount] : new char[charCount];
+        var written = 0;
+
+        while (!bytes.IsEmpty)
+        {
+
+            if (IsEncodedSurrogate(bytes))
+            {
+                chars[written++] = (char)(0xD000 | ((bytes[1] & 0x3F) << 6) | (bytes[2] & 0x3F));
+                bytes = bytes[3..];
+                continue;
+            }
+
+            Rune.DecodeFromUtf8(bytes, out var rune, out var consumed);
+            written += rune.EncodeToUtf16(chars[written..]);
+            bytes = bytes[consumed..];
+        }
+
+        return new string(chars);
     }
 
     private int GetValueSize(string type)
