@@ -81,6 +81,22 @@ public class RouteImageEncoderTests
     }
 
     [Fact]
+    public Task Encode_ReadsTheCropInPixelsWhateverTheBitmapsDpi()
+    {
+        return ComponentSession.Run(() =>
+        {
+            using var source = TestBitmaps.Create(200, 100, (x, _) => x >= 100 ? TestBitmaps.Green : TestBitmaps.Black, dpi: 192);
+
+            var png = _encoder.Encode(source, new PixelRect(100, 0, 100, 50));
+
+            using var written = new Bitmap(new MemoryStream(png));
+
+            Assert.True(TestBitmaps.GreenAt(written, 0, 0) > 200);
+            Assert.True(TestBitmaps.GreenAt(written, 99, 49) > 200);
+        });
+    }
+
+    [Fact]
     public Task Encode_KeepsASmallCropAtItsOwnSize()
     {
         return ComponentSession.Run(() =>
@@ -94,6 +110,43 @@ public class RouteImageEncoderTests
 
             Assert.Equal(new PixelSize(400, 200), written.PixelSize);
         });
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(8)]
+    public Task Open_TurnsAPhotoUprightFromItsExifOrientation(byte orientation)
+    {
+        var greenOnLeft = TestBitmaps.Jpeg(80, 40, (x, _) => x < 40 ? TestBitmaps.Green : TestBitmaps.Black, orientation);
+
+        return WithFile(greenOnLeft, path => ComponentSession.Run(() =>
+        {
+            using var opened = _encoder.Open(path)!;
+
+            var greenAtTop = TestBitmaps.GreenAt(opened, 20, 10) > 200;
+            var greenAtBottom = TestBitmaps.GreenAt(opened, 20, 70) > 200;
+
+            Assert.Equal(new PixelSize(40, 80), opened.PixelSize);
+            Assert.Equal(orientation is 6, greenAtTop);
+            Assert.Equal(orientation is 8, greenAtBottom);
+        }));
+    }
+
+    [Fact]
+    public Task Open_DecodesALargePhotoAtAReducedSize()
+    {
+        var photo = TestBitmaps.SolidJpeg(6000, 4000, TestBitmaps.Green);
+
+        return WithFile(photo, path => ComponentSession.Run(() =>
+        {
+            using var opened = _encoder.Open(path)!;
+            var size = opened.PixelSize;
+
+            Assert.True(size.Width < 6000);
+            Assert.True(size.Width * (double)size.Height <= 24_000_000);
+            Assert.Equal(1.5, size.Width / (double)size.Height, 2);
+            Assert.True(TestBitmaps.GreenAt(opened, size.Width - 1, size.Height - 1) > 200);
+        }));
     }
 
     [Fact]
@@ -113,5 +166,20 @@ public class RouteImageEncoderTests
                 File.Delete(path);
             }
         });
+    }
+
+    private static async Task WithFile(byte[] content, Func<string, Task> test)
+    {
+        var path = Path.Join(Path.GetTempPath(), $"route-image-{Guid.NewGuid()}.jpg");
+        await File.WriteAllBytesAsync(path, content);
+
+        try
+        {
+            await test(path);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 }

@@ -9,4 +9,6 @@ public interface IClipboardService
     Task SetText(string text);
 
     Task<Bitmap?> GetBitmap();
+
+    Task<string?> GetFilePath();
 }

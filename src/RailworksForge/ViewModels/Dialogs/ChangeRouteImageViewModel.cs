@@ -134,14 +134,26 @@ public partial class ChangeRouteImageViewModel : DialogViewModel<RouteImageChang
         var bitmap = await _clipboard.GetBitmap();
         var canFrame = bitmap is not null && RouteImageFrame.CanFrame(bitmap.PixelSize);
 
-        if (!canFrame)
+        if (canFrame)
         {
-            ErrorMessage = Strings.clipboard_has_no_image.CurrentValue;
+            ShowSource(bitmap!);
 
             return;
         }
 
-        ShowSource(bitmap!);
+        bitmap?.Dispose();
+
+        // File managers copy a file rather than its pixels.
+        var copiedFilePath = await _clipboard.GetFilePath();
+
+        if (copiedFilePath is not null)
+        {
+            Open(copiedFilePath);
+
+            return;
+        }
+
+        ErrorMessage = Strings.clipboard_has_no_image.CurrentValue;
     }
 
     [RelayCommand(CanExecute = nameof(HasSource))]
@@ -171,10 +183,14 @@ public partial class ChangeRouteImageViewModel : DialogViewModel<RouteImageChang
 
     private void ShowSource(Bitmap bitmap)
     {
+        var replacedSource = Source;
+
         ErrorMessage = null;
         Source = bitmap;
         CropPosition = 0.5;
         UpdateCrop();
+
+        replacedSource?.Dispose();
     }
 
     private void UpdateCrop()

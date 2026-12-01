@@ -12,6 +12,7 @@ public sealed class RouteImageWriterTests : IDisposable
     private static readonly byte[] SecondImage = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 3, 3, 3];
 
     private readonly DirectoryInfo _routeDirectory = Directory.CreateTempSubdirectory("railworks-route-");
+    private readonly DirectoryInfo _backupDirectory = Directory.CreateTempSubdirectory("railworks-backups-");
     private readonly RouteService _service = new();
     private readonly Route _route;
 
@@ -24,17 +25,14 @@ public sealed class RouteImageWriterTests : IDisposable
             RoutePropertiesPath = Path.Join(_routeDirectory.FullName, "RouteProperties.xml"),
             DirectoryPath = _routeDirectory.FullName,
             PackagingType = PackagingType.Unpacked,
+            BackupDirectory = _backupDirectory.FullName,
         };
     }
 
     public void Dispose()
     {
         _routeDirectory.Delete(recursive: true);
-
-        if (Directory.Exists(_route.BackupDirectory))
-        {
-            Directory.Delete(_route.BackupDirectory, recursive: true);
-        }
+        _backupDirectory.Delete(recursive: true);
     }
 
     [Fact]

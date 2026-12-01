@@ -195,6 +195,37 @@ public class ChangeRouteImageViewModelTests
     }
 
     [Fact]
+    public Task PasteImage_OpensAnImageFileCopiedInAFileManager()
+    {
+        return ComponentSession.Run(() =>
+        {
+            var dialog = CreateDialog();
+            _clipboard.GetBitmap().Returns((Bitmap?)null);
+            _clipboard.GetFilePath().Returns(PhotoPath);
+            _encoder.Open(PhotoPath).Returns(TestBitmaps.Create(1200, 600));
+
+            dialog.PasteImageCommand.Execute(null);
+
+            Assert.True(dialog.HasSource);
+            Assert.False(dialog.HasError);
+        });
+    }
+
+    [Fact]
+    public Task Open_ReleasesTheImageItReplaces()
+    {
+        return ComponentSession.Run(() =>
+        {
+            var dialog = CreateDialog();
+            var first = OpenPhoto(dialog, 1600, 1000);
+
+            OpenPhoto(dialog, 800, 600);
+
+            Assert.ThrowsAny<Exception>(() => TestBitmaps.GreenAt(first, 0, 0));
+        });
+    }
+
+    [Fact]
     public Task Notices_FollowTheRoutesOrigin()
     {
         return ComponentSession.Run(() =>

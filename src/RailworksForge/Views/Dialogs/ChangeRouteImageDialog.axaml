@@ -62,6 +62,21 @@
                 <TextBlock Text="{Binding ErrorMessage}" />
             </Border>
 
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <StackPanel Spacing="4">
+                    <components:Thumbnail Width="96" Height="48" CornerRadius="{StaticResource RadiusSmall}"
+                                          PlaceholderIcon="Route" Source="{Binding CurrentImage}" />
+                    <TextBlock Classes="muted caption" Text="{echoes:Translate {x:Static translations:Strings.route_image_current}}" />
+                </StackPanel>
+                <components:LucideIcon Icon="ArrowRight" Width="16" Height="16" Margin="0,16,0,0" VerticalAlignment="Top"
+                                       StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
+                <StackPanel Spacing="4">
+                    <components:Thumbnail Width="96" Height="48" CornerRadius="{StaticResource RadiusSmall}"
+                                          PlaceholderIcon="Image" Source="{Binding Preview}" />
+                    <TextBlock Classes="muted caption" Text="{echoes:Translate {x:Static translations:Strings.route_image_new}}" />
+                </StackPanel>
+            </StackPanel>
+
             <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                 <StackPanel Grid.Column="0" Spacing="4">
                     <TextBlock Classes="field-label" IsVisible="{Binding HasSource}"

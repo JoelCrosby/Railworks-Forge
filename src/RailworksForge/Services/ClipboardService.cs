@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 using Avalonia.Input.Platform;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
 
 using RailworksForge.Util;
 
@@ -18,6 +20,13 @@ public class ClipboardService : IClipboardService
     public Task<Bitmap?> GetBitmap()
     {
         return GetClipboard().TryGetBitmapAsync();
+    }
+
+    public async Task<string?> GetFilePath()
+    {
+        var files = await GetClipboard().TryGetFilesAsync();
+
+        return files?.FirstOrDefault()?.TryGetLocalPath();
     }
 
     private static IClipboard GetClipboard()

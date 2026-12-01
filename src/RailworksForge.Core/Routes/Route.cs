@@ -45,7 +45,11 @@ public record Route
         }
     }
 
-    public string BackupDirectory => Path.Join(Paths.GetConfigurationFolder(), "backups", "routes", Id);
+    public string BackupDirectory
+    {
+        get => field ?? Path.Join(Paths.GetConfigurationFolder(), "backups", "routes", Id);
+        init;
+    }
 
     public virtual bool Equals(Route? other)
     {
