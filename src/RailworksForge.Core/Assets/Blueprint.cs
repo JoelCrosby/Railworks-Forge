@@ -70,13 +70,14 @@ public class Blueprint
             return await ParseXmlFile(converted.OutputPath);
         }
 
-        var archives = Directory.EnumerateFiles(ProductDirectory, "*.ap", SearchOption.AllDirectories);
+        var productDirectory = Paths.GetActualPathFromInsensitive(ProductDirectory) ?? ProductDirectory;
+        var archives = Directory.EnumerateFiles(productDirectory, "*.ap", SearchOption.AllDirectories);
 
         foreach (var archive in archives)
         {
-            var extracted = Archives.ExtractFileContentFromPath(archive, RelativeBinaryPath, ArchivedBinaryCachePath);
+            var entryPath = Archives.FindProductEntry(productDirectory, archive, RelativeBinaryPath);
 
-            if (extracted)
+            if (entryPath is not null && Archives.ExtractFileContentFromPath(archive, entryPath, ArchivedBinaryCachePath))
             {
                 var result = await Serz.Convert(ArchivedBinaryCachePath);
 
@@ -167,9 +168,12 @@ public class Blueprint
 
                 Log.Debug("searching for blueprint {Blueprint} in archives {Archives}", RelativeBinaryPath, archives);
 
-                if (archives.Any(archive => Archives.EntryExists(archive, RelativeBinaryPath)))
+                foreach (var archive in archives)
                 {
-                    return AcquisitionState.Found;
+                    if (Archives.FindProductEntry(actualProductDirectory, archive, RelativeBinaryPath) is not null)
+                    {
+                        return AcquisitionState.Found;
+                    }
                 }
             }
         }

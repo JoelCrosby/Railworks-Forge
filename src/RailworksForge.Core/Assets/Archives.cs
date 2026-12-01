@@ -226,6 +226,46 @@ public static class Archives
         return CorruptArchivePaths.Any(normalisedArchivePath.Contains);
     }
 
+    // Archive entries are stored relative to the archive's own folder, so a product's Scenery/Trees/Pack.ap
+    // holds Scenery/Trees/Oak.bin as Oak.bin. Returns null when the path is outside the archive's folder.
+    public static string? GetEntryPath(string productDirectory, string archivePath, string productRelativePath)
+    {
+        var archiveDirectory = Path.GetDirectoryName(archivePath) ?? productDirectory;
+        var archiveRelativeDirectory = Path.GetRelativePath(productDirectory, archiveDirectory).Replace('\\', '/');
+        var unixPath = productRelativePath.Replace('\\', '/').TrimStart('/');
+
+        if (archiveRelativeDirectory is ".")
+        {
+            return unixPath;
+        }
+
+        var prefix = archiveRelativeDirectory + "/";
+
+        return unixPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? unixPath[prefix.Length..] : null;
+    }
+
+    // Returns the entry in the archive holding a product file. Entries relative to the archive's folder are the
+    // norm, but a nested archive may still store the full product-relative path, so that is tried as well.
+    public static string? FindProductEntry(string productDirectory, string archivePath, string productRelativePath)
+    {
+        var archiveRelativePath = GetEntryPath(productDirectory, archivePath, productRelativePath);
+
+        if (archiveRelativePath is not null && EntryExists(archivePath, archiveRelativePath))
+        {
+            return archiveRelativePath;
+        }
+
+        var unixPath = productRelativePath.Replace('\\', '/').TrimStart('/');
+        var isAlreadyChecked = string.Equals(unixPath, archiveRelativePath, StringComparison.OrdinalIgnoreCase);
+
+        if (!isAlreadyChecked && EntryExists(archivePath, unixPath))
+        {
+            return unixPath;
+        }
+
+        return null;
+    }
+
     public static bool EntryExists(string archivePath, string agnosticBlueprintIdPath)
     {
         lock (EntryExistsSyncObj)
