@@ -90,39 +90,38 @@ public record Route
         }
     }
 
-    public async Task<List<TrackBlueprint>> GetTrackBlueprints()
+    // Read straight from the binary rather than converting it to XML: a route's track network can be millions of
+    // nodes, and converting and parsing it takes seconds and hundreds of megabytes for a few strings.
+    public async Task<List<TrackBlueprint>> GetTrackBlueprints(CancellationToken cancellationToken = default)
     {
-        var document = await GetTrackDocument();
+        var data = await ReadTracksBinary(cancellationToken);
 
-        if (document is null)
+        if (data is null)
         {
             throw new Exception("could not read route tracks file");
         }
 
-        return ReadTrackBlueprints(document);
+        return ReadTrackBlueprints(RouteTrackReader.Enumerate(data));
+    }
+
+    // A loose Tracks.bin is what the game loads over the one in the route's archive.
+    private async Task<byte[]?> ReadTracksBinary(CancellationToken cancellationToken)
+    {
+        if (Paths.GetActualPathFromInsensitive(TracksBinaryPath) is {} path)
+        {
+            return await File.ReadAllBytesAsync(path, cancellationToken);
+        }
+
+        return Archives.ReadFileBytes(MainContentArchivePath, "Networks/Tracks.bin");
     }
 
     // Grouped by provider and product as well as path, since different products commonly ship the same path.
-    internal static List<TrackBlueprint> ReadTrackBlueprints(IDocument document)
+    internal static List<TrackBlueprint> ReadTrackBlueprints(IEnumerable<Blueprint> placements)
     {
         var blueprints = new Dictionary<Blueprint, TrackBlueprint>();
 
-        foreach (var element in document.QuerySelectorAll("Network-cSectionGenericProperties BlueprintID"))
+        foreach (var blueprint in placements)
         {
-            var blueprintId = element.SelectTextContent("BlueprintID");
-
-            if (string.IsNullOrEmpty(blueprintId))
-            {
-                continue;
-            }
-
-            var blueprint = new Blueprint
-            {
-                BlueprintId = blueprintId,
-                BlueprintSetIdProduct = element.SelectTextContent("Product"),
-                BlueprintSetIdProvider = element.SelectTextContent("Provider"),
-            };
-
             ref var track = ref CollectionsMarshal.GetValueRefOrAddDefault(blueprints, blueprint, out var exists);
 
             if (exists)

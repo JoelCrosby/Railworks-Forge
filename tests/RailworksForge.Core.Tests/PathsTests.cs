@@ -61,4 +61,21 @@ public class PathsTests : IDisposable
 
         Assert.Equal(expected, Paths.GetActualPathFromInsensitive(path, unrelatedRoot));
     }
+
+    [Fact]
+    public void GetAssetCachePath_PutsTheOutputOfACachedFileBesideIt()
+    {
+        // Such as a route's Tracks.bin extracted from its archive into the cache before it is converted.
+        var folder = Path.Join(Paths.CacheOutputPath, "Content", "Routes", _root.Name);
+        var cached = Path.Join(folder, "Networks", "Tracks.bin");
+
+        try
+        {
+            Assert.Equal(cached + ".xml", Paths.GetAssetCachePath(cached, isBin: true));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
 }

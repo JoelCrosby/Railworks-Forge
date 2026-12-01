@@ -86,11 +86,7 @@ public class Blueprint
             throw new Exception($"unable to get blueprint xml for path {BlueprintBinaryPath}, product is not installed");
         }
 
-        var archives = Cache.ProductArchives.GetOrAdd(
-            productDirectory,
-            directory => Directory.EnumerateFiles(directory, "*.ap", SearchOption.AllDirectories).ToList());
-
-        foreach (var archive in archives)
+        foreach (var archive in GetProductArchives(productDirectory))
         {
             var entryPath = Archives.FindProductEntry(productDirectory, archive, RelativeBinaryPath);
 
@@ -105,6 +101,40 @@ public class Blueprint
         throw new Exception($"unable to get blueprint xml for path {BlueprintBinaryPath}");
     }
 
+    // The blueprint's binary as it is, loose or from the product's archives, for readers that need no XML. Null
+    // when neither has it.
+    internal byte[]? ReadBinary()
+    {
+        if (Paths.GetActualPathFromInsensitive(BlueprintBinaryPath) is {} path)
+        {
+            return File.ReadAllBytes(path);
+        }
+
+        if (Paths.GetActualPathFromInsensitive(ProductDirectory) is not {} productDirectory)
+        {
+            return null;
+        }
+
+        foreach (var archive in GetProductArchives(productDirectory))
+        {
+            var entryPath = Archives.FindProductEntry(productDirectory, archive, RelativeBinaryPath);
+
+            if (entryPath is not null && Archives.ReadFileBytes(archive, entryPath) is {} data)
+            {
+                return data;
+            }
+        }
+
+        return null;
+    }
+
+    private static List<string> GetProductArchives(string productDirectory)
+    {
+        return Cache.ProductArchives.GetOrAdd(
+            productDirectory,
+            static directory => Directory.EnumerateFiles(directory, "*.ap", SearchOption.AllDirectories).ToList());
+    }
+
     private static async Task<IDocument> ParseXmlFile(string path)
     {
         await using var file = File.OpenRead(path);
@@ -113,7 +143,7 @@ public class Blueprint
     }
 
     // Keyed by provider and product as well, since different products commonly ship the same relative path.
-    internal string ArchivedBinaryCachePath => Path.Join(
+    private string ArchivedBinaryCachePath => Path.Join(
         Paths.CacheOutputPath,
         "archived-blueprints",
         BlueprintSetIdProvider,
@@ -179,9 +209,7 @@ public class Blueprint
         {
             if (Paths.GetActualPathFromInsensitive(ProductDirectory) is {} actualProductDirectory)
             {
-                var archives = Cache.ProductArchives.GetOrAdd(
-                    actualProductDirectory,
-                    directory => Directory.EnumerateFiles(directory, "*.ap", SearchOption.AllDirectories).ToList());
+                var archives = GetProductArchives(actualProductDirectory);
 
                 Log.Debug("searching for blueprint {Blueprint} in archives {Archives}", RelativeBinaryPath, archives);
 

@@ -154,35 +154,6 @@ public static class Archives
         return true;
     }
 
-    // Saves an entry whose content has already been read, stamped with the entry's time as ExtractToFile does, so
-    // later extractions and Serz's cache both see it as current.
-    public static void WriteExtractedEntry(ZipArchiveEntry entry, ReadOnlySpan<byte> content, string destination)
-    {
-        if (IsExtracted(entry, destination))
-        {
-            return;
-        }
-
-        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-
-        var temporary = $"{destination}.{Guid.NewGuid():N}.tmp";
-
-        try
-        {
-            using (var file = File.Create(temporary))
-            {
-                file.Write(content);
-            }
-
-            File.SetLastWriteTime(temporary, entry.LastWriteTime.DateTime);
-            File.Move(temporary, destination, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(temporary);
-        }
-    }
-
     // ExtractToFile stamps the entry's modified time on the file, so a matching size and time means it is current.
     private static bool IsExtracted(ZipArchiveEntry entry, string destination)
     {

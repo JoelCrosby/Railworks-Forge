@@ -34,3 +34,9 @@ error in A_PK10/Pack_Commun's `Levier2_Levier3 D.bin` without including game dat
 The native converter emits invalid XML for that structure, so there is no golden
 XML fixture. Tests require a diagnostic containing the filename and element names
 and verify that rolling-stock discovery skips the unrelated track-rules blueprint.
+
+`RouteTracks.bin` is a small route's `Networks/Tracks.bin`, `TrackSection.bin` is
+Kuju/RailSimulator's `bath_temp_track01.bin` and `SceneryInTrackFolder.bin` is its
+`gen_track_gravel_mask.bin`, a scenery blueprint kept beside the track sections.
+Their `.bin.xml` files were converted with the internal converter on 2026-12-01.
+Track tests read the binaries directly and compare against the XML.

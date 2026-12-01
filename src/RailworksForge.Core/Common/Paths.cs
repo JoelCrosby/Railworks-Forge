@@ -329,7 +329,13 @@ public static class Paths
     public static string GetAssetCachePath(string path, bool isBin)
     {
         var renamedOutput = isBin ? path.Replace(".bin", ".bin.xml") : path.Replace(".bin.xml", ".bin");
-        var flattened = renamedOutput.Replace(GetGameDirectory(), string.Empty);
+
+        // A file extracted from an archive is already in the cache, and its output goes beside it rather than into
+        // a copy of the cache's own path nested inside the cache.
+        var isInCache = renamedOutput.StartsWith(CacheOutputPath + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+        var flattened = isInCache
+            ? renamedOutput[CacheOutputPath.Length..]
+            : renamedOutput.Replace(GetGameDirectory(), string.Empty);
 
         var outputPath = Path.Join(CacheOutputPath, flattened);
         var parentDir = Directory.GetParent(outputPath)?.FullName;

@@ -215,9 +215,10 @@ public partial class SelectTrackViewModel(TrackCatalog tracks) : ViewModelBase
                     Products.ReplaceWith(products);
                 }
 
-                HasLoadedTracks = true;
+                // Set last, so whatever waits on it sees the tracks already listed.
                 UnreadableTrackCount = result.Tracks.UnreadableCount;
                 ShowTracks(result.Tracks.Tracks);
+                HasLoadedTracks = true;
             });
     }
 

@@ -20,6 +20,7 @@ public sealed class SerzReader
     private const string DeltaString = "cDeltaString";
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
     private readonly byte[] _data;
+    private readonly int _length;
     private readonly List<string> _strings = [];
     private readonly Chunk?[] _chunks = new Chunk[255];
     private int _position;
@@ -31,9 +32,17 @@ public sealed class SerzReader
     private int _nextChunk;
     private bool _hasHeader;
 
-    public SerzReader(byte[] data)
+    public SerzReader(byte[] data) : this(data, data.Length)
     {
+    }
+
+    // Reads only the first length bytes, so a pooled buffer larger than its content can be read in place.
+    public SerzReader(byte[] data, int length)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, data.Length);
+
         _data = data;
+        _length = length;
     }
 
     public SerzNodeKind Kind { get; private set; }
@@ -62,7 +71,7 @@ public sealed class SerzReader
             ReadHeader();
         }
 
-        while (_position < _data.Length)
+        while (_position < _length)
         {
             var chunk = ReadChunk();
 
@@ -270,7 +279,7 @@ public sealed class SerzReader
         // SERZ counts Unicode characters rather than UTF-8 bytes.
         for (var i = 0; i < count; i++)
         {
-            var status = Rune.DecodeFromUtf8(_data.AsSpan(_position), out _, out var consumed);
+            var status = Rune.DecodeFromUtf8(_data.AsSpan(_position, _length - _position), out _, out var consumed);
 
             if (status != System.Buffers.OperationStatus.Done)
             {
@@ -339,7 +348,7 @@ public sealed class SerzReader
     {
         var length = ReadUInt32();
 
-        if (length > _data.Length - _position)
+        if (length > _length - _position)
         {
             throw InvalidData("Length exceeds remaining input");
         }
@@ -350,7 +359,7 @@ public sealed class SerzReader
     private ReadOnlySpan<byte> ReadBytes(int count)
     {
 
-        if (count > _data.Length - _position)
+        if (count > _length - _position)
         {
             throw InvalidData("Unexpected end of input");
         }

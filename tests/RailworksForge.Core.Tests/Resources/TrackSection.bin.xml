@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<cBlueprintLoader xmlns:d="http://www.kuju.com/TnT/2003/Delta" d:version="1.0">
+  <Blueprint>
+    <cTrackSectionBlueprint>
+      <DisplayName>
+        <Localisation-cUserLocalisedString>
+          <English d:type="cDeltaString">Track Bath Wood Old</English>
+          <French d:type="cDeltaString">Ancienne Voie Bath Bois</French>
+          <Italian d:type="cDeltaString">Linea Bath Wood Ant.</Italian>
+          <German d:type="cDeltaString">Gleis, Bath, Wald, alt</German>
+          <Spanish d:type="cDeltaString">Vía Bath Madera Ant</Spanish>
+          <Dutch d:type="cDeltaString"></Dutch>
+          <Polish d:type="cDeltaString"></Polish>
+          <Russian d:type="cDeltaString">Пути Бат Дерево стар. </Russian>
+          <Other />
+          <Key d:type="cDeltaString"></Key>
+        </Localisation-cUserLocalisedString>
+      </DisplayName>
+      <EditorGroundOffset d:type="sFloat32" d:alt_encoding="000000803D0AD73F" d:precision="string">0.36</EditorGroundOffset>
+      <isTunnel d:type="bool">0</isTunnel>
+      <Render>
+        <cSectionRenderBlueprint>
+          <CrossSectionID d:type="cDeltaString">Kuju\RailSimulator\RailNetwork\Track\bath_temp_track01</CrossSectionID>
+          <CrossSectionCapID d:type="cDeltaString">Kuju\RailSimulator\RailNetwork\Track\bath_temp_track01cap</CrossSectionCapID>
+          <CrossSectionWidth d:type="sFloat32" d:alt_encoding="0000000000000000" d:precision="string">0</CrossSectionWidth>
+          <CrossSectionHeight d:type="sFloat32" d:alt_encoding="0000000000000000" d:precision="string">0</CrossSectionHeight>
+          <CatenaryID d:type="cDeltaString"></CatenaryID>
+          <StartGeometryBPID>
+            <iBlueprintLibrary-cAbsoluteBlueprintID>
+              <BlueprintSetID>
+                <iBlueprintLibrary-cBlueprintSetID>
+                  <Provider d:type="cDeltaString">Kuju</Provider>
+                  <Product d:type="cDeltaString">RailSimulator</Product>
+                </iBlueprintLibrary-cBlueprintSetID>
+              </BlueprintSetID>
+              <BlueprintID d:type="cDeltaString">RailNetwork\Buffers\bath_temp_Buffer01.xml</BlueprintID>
+            </iBlueprintLibrary-cAbsoluteBlueprintID>
+          </StartGeometryBPID>
+          <MiddleGeometryBPID>
+            <iBlueprintLibrary-cAbsoluteBlueprintID>
+              <BlueprintSetID>
+                <iBlueprintLibrary-cBlueprintSetID>
+                  <Provider d:type="cDeltaString"></Provider>
+                  <Product d:type="cDeltaString"></Product>
+                </iBlueprintLibrary-cBlueprintSetID>
+              </BlueprintSetID>
+              <BlueprintID d:type="cDeltaString"></BlueprintID>
+            </iBlueprintLibrary-cAbsoluteBlueprintID>
+          </MiddleGeometryBPID>
+          <EndGeometryBPID>
+            <iBlueprintLibrary-cAbsoluteBlueprintID>
+              <BlueprintSetID>
+                <iBlueprintLibrary-cBlueprintSetID>
+                  <Provider d:type="cDeltaString">Kuju</Provider>
+                  <Product d:type="cDeltaString">RailSimulator</Product>
+                </iBlueprintLibrary-cBlueprintSetID>
+              </BlueprintSetID>
+              <BlueprintID d:type="cDeltaString">RailNetwork\Buffers\bath_temp_Buffer01.xml</BlueprintID>
+            </iBlueprintLibrary-cAbsoluteBlueprintID>
+          </EndGeometryBPID>
+          <PopulationFrequency d:type="sFloat32" d:alt_encoding="0000000000001440" d:precision="string">5</PopulationFrequency>
+          <CapIfSectionTypeChange d:type="cDeltaString">eFalse</CapIfSectionTypeChange>
+          <StartBufferOffset d:type="sFloat32" d:alt_encoding="0000000000000000" d:precision="string">0</StartBufferOffset>
+          <EndBufferOffset d:type="sFloat32" d:alt_encoding="0000000000000000" d:precision="string">0</EndBufferOffset>
+        </cSectionRenderBlueprint>
+      </Render>
+      <JunctionProperties>
+        <cTrackSectionBlueprint-sJunctionPropertiesDesc>
+          <CheckRailIndent d:type="sFloat32" d:alt_encoding="000000403333C33F" d:precision="string">0.15</CheckRailIndent>
+          <GuardRailLength d:type="sFloat32" d:alt_encoding="000000000000F83F" d:precision="string">1.5</GuardRailLength>
+          <GuardRailExtLength d:type="sFloat32" d:alt_encoding="000000000000D03F" d:precision="string">0.25</GuardRailExtLength>
+          <GuardRailExtOffset d:type="sFloat32" d:alt_encoding="000000A09999B93F" d:precision="string">0.1</GuardRailExtOffset>
+          <RailWidth d:type="sFloat32" d:alt_encoding="0000002085EBB13F" d:precision="string">0.07</RailWidth>
+          <SleeperPitch d:type="sFloat32" d:alt_encoding="000000C0CCCCE43F" d:precision="string">0.65</SleeperPitch>
+          <SleeperHeight d:type="sFloat32" d:alt_encoding="000000E051B8BE3F" d:precision="string">0.12</SleeperHeight>
+          <SleeperGaugeExt d:type="sFloat32" d:alt_encoding="000000C0CCCCDC3F" d:precision="string">0.45</SleeperGaugeExt>
+          <SleeperWidth d:type="sFloat32" d:alt_encoding="000000403333C33F" d:precision="string">0.15</SleeperWidth>
+          <SleeperMaxLength d:type="sFloat32" d:alt_encoding="0000000000001240" d:precision="string">4.5</SleeperMaxLength>
+          <SleeperTextureID d:type="cDeltaString">Kuju\RailSimulator\RailNetwork\Track\textures\[08]track_supersleep01</SleeperTextureID>
+          <SleeperTextureNormalID d:type="cDeltaString"></SleeperTextureNormalID>
+          <SleeperMinU d:type="sFloat32" d:alt_encoding="0000000000000000" d:precision="string">0</SleeperMinU>
+          <SleeperMaxU d:type="sFloat32" d:alt_encoding="000000000000F03F" d:precision="string">1</SleeperMaxU>
+          <SleeperMinV d:type="sFloat32" d:alt_encoding="0000000000000000" d:precision="string">0</SleeperMinV>
+          <SleeperMaxV d:type="sFloat32" d:alt_encoding="000000000000B03F" d:precision="string">0.0625</SleeperMaxV>
+        </cTrackSectionBlueprint-sJunctionPropertiesDesc>
+      </JunctionProperties>
+      <BedRumbleSounds>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="47596576">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BT_Bridge_Iron.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="47597216">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BT_Bridge_Stone.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="47597856">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BT_Bridge_Wood.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="47598496">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BT_Cutting.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="47599136">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BT_Embankment.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="47599776">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BT_No Ballast.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="47600416">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BT_Shed.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="47601056">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BT_Standard Ballast.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="80167520">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BT_Station.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="80168160">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BT_Tunnel.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="80168800">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\ST_Bath.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="80169440">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\ST_Darlington.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="80170080">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\ST_Hagen.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="80170720">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\ST_Newcastle.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="80171360">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\ST_Paddington.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="80172000">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\ST_Siegen.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="80172640">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\ST_York.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="80173280">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BR_Tight.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+        <iBlueprintLibrary-cAbsoluteBlueprintID d:id="80173920">
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BR_Wide.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+      </BedRumbleSounds>
+      <DefaultBedRumbleSound>
+        <iBlueprintLibrary-cAbsoluteBlueprintID>
+          <BlueprintSetID>
+            <iBlueprintLibrary-cBlueprintSetID>
+              <Provider d:type="cDeltaString">Kuju</Provider>
+              <Product d:type="cDeltaString">RailSimulator</Product>
+            </iBlueprintLibrary-cBlueprintSetID>
+          </BlueprintSetID>
+          <BlueprintID d:type="cDeltaString">Audio\RailNetwork\TrackBedRumble\BT_Standard Ballast.xml</BlueprintID>
+        </iBlueprintLibrary-cAbsoluteBlueprintID>
+      </DefaultBedRumbleSound>
+    </cTrackSectionBlueprint>
+  </Blueprint>
+</cBlueprintLoader>
