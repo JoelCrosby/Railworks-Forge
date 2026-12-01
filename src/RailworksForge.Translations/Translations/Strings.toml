@@ -3,7 +3,10 @@ generated_class_name = "Strings"
 generated_namespace = "RailworksForge.Translations"
 
 [translations]
+about = 'About'
 acquisition_missing = 'Missing'
+app_version = 'Version'
+app_version_description = 'Railworks Forge {0}, released under the MIT licence.'
 appearance = 'Appearance'
 assets_found = 'All assets found'
 assets_missing = 'Assets are missing'
@@ -444,3 +447,4 @@ replace_track_summary = '{0} of {1} tracks replaced · {2:N0} sections'
 replace_track_no_route_tracks = 'This route has no track sections.'
 replace_track_some_missing = '{0} not installed'
 replace_track_unreadable = '{0} track blueprints could not be read and are not listed. The log has the details.'
+view_source_code = 'View Source Code'

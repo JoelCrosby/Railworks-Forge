@@ -1,0 +1,109 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds native Windows and Linux downloads and attaches them to a draft GitHub
+# release, which is published by hand once the notes are written.
+on:
+  push:
+    tags: [ "v*" ]
+
+permissions:
+  contents: write
+
+jobs:
+
+  publish:
+
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            archive: zip
+          - os: ubuntu-latest
+            rid: linux-x64
+            archive: tar.gz
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Install .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        global-json-file: global.json
+
+    # Native AOT links with clang on Linux.
+    - name: Install native build tools
+      if: runner.os == 'Linux'
+      run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+
+    - name: Read version from tag
+      id: version
+      shell: bash
+      run: echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+    - name: Check tag matches project version
+      shell: bash
+      run: |
+        project_version=$(dotnet msbuild src/RailworksForge -getProperty:Version)
+        if [ "$project_version" != "${{ steps.version.outputs.value }}" ]; then
+          echo "::error::Tag $GITHUB_REF_NAME does not match <Version>$project_version</Version> in Directory.Build.props"
+          exit 1
+        fi
+
+    - name: Test
+      run: dotnet test RailworksForge.slnx -c Release
+
+    - name: Publish
+      shell: bash
+      run: >
+        dotnet publish src/RailworksForge
+        -c Release
+        -r ${{ matrix.rid }}
+        -o publish/railworks-forge
+
+    # Debug symbols (.pdb, and the native .dbg on Linux) are larger than the app itself and only useful for debugging.
+    - name: Add licence and readme, drop debug symbols
+      shell: bash
+      run: |
+        rm -f publish/railworks-forge/*.pdb publish/railworks-forge/*.dbg
+        cp LICENSE README.md railworks-forge-icon.png publish/railworks-forge/
+
+    - name: Package (zip)
+      if: matrix.archive == 'zip'
+      shell: pwsh
+      run: Compress-Archive -Path publish/railworks-forge -DestinationPath "railworks-forge-${{ steps.version.outputs.value }}-${{ matrix.rid }}.zip"
+
+    - name: Package (tar.gz)
+      if: matrix.archive == 'tar.gz'
+      shell: bash
+      run: tar -czf "railworks-forge-${{ steps.version.outputs.value }}-${{ matrix.rid }}.tar.gz" -C publish railworks-forge
+
+    - name: Upload package
+      uses: actions/upload-artifact@v4
+      with:
+        name: railworks-forge-${{ matrix.rid }}
+        path: railworks-forge-${{ steps.version.outputs.value }}-${{ matrix.rid }}.${{ matrix.archive }}
+        if-no-files-found: error
+
+  # One job creates the release, since parallel jobs each creating a draft can't see each other's drafts and would
+  # make duplicates.
+  release:
+
+    needs: publish
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Download packages
+      uses: actions/download-artifact@v4
+      with:
+        path: packages
+        merge-multiple: true
+
+    - name: Create draft release
+      uses: softprops/action-gh-release@v2
+      with:
+        draft: true
+        files: packages/*

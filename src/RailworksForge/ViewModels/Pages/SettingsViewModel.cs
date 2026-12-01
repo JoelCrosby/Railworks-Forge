@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -48,6 +49,12 @@ public partial class SettingsViewModel : ViewModelBase
         new ("es-ES", "Español"),
         new ("fr-FR", "Français"),
     ];
+
+    private const string SourceCodeUri = "https://github.com/JoelCrosby/railworks-forge";
+
+    private static readonly string AppVersion = GetAppVersion();
+
+    public string VersionDescription => string.Format(Strings.app_version_description.CurrentValue, AppVersion);
 
     public bool IsGameDirectorySet => !string.IsNullOrWhiteSpace(GameDirectoryPath);
 
@@ -100,6 +107,23 @@ public partial class SettingsViewModel : ViewModelBase
         }
 
         SetGameDirectory(folder);
+    }
+
+    [RelayCommand]
+    private void OpenSourceCode()
+    {
+        _launcher.OpenUri(SourceCodeUri);
+    }
+
+    // The informational version carries the build's commit after a '+', which isn't useful to show.
+    private static string GetAppVersion()
+    {
+        var assembly = typeof(SettingsViewModel).Assembly;
+        var informationalVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        var version = informationalVersion ?? assembly.GetName().Version?.ToString() ?? string.Empty;
+        var metadataStart = version.IndexOf('+');
+
+        return metadataStart < 0 ? version : version[..metadataStart];
     }
 
     [RelayCommand]
@@ -166,6 +190,7 @@ public partial class SettingsViewModel : ViewModelBase
 
         // The theme names come from translations, so rebuild them in the new language.
         BuildThemes(_settings.Current.Theme);
+        OnPropertyChanged(nameof(VersionDescription));
     }
 
     partial void OnUseInternalSerzChanged(bool value)

@@ -1,18 +1,18 @@
 _pkgbasename=railworks-forge
 pkgname=railworks-forge-git
-pkgver=r307.b513493
+pkgver=r0.0000000
 pkgrel=1
 pkgdesc="Program for managing Railworks assets, scenarios and locomotives"
 arch=(x86_64)
-url="https://github.com/joelcrosby/railworks-forge.git"
-license=('GPL3')
+url="https://github.com/JoelCrosby/railworks-forge"
+license=('MIT')
 depends=(icu fontconfig)
-makedepends=()
+makedepends=(git dotnet-sdk clang)
 optdepends=()
 provides=(railworks-forge)
 conflicts=(railworks-forge)
 options=(!strip)
-source=("${pkgname}::git+${url}")
+source=("${pkgname}::git+${url}.git")
 sha512sums=('SKIP')
 
 pkgver() {
@@ -24,16 +24,19 @@ build() {
 	cd "${pkgname}"
 	rm -rf publish
 	dotnet publish "src/RailworksForge" -r linux-x64 -c Release -o publish
+	rm -f publish/*.pdb publish/*.dbg
 }
 
 package() {
 	cd "${pkgname}"
 
 	mkdir -pv "$pkgdir/opt/$_pkgbasename"
-	mkdir -pv "$pkgdir/usr/share/applications/"
 
 	cp -R "publish/." "$pkgdir/opt/$_pkgbasename/"
 
-	cp railworks-forge.desktop "$pkgdir/usr/share/applications/"
-	cp railworks-forge-icon.png "$pkgdir/opt/$_pkgbasename/"
+	install -Dm644 railworks-forge.desktop "$pkgdir/usr/share/applications/railworks-forge.desktop"
+	install -Dm644 railworks-forge-icon.png "$pkgdir/usr/share/pixmaps/railworks-forge.png"
+	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+	install -dm755 "$pkgdir/usr/bin"
+	ln -s "/opt/$_pkgbasename/RailworksForge" "$pkgdir/usr/bin/railworks-forge"
 }

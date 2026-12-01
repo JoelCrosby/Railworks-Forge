@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Railworks Forge
-Exec="/opt/railworks-forge/RailworksForge" %u
 Type=Application
-Categories=Application;
+Name=Railworks Forge
+Comment=Manage Train Simulator routes, scenarios, consists and assets
+Exec=/opt/railworks-forge/RailworksForge
+Icon=railworks-forge
 Terminal=false
-Icon=/opt/railworks-forge/railworks-forge-icon.png
-Comment=A GUI Program for managing Railworks assets, scenarios and locomotives.
+Categories=Game;
