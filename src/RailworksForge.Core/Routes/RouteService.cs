@@ -55,6 +55,8 @@ public class RouteService : IRouteService
     {
         var document = await GetPropertiesDocument(route);
 
+        XmlParser.ThrowIfMalformed(document);
+
         details.Write(document);
         route.CreateBackup();
 

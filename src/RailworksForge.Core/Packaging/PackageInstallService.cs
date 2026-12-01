@@ -6,6 +6,8 @@ namespace RailworksForge.Core.Packaging;
 
 public class PackageInstallService(IAssetDirectoryTreeService directoryTree, IRouteService routes) : IPackageInstallService
 {
+    private static readonly TimeSpan ResultDisplayTime = TimeSpan.FromSeconds(2);
+
     // Raised on the installing thread once installed assets are visible to fresh lookups.
     public event Action? Installed;
 
@@ -28,5 +30,9 @@ public class PackageInstallService(IAssetDirectoryTreeService directoryTree, IRo
             routes.InvalidateRoutes();
             Installed?.Invoke();
         }
+
+        // After the caches are refreshed, and once for the whole batch, so the last package's result can be read
+        // before the progress bar clears.
+        await Task.Delay(ResultDisplayTime).ConfigureAwait(false);
     }
 }

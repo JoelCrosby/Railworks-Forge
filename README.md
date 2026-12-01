@@ -52,4 +52,4 @@ The script runs `makepkg -si` on a copy of the PKGBUILD in a temporary directory
 
 ## Files
 
-Settings are stored in `~/.config/RailworksForge`, which also holds the logs. Caches are kept in `~/.cache/RailworksForge`. On Windows both folders are under the user's home folder.
+Settings are stored in `~/.config/RailworksForge`, which also holds the logs. Caches are kept in `~/.cache/RailworksForge`. On Linux, `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` are used instead when set, unless the default folders already exist. On Windows both folders are under the user's profile folder.

@@ -41,36 +41,59 @@ public static class Paths
         return Platform.Linux;
     }
 
-    public static string? GetHomeDirectory() => GetPlatform() switch
+    // Environment variables such as HOME or HOMEPATH may be unset, which would leave a path relative to the working
+    // directory; the profile folder is always resolved.
+    public static string GetHomeDirectory()
     {
-        Platform.Linux => Environment.GetEnvironmentVariable("HOME"),
-        Platform.Osx => Environment.GetEnvironmentVariable("HOME"),
-        Platform.Windows => GetHomeDirectoryWindows(),
-        _ => throw new PlatformNotSupportedException(),
-    };
-
-    private static string GetHomeDirectoryWindows()
-    {
-        var homeDrive = Environment.GetEnvironmentVariable("HOMEDRIVE");
-        var homePath = Environment.GetEnvironmentVariable("HOMEPATH");
-
-        return Path.Join(homeDrive, homePath);
+        return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     }
+
+    // Worked out once, so settings, logs and caches can't end up split across two folders within one session.
+    private static readonly Lazy<string> ConfigurationFolder = new(() => GetUserFolder("XDG_CONFIG_HOME", ".config"));
+    private static readonly Lazy<string> CacheFolder = new(() => GetUserFolder("XDG_CACHE_HOME", ".cache"));
 
     public static string GetConfigurationFolder()
     {
-        var home = GetHomeDirectory();
-        const string configFolder = ".config";
-
-        return Path.Join(home, configFolder, PrimaryDirName);
+        return ConfigurationFolder.Value;
     }
 
     public static string GetCacheFolder()
     {
-        var home = GetHomeDirectory();
-        const string configFolder = ".cache";
+        return CacheFolder.Value;
+    }
 
-        return Path.Join(home, configFolder, PrimaryDirName);
+    // A folder the app already created is kept, so existing settings aren't left behind: on Linux one in the default
+    // place wins over the XDG base directory, and on Windows one under HOMEDRIVE and HOMEPATH, which older versions
+    // used and which can differ from the profile folder.
+    private static string GetUserFolder(string xdgVariable, string defaultFolderName)
+    {
+        var defaultFolder = Path.Join(GetHomeDirectory(), defaultFolderName, PrimaryDirName);
+
+        if (Directory.Exists(defaultFolder))
+        {
+            return defaultFolder;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            var legacyFolder = GetLegacyWindowsFolder(defaultFolderName);
+
+            return legacyFolder is not null && Directory.Exists(legacyFolder) ? legacyFolder : defaultFolder;
+        }
+
+        var xdgBase = OperatingSystem.IsLinux() ? Environment.GetEnvironmentVariable(xdgVariable) : null;
+        var hasXdgBase = Path.IsPathFullyQualified(xdgBase ?? string.Empty);
+
+        return hasXdgBase ? Path.Join(xdgBase, PrimaryDirName) : defaultFolder;
+    }
+
+    private static string? GetLegacyWindowsFolder(string folderName)
+    {
+        var homeDrive = Environment.GetEnvironmentVariable("HOMEDRIVE");
+        var homePath = Environment.GetEnvironmentVariable("HOMEPATH");
+        var hasLegacyHome = !string.IsNullOrEmpty(homeDrive) && !string.IsNullOrEmpty(homePath);
+
+        return hasLegacyHome ? Path.Join(homeDrive + homePath, folderName, PrimaryDirName) : null;
     }
 
     private static string _gameDirectory = string.Empty;

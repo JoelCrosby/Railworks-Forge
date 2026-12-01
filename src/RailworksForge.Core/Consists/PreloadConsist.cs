@@ -4,6 +4,8 @@ using RailworksForge.Core.Assets;
 using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Vehicles;
 
+using Serilog;
+
 namespace RailworksForge.Core.Consists;
 
 public class PreloadConsist
@@ -24,7 +26,7 @@ public class PreloadConsist
 
     public required bool IsReskin { get; init; }
 
-    public static PreloadConsist? Parse(IElement el)
+    public static async Task<PreloadConsist?> Parse(IElement el)
     {
         var locomotiveName = el.SelectLocalisedStringContent("LocoName");
         var displayName = el.SelectLocalisedStringContent("DisplayName");
@@ -49,7 +51,10 @@ public class PreloadConsist
 
         var locomotive = entries.FirstOrDefault();
 
-        if (locomotive is null) return null;
+        if (locomotive is null)
+        {
+            return null;
+        }
 
         var blueprint = new Blueprint
         {
@@ -58,15 +63,20 @@ public class PreloadConsist
             BlueprintSetIdProvider = locomotive.Blueprint.BlueprintSetIdProvider,
         };
 
-        if (string.IsNullOrEmpty(locomotiveName))
+        // The names come from the loco's own blueprint, which may not be installed; the consist is still listed.
+        if (string.IsNullOrEmpty(locomotiveName) && await TryReadLocoDocument(blueprint) is { } locoDocument)
         {
-            var locoDocument = blueprint.GetXmlDocument().GetAwaiter().GetResult();
-
             locomotiveName = locoDocument.SelectLocalisedStringContent("LocoName");
             displayName = locoDocument.SelectLocalisedStringContent("DisplayName");
             engineType = locoDocument.SelectTextContent("EngineType");
             eraStartYear = locoDocument.SelectTextContent("EraStartYear");
             eraEndYear = locoDocument.SelectTextContent("EraEndYear");
+        }
+
+        // Without the loco's blueprint there may be no name at all, so the blueprint's file name stands in.
+        if (string.IsNullOrEmpty(locomotiveName) && string.IsNullOrEmpty(displayName))
+        {
+            displayName = Path.GetFileNameWithoutExtension(blueprint.BlueprintId.Replace('\\', '/'));
         }
 
         return new PreloadConsist
@@ -82,5 +92,17 @@ public class PreloadConsist
         };
     }
 
+    private static async Task<IDocument?> TryReadLocoDocument(Blueprint blueprint)
+    {
+        try
+        {
+            return await blueprint.GetXmlDocument();
+        }
+        catch (Exception exception)
+        {
+            Log.Warning(exception, "Could not read loco blueprint {Blueprint} for a preload consist", blueprint.BlueprintId);
 
+            return null;
+        }
+    }
 }

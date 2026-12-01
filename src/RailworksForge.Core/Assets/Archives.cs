@@ -213,7 +213,8 @@ public static class Archives
         return output;
     }
 
-    public static void ExtractDirectory(string archivePath, string directoryPath)
+    // Files already on disk are kept when overwrite is false, so loose copies the user has edited aren't replaced.
+    public static void ExtractDirectory(string archivePath, string directoryPath, bool overwrite = true)
     {
         using var archive = ZipFile.OpenRead(archivePath);
 
@@ -239,6 +240,12 @@ public static class Archives
             var destinationDir = Path.GetDirectoryName(destination);
 
             DirectoryException.ThrowIfNotExists(destinationDir);
+
+            if (!overwrite && File.Exists(destination))
+            {
+                continue;
+            }
+
             Directory.CreateDirectory(destinationDir);
 
             entry.ExtractToFile(destination, true);

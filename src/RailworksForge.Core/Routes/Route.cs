@@ -57,13 +57,14 @@ public record Route
         return Id.GetHashCode();
     }
 
+    // Loose scenarios already on disk may hold the user's edits, so only the missing files are extracted.
     public void ExtractScenarios()
     {
         var archives = Paths.EnumerateArchives(DirectoryPath);
 
         foreach (var archive in archives)
         {
-            Archives.ExtractDirectory(archive, "Scenarios");
+            Archives.ExtractDirectory(archive, "Scenarios", overwrite: false);
         }
     }
 
@@ -179,7 +180,7 @@ public record Route
 
         if (loosePropertiesPath is not null)
         {
-            return await ParseXmlFile(loosePropertiesPath);
+            return await ParseEditablePropertiesFile(loosePropertiesPath);
         }
 
         if (PackagingType is PackagingType.Packed)
@@ -187,7 +188,14 @@ public record Route
             return await GetArchivedPropertiesDocument();
         }
 
-        return await ParseXmlFile(RoutePropertiesPath);
+        return await ParseEditablePropertiesFile(RoutePropertiesPath);
+    }
+
+    private async Task<IDocument> ParseEditablePropertiesFile(string path)
+    {
+        var text = await File.ReadAllTextAsync(path);
+
+        return await XmlParser.ParseEditableDocumentAsync(text, $"RouteProperties.xml for {Name}");
     }
 
     private Task<IDocument> GetArchivedPropertiesDocument()
@@ -204,7 +212,8 @@ public record Route
         using var reader = new StreamReader(content);
 
         var file = reader.ReadToEnd();
-        return XmlParser.ParseDocumentAsync(file);
+
+        return XmlParser.ParseEditableDocumentAsync(file, $"RouteProperties.xml for {Name}");
     }
 
     private static bool IsRoutePropertiesEntry(ZipArchiveEntry entry)

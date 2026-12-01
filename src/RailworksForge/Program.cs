@@ -38,7 +38,7 @@ internal sealed class Program
     private static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .WithInterFont()
-            .With(new X11PlatformOptions { RenderingMode = [X11RenderingMode.Vulkan] })
+            .With(new X11PlatformOptions { RenderingMode = [X11RenderingMode.Vulkan, X11RenderingMode.Glx, X11RenderingMode.Software] })
             .LogToTrace()
             .UsePlatformDetect()
             .UseWaylandWithFallback();
@@ -58,11 +58,11 @@ internal sealed class Program
     {
         if (e.ExceptionObject is Exception ex)
         {
-            Log.Error(ex, "Unobserved task exception");
+            Log.Error(ex, "Unhandled exception");
         }
         else
         {
-            Log.Error("Unobserved task exception type: {ExceptionType}", e.ExceptionObject.GetType());
+            Log.Error("Unhandled exception of type {ExceptionType}", e.ExceptionObject.GetType());
         }
     }
 }

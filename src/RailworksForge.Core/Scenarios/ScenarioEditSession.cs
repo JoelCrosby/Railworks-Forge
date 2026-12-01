@@ -290,6 +290,9 @@ public sealed class ScenarioEditSession : IScenarioEditSession
             throw new ScenarioChangedException();
         }
 
+        // Checked before anything is written, so a refused save doesn't leave Scenario.bin updated on its own.
+        XmlParser.ThrowIfMalformed(state.ScenarioPropertiesDocument);
+
         scenario.CreateBackup();
 
         if (document is not null)
@@ -385,7 +388,7 @@ public sealed class ScenarioEditSession : IScenarioEditSession
 
     private static IDocument Copy(IDocument document)
     {
-        return (IDocument)document.Clone(true);
+        return XmlParser.Copy(document);
     }
 
     private sealed record EditState

@@ -4,13 +4,20 @@ using AngleSharp.Dom;
 
 namespace RailworksForge.Core.Exceptions;
 
-public class XmlException(string message) : Exception(message)
+public class XmlException : Exception
 {
+    public XmlException(string message) : base(message)
+    {
+    }
+
     public static void ThrowIfNotExists([NotNull] IDocument? document, string path)
     {
-        if (document is not null) return;
+        if (document is not null)
+        {
+            return;
+        }
 
-        throw new XmlException("failed to parse xml document at {path}");
+        throw new XmlException($"failed to parse xml document at {path}");
     }
 
     [DoesNotReturn]

@@ -27,9 +27,8 @@ public class AssetDatabase
 {
     public required List<ProviderDirectory> ProviderDirectories { get; init; }
 
-    public static readonly AssetDatabase Open = Build();
-
-    private static AssetDatabase Build()
+    // Read from disk on each call, so products installed since the last load are listed.
+    public static AssetDatabase Load()
     {
         var assetsDirectory = Paths.GetAssetsDirectory();
         var providerDirectories = Directory.EnumerateDirectories(assetsDirectory, "*", SearchOption.TopDirectoryOnly).ToList();

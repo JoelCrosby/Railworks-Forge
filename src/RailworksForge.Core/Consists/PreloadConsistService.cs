@@ -4,6 +4,8 @@ using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Serialization;
 
+using Serilog;
+
 namespace RailworksForge.Core.Consists;
 
 public class PreloadConsistService : IPreloadConsistService
@@ -25,10 +27,18 @@ public class PreloadConsistService : IPreloadConsistService
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var exported = await Serz.Convert(binFile, cancellationToken);
-            var fileConsists = await ReadConsists(exported.OutputPath, cancellationToken);
+            // One unreadable preload file shouldn't hide the product's other consists.
+            try
+            {
+                var exported = await Serz.Convert(binFile, cancellationToken);
+                var fileConsists = await ReadConsists(exported.OutputPath, cancellationToken);
 
-            consists.AddRange(fileConsists);
+                consists.AddRange(fileConsists);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                Log.Warning(exception, "Skipping preload file {Path} that could not be read", binFile);
+            }
         }
 
         return consists;
@@ -76,7 +86,7 @@ public class PreloadConsistService : IPreloadConsistService
     {
         foreach (var element in elements)
         {
-            var parsed = PreloadConsist.Parse(element);
+            var parsed = await PreloadConsist.Parse(element);
 
             if (parsed is null)
             {
@@ -91,10 +101,25 @@ public class PreloadConsistService : IPreloadConsistService
                 continue;
             }
 
-            using var fragmentDocument = await parsed.Blueprint.GetXmlDocument();
-            var fragmentBlueprints = fragmentDocument.QuerySelectorAll("Blueprint cConsistFragmentBlueprint").ToList();
+            var fragmentBlueprints = await TryReadFragmentBlueprints(parsed.Blueprint);
 
             await CollectConsists(fragmentBlueprints, consists);
+        }
+    }
+
+    private static async Task<List<IElement>> TryReadFragmentBlueprints(Blueprint blueprint)
+    {
+        try
+        {
+            var fragmentDocument = await blueprint.GetXmlDocument();
+
+            return fragmentDocument.QuerySelectorAll("Blueprint cConsistFragmentBlueprint").ToList();
+        }
+        catch (Exception exception)
+        {
+            Log.Warning(exception, "Skipping consist fragment {Blueprint} that could not be read", blueprint.BlueprintId);
+
+            return [];
         }
     }
 }

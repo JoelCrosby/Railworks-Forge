@@ -48,7 +48,9 @@ public class BrowserDirectory
 
     public static List<BrowserDirectory> ViewAllBrowser(IContentOriginService origins)
     {
-        return AssetDatabase.Open.ProviderDirectories
+        var database = AssetDatabase.Load();
+
+        return database.ProviderDirectories
             .Select(e => new BrowserDirectory(e, _ => true, origins))
             .ToList();
     }

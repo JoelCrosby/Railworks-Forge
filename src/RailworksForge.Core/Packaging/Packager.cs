@@ -31,16 +31,12 @@ public class Packager
         _packageName = packageName;
         RaisePackageInstallProgress(InstallStage.Installing);
 
-        await Task.Delay(200).ConfigureAwait(false);
-
         var packageInfo = Path.Join(Paths.GetGameDirectory(), "PackageInfo", $"{packageName}.pi");
         var installed = Paths.Exists(packageInfo);
 
         if (installed)
         {
             RaisePackageInstallProgress(InstallStage.AlreadyInstalled);
-
-            await Task.Delay(2000).ConfigureAwait(false);
 
             Log.Information("package {Package} already installed", packageName);
             return;
@@ -129,8 +125,6 @@ public class Packager
 
         RaisePackageInstallProgress(InstallStage.ClearingCache);
 
-        await Task.Delay(200).ConfigureAwait(false);
-
         DeleteAllBlueprintsPak();
 
         var gameDirectory = Paths.GetGameDirectory();
@@ -177,8 +171,6 @@ public class Packager
         package.SavePackageInfo();
 
         RaisePackageInstallProgress(InstallStage.Installed, false);
-
-        await Task.Delay(6000).ConfigureAwait(false);
     }
 
     private static async Task<byte[]> ReadEntryBytes(ZipArchiveEntry entry)

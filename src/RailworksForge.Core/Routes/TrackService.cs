@@ -44,6 +44,9 @@ public class TrackService : ITrackService
             throw new Exception("failed to read route properties document");
         }
 
+        // Checked before anything is written, so a refused save doesn't leave Tracks.bin updated on its own.
+        XmlParser.ThrowIfMalformed(propertiesDocument);
+
         var updatedDocument = UpdateTracks(document, request);
         var updatedPropertiesDocument = UpdateProperties(propertiesDocument, request);
 

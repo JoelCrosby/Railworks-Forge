@@ -36,6 +36,8 @@ public static class ScenarioWriter
 
     public static async Task WritePropertiesDocument(Scenario scenario, IDocument document)
     {
+        XmlParser.ThrowIfMalformed(document);
+
         Directory.CreateDirectory(scenario.DirectoryPath);
 
         var destination = Paths.GetWritePath(Path.Join(scenario.DirectoryPath, "ScenarioProperties.xml"));

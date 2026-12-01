@@ -246,14 +246,8 @@ public record Scenario
     public async Task<IDocument> GetPropertiesXmlDocument()
     {
         var text = GetPropertiesText() ?? GetCompressedPropertiesText();
-        var document = await XmlParser.ParseDocumentAsync(text);
 
-        if (document is null)
-        {
-            throw new Exception($"could not read ScenarioProperties.xml for scenario {Name}");
-        }
-
-        return document;
+        return await XmlParser.ParseEditableDocumentAsync(text, $"ScenarioProperties.xml for {Name}");
     }
 
     // Reading the binary directly is much faster than converting it to XML and parsing that.

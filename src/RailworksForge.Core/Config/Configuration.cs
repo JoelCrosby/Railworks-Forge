@@ -4,6 +4,8 @@ using System.Text.Json.Serialization.Metadata;
 
 using RailworksForge.Core.Common;
 
+using Serilog;
+
 namespace RailworksForge.Core.Config;
 
 public class Configuration
@@ -58,29 +60,11 @@ public class Configuration
         TConfig defaultValue,
         JsonTypeInfo<TConfig> typeInfo)
     {
+        var path = Path.Join(Paths.GetConfigurationFolder(), $"{filename}.json");
+
         try
         {
-            var path = Path.Join(Paths.GetConfigurationFolder(), $"{filename}.json");
-
-            if (File.Exists(path))
-            {
-                var content = File.ReadAllText(path);
-                var deserialized = JsonSerializer.Deserialize(content, typeInfo);
-
-                return deserialized ?? defaultValue;
-            }
-
-            var json = JsonSerializer.Serialize(defaultValue, typeInfo);
-
-            if (Path.GetDirectoryName(path) is not {} directory)
-            {
-                throw new Exception($"failed to create config file {filename}");
-            }
-
-            Directory.CreateDirectory(directory);
-            File.WriteAllText(path, json);
-
-            return defaultValue;
+            return ReadConfigFile(path, defaultValue, typeInfo);
         }
         catch (Exception ex)
         {
@@ -88,7 +72,48 @@ public class Configuration
         }
     }
 
-    internal static void SaveConfig<TValue>(string filename, TValue value, JsonTypeInfo<TValue> typeInfo)
+    // A file that is not valid JSON is set aside rather than stopping the app; the copy keeps the user's data.
+    internal static TConfig ReadConfigFile<TConfig>(string path, TConfig defaultValue, JsonTypeInfo<TConfig> typeInfo)
+    {
+        if (File.Exists(path))
+        {
+            var content = File.ReadAllText(path);
+
+            try
+            {
+                return JsonSerializer.Deserialize(content, typeInfo) ?? defaultValue;
+            }
+            catch (JsonException ex)
+            {
+                SetAsideUnreadable(path, ex);
+            }
+        }
+
+        var json = JsonSerializer.Serialize(defaultValue, typeInfo);
+        var directory = Path.GetDirectoryName(path) ?? throw new Exception($"failed to create config file {path}");
+
+        Directory.CreateDirectory(directory);
+        WriteAtomically(path, json);
+
+        return defaultValue;
+    }
+
+    private static void SetAsideUnreadable(string path, JsonException exception)
+    {
+        var unreadablePath = $"{path}.unreadable-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}";
+
+        try
+        {
+            File.Move(path, unreadablePath);
+            Log.Warning(exception, "Could not read {Path}, moved it to {UnreadablePath} and using defaults", path, unreadablePath);
+        }
+        catch (FileNotFoundException)
+        {
+            // Another reader of the same file has already set it aside.
+        }
+    }
+
+        internal static void SaveConfig<TValue>(string filename, TValue value, JsonTypeInfo<TValue> typeInfo)
     {
         try
         {
