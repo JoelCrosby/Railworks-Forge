@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -28,6 +29,7 @@ public partial class RoutesViewModel : ViewModelBase
     private readonly IDispatcher _dispatcher;
     private readonly IRecentRoutesService _recentRoutes;
     private readonly IContentOriginService _contentOrigins;
+    private readonly IRouteActionsService _routeActions;
 
     private readonly BackgroundImageLoader _imageLoader = new();
 
@@ -41,7 +43,8 @@ public partial class RoutesViewModel : ViewModelBase
         IClipboardService clipboard,
         IDispatcher dispatcher,
         IRecentRoutesService recentRoutes,
-        IContentOriginService contentOrigins)
+        IContentOriginService contentOrigins,
+        IRouteActionsService routeActions)
     {
         _routeService = routeService;
         _navigation = navigation;
@@ -51,9 +54,27 @@ public partial class RoutesViewModel : ViewModelBase
         _dispatcher = dispatcher;
         _recentRoutes = recentRoutes;
         _contentOrigins = contentOrigins;
+        _routeActions = routeActions;
 
         TranslationProvider.OnCultureChanged += (_, _) => OnCultureChanged();
         _routeService.RoutesInvalidated += OnRoutesInvalidated;
+        Loading.PropertyChanged += OnLoadingChanged;
+    }
+
+    private void OnLoadingChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(LoadingOperation.IsLoading))
+        {
+            NotifyRouteActionsChanged();
+        }
+    }
+
+    private void NotifyRouteActionsChanged()
+    {
+        EditRouteDetailsCommand.NotifyCanExecuteChanged();
+        ChangeRouteImageCommand.NotifyCanExecuteChanged();
+        ReplaceTrackCommand.NotifyCanExecuteChanged();
+        CheckAssetsCommand.NotifyCanExecuteChanged();
     }
 
     // Raised from whichever thread invalidated the routes, e.g. a package install.
@@ -128,7 +149,12 @@ public partial class RoutesViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenRouteCommand))]
     [NotifyCanExecuteChangedFor(nameof(CopyRouteNameCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopyRouteIdCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopyRouteFolderPathCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopySteamLinkCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenInExplorerCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ViewOnSteamCommand))]
+    [NotifyPropertyChangedFor(nameof(SelectedRouteHasSteamPage))]
     public partial RouteViewModel? SelectedRoute { get; set; }
 
     public bool IsGridLayout => Layout is RoutesLayout.Grid;
@@ -137,7 +163,11 @@ public partial class RoutesViewModel : ViewModelBase
 
     public string SearchPlaceholder => string.Format(Strings.search_routes.CurrentValue, RouteCount);
 
+    public bool SelectedRouteHasSteamPage => SelectedRoute?.Origin.SteamUrl is not null;
+
     private bool HasSelectedRoute => SelectedRoute is not null;
+
+    private bool CanActOnSelectedRoute => HasSelectedRoute && Loading.IsIdle;
 
     protected override Task OnActivated()
     {
@@ -160,6 +190,11 @@ public partial class RoutesViewModel : ViewModelBase
     private void LoadImages(List<RouteViewModel> routes)
     {
         _imageLoader.Load(routes, route => _images.GetRouteImage(route.Model), (route, image) => route.ImageBitmap = image);
+    }
+
+    partial void OnSelectedRouteChanged(RouteViewModel? value)
+    {
+        NotifyRouteActionsChanged();
     }
 
     partial void OnSearchTermChanged(string? value)
@@ -313,5 +348,60 @@ public partial class RoutesViewModel : ViewModelBase
     private void OpenInExplorer()
     {
         _launcher.OpenDirectory(SelectedRoute!.DirectoryPath);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelectedRoute))]
+    private Task CopyRouteId()
+    {
+        return _clipboard.SetText(SelectedRoute!.Id);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelectedRoute))]
+    private Task CopyRouteFolderPath()
+    {
+        return _clipboard.SetText(SelectedRoute!.DirectoryPath);
+    }
+
+    [RelayCommand(CanExecute = nameof(SelectedRouteHasSteamPage))]
+    private Task CopySteamLink()
+    {
+        var link = SelectedRoute!.Origin.SteamWebUrl!;
+
+        return _clipboard.SetText(link);
+    }
+
+    [RelayCommand(CanExecute = nameof(SelectedRouteHasSteamPage))]
+    private void ViewOnSteam()
+    {
+        _launcher.OpenUri(SelectedRoute!.Origin.SteamUrl!);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanActOnSelectedRoute))]
+    private async Task EditRouteDetails()
+    {
+        var wasSaved = await _routeActions.EditDetails(SelectedRoute!, Loading);
+
+        if (wasSaved)
+        {
+            ShowRoutes(Routes.Source.ToList());
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanActOnSelectedRoute))]
+    private Task ChangeRouteImage()
+    {
+        return _routeActions.ChangeImage(SelectedRoute!, Loading);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanActOnSelectedRoute))]
+    private Task ReplaceTrack()
+    {
+        return _routeActions.ReplaceTrack(SelectedRoute!, Loading);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanActOnSelectedRoute))]
+    private Task CheckAssets()
+    {
+        return _routeActions.CheckAssets(SelectedRoute!);
     }
 }

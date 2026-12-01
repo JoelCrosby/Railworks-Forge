@@ -21,6 +21,13 @@ public sealed record ContentOrigin
         _ => null,
     };
 
+    public string? SteamWebUrl => Source switch
+    {
+        ContentSource.Dlc when SteamAppId is not null => $"https://store.steampowered.com/app/{SteamAppId}/",
+        ContentSource.Workshop => $"https://steamcommunity.com/sharedfiles/filedetails/?id={WorkshopId}",
+        _ => null,
+    };
+
     public static ContentOrigin FromDlc(SteamAddOn addOn)
     {
         return new ContentOrigin

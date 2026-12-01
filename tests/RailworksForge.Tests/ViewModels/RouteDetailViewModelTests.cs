@@ -14,10 +14,8 @@ public class RouteDetailViewModelTests
 {
     private readonly RouteViewModel _route = new(TestData.Route());
     private readonly IScenarioService _scenarios = Substitute.For<IScenarioService>();
-    private readonly IRouteService _routes = Substitute.For<IRouteService>();
-    private readonly ITrackService _tracks = Substitute.For<ITrackService>();
+    private readonly IRouteActionsService _actions = Substitute.For<IRouteActionsService>();
     private readonly INavigationService _navigation = Substitute.For<INavigationService>();
-    private readonly IDialogService _dialogs = Substitute.For<IDialogService>();
     private readonly ILauncherService _launcher = Substitute.For<ILauncherService>();
     private readonly IClipboardService _clipboard = Substitute.For<IClipboardService>();
     private readonly IContentOriginService _origins = Fakes.ContentOrigins();
@@ -33,12 +31,10 @@ public class RouteDetailViewModelTests
         _page = new RouteDetailViewModel(
             _route,
             _scenarios,
-            _routes,
-            _tracks,
+            _actions,
             _origins,
             _images,
             _navigation,
-            _dialogs,
             _launcher,
             _clipboard,
             Fakes.ImmediateDispatcher());
@@ -129,12 +125,10 @@ public class RouteDetailViewModelTests
         var page = new RouteDetailViewModel(
             dlcRoute,
             _scenarios,
-            _routes,
-            _tracks,
+            _actions,
             _origins,
             Substitute.For<IImageService>(),
             _navigation,
-            _dialogs,
             _launcher,
             _clipboard,
             Fakes.ImmediateDispatcher());
@@ -254,107 +248,6 @@ public class RouteDetailViewModelTests
     }
 
     [Fact]
-    public async Task ReplaceTrack_ReplacesTheChosenTracks()
-    {
-        var request = new ReplaceTracksRequest { Replacements = [] };
-        var dialog = new ReplaceTrackViewModel(_route.Model, _tracks);
-        _dialogs.Create<ReplaceTrackViewModel>(Arg.Any<object[]>()).Returns(dialog);
-        _dialogs.Show(dialog).Returns(request);
-
-        await _page.ReplaceTrackCommand.ExecuteAsync(null);
-
-        await _tracks.Received(1).ReplaceTracks(_route.Model, request);
-    }
-
-    [Fact]
-    public async Task ReplaceTrack_CancelledDialog_ReplacesNothing()
-    {
-        var dialog = new ReplaceTrackViewModel(_route.Model, _tracks);
-        _dialogs.Create<ReplaceTrackViewModel>(Arg.Any<object[]>()).Returns(dialog);
-        _dialogs.Show(dialog).Returns((ReplaceTracksRequest?)null);
-
-        await _page.ReplaceTrackCommand.ExecuteAsync(null);
-
-        await _tracks.DidNotReceiveWithAnyArgs().ReplaceTracks(default!, default!);
-    }
-
-    [Fact]
-    public async Task EditRouteDetails_SavesTheEditedDetailsAndRenamesTheRoute()
-    {
-        var details = new RouteDetails { Name = LocalisedText.From((GameLanguage.English, "West Coast Main Line")) };
-        var edited = details with { Name = LocalisedText.From((GameLanguage.English, "WCML South")) };
-        var renamed = _route.Model with { Name = "WCML South" };
-        _routes.GetDetails(_route.Model).Returns(details);
-        _dialogs.Show(Arg.Any<EditRouteDetailsViewModel>()).Returns(edited);
-        _routes.UpdateDetails(_route.Model, edited).Returns(renamed);
-
-        await _page.EditRouteDetailsCommand.ExecuteAsync(null);
-
-        await _routes.Received(1).UpdateDetails(Arg.Any<Route>(), edited);
-        Assert.Equal("WCML South", _route.Name);
-        Assert.Equal("wcml south", _route.SearchIndex);
-    }
-
-    [Fact]
-    public async Task EditRouteDetails_CancelledDialog_SavesNothing()
-    {
-        var details = new RouteDetails { Name = LocalisedText.From((GameLanguage.English, "West Coast Main Line")) };
-        _routes.GetDetails(_route.Model).Returns(details);
-        _dialogs.Show(Arg.Any<EditRouteDetailsViewModel>()).Returns((RouteDetails?)null);
-
-        await _page.EditRouteDetailsCommand.ExecuteAsync(null);
-
-        await _routes.DidNotReceiveWithAnyArgs().UpdateDetails(default!, default!);
-    }
-
-    [Fact]
-    public async Task EditRouteDetails_ShowsAFailedLoadWithoutOpeningTheDialog()
-    {
-        _routes.GetDetails(_route.Model).Returns(Task.FromException<RouteDetails>(new IOException("archive is locked")));
-
-        await _page.EditRouteDetailsCommand.ExecuteAsync(null);
-
-        Assert.Equal("archive is locked", _page.Loading.ErrorMessage);
-        await _dialogs.DidNotReceiveWithAnyArgs().Show(Arg.Any<EditRouteDetailsViewModel>());
-    }
-
-    [Fact]
-    public async Task ChangeRouteImage_SavesTheNewImageAndRereadsTheThumbnail()
-    {
-        byte[] png = [0x89, 0x50, 0x4E, 0x47];
-        var change = new RouteImageChange { Image = png };
-        ShowImageDialogReturning(change);
-
-        await _page.ChangeRouteImageCommand.ExecuteAsync(null);
-
-        await _routes.Received(1).UpdateImage(_route.Model, png, Arg.Any<CancellationToken>());
-        _images.Received(1).InvalidateRouteImage(_route.Model);
-        _images.Received(1).GetRouteImage(_route.Model);
-    }
-
-    [Fact]
-    public async Task ChangeRouteImage_RestoresTheOriginalImage()
-    {
-        ShowImageDialogReturning(RouteImageChange.RestoreOriginal);
-
-        await _page.ChangeRouteImageCommand.ExecuteAsync(null);
-
-        await _routes.Received(1).RestoreOriginalImage(_route.Model, Arg.Any<CancellationToken>());
-        await _routes.DidNotReceiveWithAnyArgs().UpdateImage(default!, default!, default);
-    }
-
-    [Fact]
-    public async Task ChangeRouteImage_CancelledDialog_ChangesNothing()
-    {
-        ShowImageDialogReturning(null);
-
-        await _page.ChangeRouteImageCommand.ExecuteAsync(null);
-
-        await _routes.DidNotReceiveWithAnyArgs().UpdateImage(default!, default!, default);
-        await _routes.DidNotReceiveWithAnyArgs().RestoreOriginalImage(default!, default);
-    }
-
-    [Fact]
     public async Task ChangeRouteImage_IsUnavailableWhileThePageIsLoading()
     {
         var scenarios = new TaskCompletionSource<List<Scenario>>();
@@ -372,31 +265,17 @@ public class RouteDetailViewModelTests
         Assert.True(_page.ChangeRouteImageCommand.CanExecute(null));
     }
 
-    private void ShowImageDialogReturning(RouteImageChange? change)
-    {
-        var dialog = new ChangeRouteImageViewModel(
-            _route,
-            _routes,
-            Substitute.For<IRouteImageEncoder>(),
-            Substitute.For<IStoragePickerService>(),
-            _clipboard);
-        _dialogs.Create<ChangeRouteImageViewModel>(_route).Returns(dialog);
-        _dialogs.Show(dialog).Returns(change);
-    }
-
     [Fact]
-    public async Task CheckAssets_OpensTheAssetCheckForThisRoute()
+    public async Task RouteTools_ActOnThisRouteThroughThePagesLoading()
     {
-        var dialog = new CheckAssetsViewModel(
-            _route.Model,
-            Substitute.For<IRouteAssetCheckService>(),
-            _clipboard,
-            _launcher,
-            _dialogs);
-        _dialogs.Create<CheckAssetsViewModel>(_route.Model).Returns(dialog);
-
+        await _page.ReplaceTrackCommand.ExecuteAsync(null);
+        await _page.EditRouteDetailsCommand.ExecuteAsync(null);
+        await _page.ChangeRouteImageCommand.ExecuteAsync(null);
         await _page.CheckAssetsCommand.ExecuteAsync(null);
 
-        await _dialogs.Received(1).Show(dialog);
+        await _actions.Received(1).ReplaceTrack(_route, _page.Loading);
+        await _actions.Received(1).EditDetails(_route, _page.Loading);
+        await _actions.Received(1).ChangeImage(_route, _page.Loading);
+        await _actions.Received(1).CheckAssets(_route);
     }
 }

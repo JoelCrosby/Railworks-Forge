@@ -84,6 +84,7 @@ public class App : Application
         services.AddSingleton<IImageService, ImageService>();
         services.AddSingleton<IRouteImageEncoder, RouteImageEncoder>();
         services.AddSingleton<IRecentRoutesService, RecentRoutesService>();
+        services.AddSingleton<IRouteActionsService, RouteActionsService>();
 
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<ToolsMenuViewModel>();

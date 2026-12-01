@@ -85,6 +85,7 @@ public sealed class ContentOriginServiceTests
         Assert.Equal(325956, origin.SteamAppId);
         Assert.Equal("Return to Maerdy", origin.Title);
         Assert.Equal("steam://store/325956", origin.SteamUrl);
+        Assert.Equal("https://store.steampowered.com/app/325956/", origin.SteamWebUrl);
     }
 
     [Fact]
@@ -116,6 +117,7 @@ public sealed class ContentOriginServiceTests
 
         Assert.Equal(ContentSource.Workshop, origin.Source);
         Assert.Equal("steam://url/CommunityFilePage/2884911234", origin.SteamUrl);
+        Assert.Equal("https://steamcommunity.com/sharedfiles/filedetails/?id=2884911234", origin.SteamWebUrl);
     }
 
     [Fact]
@@ -127,6 +129,7 @@ public sealed class ContentOriginServiceTests
 
         Assert.Same(ContentOrigin.None, origin);
         Assert.Null(origin.SteamUrl);
+        Assert.Null(origin.SteamWebUrl);
     }
 
     [Theory]

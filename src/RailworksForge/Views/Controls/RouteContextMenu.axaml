@@ -1,0 +1,36 @@
+<ContextMenu xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RailworksForge.ViewModels"
+             xmlns:components="using:RailworksForge.Views.Components"
+             xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+             xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
+             x:Class="RailworksForge.Views.Controls.RouteContextMenu"
+             x:DataType="vm:RoutesViewModel">
+
+    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.details}}" Command="{Binding OpenRouteCommand}" />
+    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.check_assets}}" Command="{Binding CheckAssetsCommand}" />
+    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.copy}}">
+        <MenuItem Header="{echoes:Translate {x:Static translations:Strings.copy_route_name}}" Command="{Binding CopyRouteNameCommand}" />
+        <MenuItem Header="{echoes:Translate {x:Static translations:Strings.copy_route_id}}" Command="{Binding CopyRouteIdCommand}" />
+        <MenuItem Header="{echoes:Translate {x:Static translations:Strings.copy_folder_path}}" Command="{Binding CopyRouteFolderPathCommand}" />
+        <MenuItem Header="{echoes:Translate {x:Static translations:Strings.copy_steam_link}}"
+                  Command="{Binding CopySteamLinkCommand}"
+                  IsVisible="{Binding SelectedRouteHasSteamPage}" />
+    </MenuItem>
+    <Separator />
+    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_in_explorer}}" Command="{Binding OpenInExplorerCommand}" />
+    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.view_on_steam}}"
+              Command="{Binding ViewOnSteamCommand}"
+              IsVisible="{Binding SelectedRouteHasSteamPage}">
+        <MenuItem.Icon>
+            <components:LucideIcon Icon="ExternalLink" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
+        </MenuItem.Icon>
+    </MenuItem>
+    <Separator />
+    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.changes_route_files}}" IsEnabled="False" />
+    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.edit_route_details}}" Command="{Binding EditRouteDetailsCommand}" />
+    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.change_route_image}}" Command="{Binding ChangeRouteImageCommand}" />
+    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.replace_track_action}}"
+              Foreground="{DynamicResource WarningTextBrush}"
+              Command="{Binding ReplaceTrackCommand}" />
+</ContextMenu>

@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 
 using Avalonia.Media.Imaging;
@@ -14,7 +13,6 @@ using CommunityToolkit.Mvvm.Input;
 using Echoes;
 
 using RailworksForge.Core.Content;
-using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Services;
 using RailworksForge.Translations;
@@ -25,12 +23,10 @@ namespace RailworksForge.ViewModels;
 public partial class RouteDetailViewModel(
     RouteViewModel route,
     IScenarioService scenarioService,
-    IRouteService routeService,
-    ITrackService trackService,
+    IRouteActionsService routeActions,
     IContentOriginService contentOrigins,
     IImageService images,
     INavigationService navigation,
-    IDialogService dialogs,
     ILauncherService launcher,
     IClipboardService clipboard,
     IDispatcher dispatcher) : ViewModelBase
@@ -310,81 +306,27 @@ public partial class RouteDetailViewModel(
     }
 
     [RelayCommand]
-    private async Task ReplaceTrack()
+    private Task ReplaceTrack()
     {
-        var dialog = dialogs.Create<ReplaceTrackViewModel>(Route.Model);
-        var request = await dialogs.Show(dialog);
-
-        if (request is null)
-        {
-            return;
-        }
-
-        await Loading.RunAsync(Strings.replacing_tracks.CurrentValue, _ => trackService.ReplaceTracks(Route.Model, request));
+        return routeActions.ReplaceTrack(Route, Loading);
     }
 
     [RelayCommand]
-    private async Task EditRouteDetails()
+    private Task EditRouteDetails()
     {
-        var details = await Loading.LoadAsync(Strings.loading_details.CurrentValue, _ => routeService.GetDetails(Route.Model));
-
-        if (details is null)
-        {
-            return;
-        }
-
-        var dialog = new EditRouteDetailsViewModel(Route.Id, details, Route.Origin);
-        var edited = await dialogs.Show(dialog);
-
-        if (edited is null)
-        {
-            return;
-        }
-
-        await Loading.RunAsync(
-            Strings.saving_route_details.CurrentValue,
-            _ => routeService.UpdateDetails(Route.Model, edited),
-            Route.Update,
-            allowRetry: false);
+        return routeActions.EditDetails(Route, Loading);
     }
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
-    private async Task ChangeRouteImage()
+    private Task ChangeRouteImage()
     {
-        var dialog = dialogs.Create<ChangeRouteImageViewModel>(Route);
-        var change = await dialogs.Show(dialog);
-
-        if (change is null)
-        {
-            return;
-        }
-
-        await Loading.RunAsync(
-            Strings.saving_route_image.CurrentValue,
-            token => SaveRouteImage(change, token),
-            image => Route.ImageBitmap = image,
-            allowRetry: false);
-    }
-
-    private async Task<Bitmap?> SaveRouteImage(RouteImageChange change, CancellationToken cancellationToken)
-    {
-        var save = change.Image is { } image
-            ? routeService.UpdateImage(Route.Model, image, cancellationToken)
-            : routeService.RestoreOriginalImage(Route.Model, cancellationToken);
-
-        await save;
-
-        images.InvalidateRouteImage(Route.Model);
-
-        return images.GetRouteImage(Route.Model);
+        return routeActions.ChangeImage(Route, Loading);
     }
 
     [RelayCommand]
     private Task CheckAssets()
     {
-        var dialog = dialogs.Create<CheckAssetsViewModel>(Route.Model);
-
-        return dialogs.Show(dialog);
+        return routeActions.CheckAssets(Route);
     }
 
     private void LoadLocomotiveImages(List<ScenarioRowViewModel> rows)

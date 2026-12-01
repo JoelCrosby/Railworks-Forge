@@ -17,6 +17,7 @@ public class RoutesViewModelTests
     private readonly IRecentRoutesService _recentRoutes = Substitute.For<IRecentRoutesService>();
     private readonly IImageService _images = Substitute.For<IImageService>();
     private readonly IContentOriginService _origins = Fakes.ContentOrigins();
+    private readonly IRouteActionsService _actions = Substitute.For<IRouteActionsService>();
     private readonly RoutesViewModel _page;
 
     public RoutesViewModelTests()
@@ -31,7 +32,8 @@ public class RoutesViewModelTests
             _clipboard,
             Fakes.ImmediateDispatcher(),
             _recentRoutes,
-            _origins);
+            _origins,
+            _actions);
     }
 
     [Fact]
@@ -252,6 +254,12 @@ public class RoutesViewModelTests
         Assert.False(_page.OpenRouteCommand.CanExecute(null));
         Assert.False(_page.CopyRouteNameCommand.CanExecute(null));
         Assert.False(_page.OpenInExplorerCommand.CanExecute(null));
+        Assert.False(_page.CopyRouteIdCommand.CanExecute(null));
+        Assert.False(_page.CopyRouteFolderPathCommand.CanExecute(null));
+        Assert.False(_page.EditRouteDetailsCommand.CanExecute(null));
+        Assert.False(_page.ChangeRouteImageCommand.CanExecute(null));
+        Assert.False(_page.ReplaceTrackCommand.CanExecute(null));
+        Assert.False(_page.CheckAssetsCommand.CanExecute(null));
 
         await _page.Activate();
         _page.SelectedRoute = _page.Routes[0];
@@ -259,6 +267,104 @@ public class RoutesViewModelTests
         Assert.True(_page.OpenRouteCommand.CanExecute(null));
         Assert.True(_page.CopyRouteNameCommand.CanExecute(null));
         Assert.True(_page.OpenInExplorerCommand.CanExecute(null));
+        Assert.True(_page.CopyRouteIdCommand.CanExecute(null));
+        Assert.True(_page.CopyRouteFolderPathCommand.CanExecute(null));
+        Assert.True(_page.EditRouteDetailsCommand.CanExecute(null));
+        Assert.True(_page.ChangeRouteImageCommand.CanExecute(null));
+        Assert.True(_page.ReplaceTrackCommand.CanExecute(null));
+        Assert.True(_page.CheckAssetsCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task CopyRouteIdAndFolderPath_CopyTheSelectedRoutesDetails()
+    {
+        await _page.Activate();
+        var route = _page.Routes[0];
+        _page.SelectedRoute = route;
+
+        await _page.CopyRouteIdCommand.ExecuteAsync(null);
+        await _page.CopyRouteFolderPathCommand.ExecuteAsync(null);
+
+        await _clipboard.Received(1).SetText(route.Id);
+        await _clipboard.Received(1).SetText(route.DirectoryPath);
+    }
+
+    [Fact]
+    public async Task SteamCommands_NeedARouteWithASteamPage()
+    {
+        _origins.ForRoute(Arg.Is<Route>(route => route.Name == "Settle Carlisle"))
+            .Returns(ContentOrigin.FromDlc(new SteamAddOn(65255, "Settle to Carlisle")));
+        await _page.Activate();
+
+        _page.SelectedRoute = _page.Routes.First(route => route.Name == "West Coast Main Line");
+
+        Assert.False(_page.SelectedRouteHasSteamPage);
+        Assert.False(_page.CopySteamLinkCommand.CanExecute(null));
+        Assert.False(_page.ViewOnSteamCommand.CanExecute(null));
+
+        _page.SelectedRoute = _page.Routes.First(route => route.Name == "Settle Carlisle");
+        await _page.CopySteamLinkCommand.ExecuteAsync(null);
+        _page.ViewOnSteamCommand.Execute(null);
+
+        Assert.True(_page.SelectedRouteHasSteamPage);
+        await _clipboard.Received(1).SetText("https://store.steampowered.com/app/65255/");
+        _launcher.Received(1).OpenUri("steam://store/65255");
+    }
+
+    [Fact]
+    public async Task RouteTools_ActOnTheSelectedRouteThroughThePagesLoading()
+    {
+        await _page.Activate();
+        var route = _page.Routes[0];
+        _page.SelectedRoute = route;
+
+        await _page.EditRouteDetailsCommand.ExecuteAsync(null);
+        await _page.ChangeRouteImageCommand.ExecuteAsync(null);
+        await _page.ReplaceTrackCommand.ExecuteAsync(null);
+        await _page.CheckAssetsCommand.ExecuteAsync(null);
+
+        await _actions.Received(1).EditDetails(route, _page.Loading);
+        await _actions.Received(1).ChangeImage(route, _page.Loading);
+        await _actions.Received(1).ReplaceTrack(route, _page.Loading);
+        await _actions.Received(1).CheckAssets(route);
+    }
+
+    [Fact]
+    public async Task EditRouteDetails_ResortsTheRoutesAfterARename()
+    {
+        await _page.Activate();
+        var route = _page.Routes.First(candidate => candidate.Name == "West Coast Main Line");
+        _page.SelectedRoute = route;
+        _actions.EditDetails(route, _page.Loading).Returns(_ =>
+        {
+            route.Update(route.Model with { Name = "Anglo-Scottish" });
+
+            return true;
+        });
+
+        await _page.EditRouteDetailsCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Anglo-Scottish", "Settle Carlisle"], _page.Routes.Select(candidate => candidate.Name));
+    }
+
+    [Fact]
+    public async Task RouteTools_AreUnavailableWhileThePageIsLoading()
+    {
+        var routes = new TaskCompletionSource<List<Route>>();
+        await _page.Activate();
+        _page.SelectedRoute = _page.Routes[0];
+        _routes.GetRoutes().Returns(routes.Task);
+
+        _routes.RoutesInvalidated += Raise.Event<Action>();
+        await Wait.Until(() => _page.Loading.IsLoading, "routes to start reloading");
+
+        Assert.False(_page.EditRouteDetailsCommand.CanExecute(null));
+        Assert.False(_page.ChangeRouteImageCommand.CanExecute(null));
+
+        routes.SetResult([TestData.Route()]);
+        await Wait.Until(() => _page.Loading.IsIdle, "routes to reload");
+
+        Assert.True(_page.EditRouteDetailsCommand.CanExecute(null));
     }
 
     [Fact]
