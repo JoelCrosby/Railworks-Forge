@@ -17,7 +17,7 @@ public class RouteImageEncoder : IRouteImageEncoder
     // About 64 MB of pixels. Far more than a 1024 px route image needs, while a 48 MP photo would otherwise take 190 MB.
     private const double MaxDecodedPixels = 16_000_000;
 
-    public Bitmap? Open(string path)
+    public OpenedImage? Open(string path)
     {
         try
         {
@@ -28,17 +28,25 @@ public class RouteImageEncoder : IRouteImageEncoder
                 return null;
             }
 
-            using var decoded = Decode(codec);
-            using var rotated = Rotate(decoded, codec.EncodedOrigin);
-            var oriented = rotated ?? decoded;
-            var size = new PixelSize(oriented.Width, oriented.Height);
+            var origin = codec.EncodedOrigin;
+            var encodedSize = codec.Info.Size;
+            var originalSize = SwapsSides(origin)
+                ? new PixelSize(encodedSize.Height, encodedSize.Width)
+                : new PixelSize(encodedSize.Width, encodedSize.Height);
 
-            if (!RouteImageFrame.CanFrame(size))
+            if (!RouteImageFrame.CanFrame(originalSize))
             {
                 return null;
             }
 
-            return new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Premul, oriented.GetPixels(), size, new Vector(96, 96), oriented.RowBytes);
+            using var decoded = Decode(codec);
+            using var rotated = Rotate(decoded, origin);
+            var oriented = rotated ?? decoded;
+            var size = new PixelSize(oriented.Width, oriented.Height);
+            var dpi = new Vector(96, 96);
+            var bitmap = new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Premul, oriented.GetPixels(), size, dpi, oriented.RowBytes);
+
+            return new OpenedImage(bitmap, originalSize);
         }
         catch (Exception e)
         {
@@ -68,38 +76,63 @@ public class RouteImageEncoder : IRouteImageEncoder
         return stream.ToArray();
     }
 
-    // JPEG codecs decode straight to a smaller size, so a large photo never exists at full size in memory.
+    // JPEG and WebP decode straight to a smaller size. Skia can't read a PNG part by part, so a large one is decoded in
+    // full and shrunk at once, leaving only the reduced copy alive.
     private static SKBitmap Decode(SKCodec codec)
     {
         var fullSize = codec.Info.Size;
         var pixelCount = (double)fullSize.Width * fullSize.Height;
         var scale = Math.Min(1, Math.Sqrt(MaxDecodedPixels / pixelCount));
-        var decodeSize = codec.GetScaledDimensions((float)scale);
-        var info = new SKImageInfo(decodeSize.Width, decodeSize.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        var scaledSize = codec.GetScaledDimensions((float)scale);
+        var decoded = DecodeAt(codec, scaledSize);
+        var scaledPixelCount = (double)scaledSize.Width * scaledSize.Height;
+        var isSmallEnough = scaledPixelCount <= MaxDecodedPixels * 1.5;
+
+        if (isSmallEnough)
+        {
+            return decoded;
+        }
+
+        using (decoded)
+        {
+            var reducedInfo = CreateInfo((int)(fullSize.Width * scale), (int)(fullSize.Height * scale));
+
+            return decoded.Resize(reducedInfo, new SKSamplingOptions(SKCubicResampler.Mitchell));
+        }
+    }
+
+    private static SKBitmap DecodeAt(SKCodec codec, SKSizeI size)
+    {
+        var info = CreateInfo(size.Width, size.Height);
         var bitmap = new SKBitmap(info);
         var result = codec.GetPixels(info, bitmap.GetPixels());
-        var isDecoded = result is SKCodecResult.Success or SKCodecResult.IncompleteInput;
 
-        if (!isDecoded)
+        if (!IsDecoded(result))
         {
             bitmap.Dispose();
 
             throw new InvalidDataException($"image decode failed: {result}");
         }
 
-        var isSmallEnough = decodeSize.Width * (double)decodeSize.Height <= MaxDecodedPixels * 1.5;
+        return bitmap;
+    }
 
-        if (isSmallEnough)
-        {
-            return bitmap;
-        }
+    private static SKImageInfo CreateInfo(int width, int height)
+    {
+        return new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+    }
 
-        var resizedInfo = info.WithSize((int)(fullSize.Width * scale), (int)(fullSize.Height * scale));
-        var resized = bitmap.Resize(resizedInfo, new SKSamplingOptions(SKCubicResampler.Mitchell));
+    private static bool IsDecoded(SKCodecResult result)
+    {
+        return result is SKCodecResult.Success or SKCodecResult.IncompleteInput;
+    }
 
-        bitmap.Dispose();
-
-        return resized;
+    private static bool SwapsSides(SKEncodedOrigin origin)
+    {
+        return origin is SKEncodedOrigin.LeftTop
+            or SKEncodedOrigin.RightTop
+            or SKEncodedOrigin.RightBottom
+            or SKEncodedOrigin.LeftBottom;
     }
 
     // Cameras and phones store pixels as the sensor saw them and record the rotation in the EXIF orientation tag.
@@ -112,12 +145,7 @@ public class RouteImageEncoder : IRouteImageEncoder
 
         var width = bitmap.Width;
         var height = bitmap.Height;
-        var swapsSides = origin is SKEncodedOrigin.LeftTop
-            or SKEncodedOrigin.RightTop
-            or SKEncodedOrigin.RightBottom
-            or SKEncodedOrigin.LeftBottom;
-
-        var orientedInfo = swapsSides ? bitmap.Info.WithSize(height, width) : bitmap.Info;
+        var orientedInfo = SwapsSides(origin) ? bitmap.Info.WithSize(height, width) : bitmap.Info;
         var oriented = new SKBitmap(orientedInfo);
         var transform = origin switch
         {

@@ -82,34 +82,39 @@
                     <TextBlock Classes="field-label" IsVisible="{Binding HasSource}"
                                Text="{echoes:Translate {x:Static translations:Strings.drag_to_position}}" />
 
-                    <Border Height="280"
-                            CornerRadius="{StaticResource RadiusMedium}"
-                            BorderBrush="{DynamicResource ControlBorderBrush}"
-                            BorderThickness="1"
-                            Background="{DynamicResource TextControlBackground}"
-                            IsVisible="{Binding ShowsDropZone}">
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
-                            <components:LucideIcon Icon="Image" Width="32" Height="32" StrokeThickness="1.6"
-                                                   HorizontalAlignment="Center"
-                                                   StrokeBrush="{DynamicResource TextMutedBrush}" />
-                            <TextBlock HorizontalAlignment="Center" FontWeight="Medium"
-                                       Text="{echoes:Translate {x:Static translations:Strings.drop_image_here}}" />
-                            <TextBlock Classes="muted caption" HorizontalAlignment="Center"
-                                       Text="{echoes:Translate {x:Static translations:Strings.paste_image_hint}}" />
-                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" HorizontalAlignment="Center">
-                                <Button Command="{Binding ChooseImageCommand}" Content="{echoes:Translate {x:Static translations:Strings.choose_image}}" />
-                                <Button Command="{Binding PasteImageCommand}" Content="{echoes:Translate {x:Static translations:Strings.paste_image}}" />
+                    <Panel>
+                        <Border Height="280"
+                                CornerRadius="{StaticResource RadiusMedium}"
+                                BorderBrush="{DynamicResource ControlBorderBrush}"
+                                BorderThickness="1"
+                                Background="{DynamicResource TextControlBackground}"
+                                IsVisible="{Binding ShowsDropZone}">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+                                <components:LucideIcon Icon="Image" Width="32" Height="32" StrokeThickness="1.6"
+                                                       HorizontalAlignment="Center"
+                                                       StrokeBrush="{DynamicResource TextMutedBrush}" />
+                                <TextBlock HorizontalAlignment="Center" FontWeight="Medium"
+                                           Text="{echoes:Translate {x:Static translations:Strings.drop_image_here}}" />
+                                <TextBlock Classes="muted caption" HorizontalAlignment="Center"
+                                           Text="{echoes:Translate {x:Static translations:Strings.paste_image_hint}}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" HorizontalAlignment="Center">
+                                    <Button Command="{Binding ChooseImageCommand}" Content="{echoes:Translate {x:Static translations:Strings.choose_image}}" />
+                                    <Button Command="{Binding PasteImageCommand}" Content="{echoes:Translate {x:Static translations:Strings.paste_image}}" />
+                                </StackPanel>
                             </StackPanel>
-                        </StackPanel>
-                    </Border>
+                        </Border>
 
-                    <Border Height="262"
-                            CornerRadius="{StaticResource RadiusMedium}"
-                            Background="{DynamicResource ThumbnailBrush}"
-                            ClipToBounds="True"
-                            IsVisible="{Binding HasSource}">
-                        <components:ImageCropFrame Source="{Binding Source}" Position="{Binding CropPosition}" />
-                    </Border>
+                        <Border Height="262"
+                                CornerRadius="{StaticResource RadiusMedium}"
+                                Background="{DynamicResource ThumbnailBrush}"
+                                ClipToBounds="True"
+                                IsVisible="{Binding HasSource}">
+                            <components:ImageCropFrame Source="{Binding Source}" Position="{Binding CropPosition}" />
+                        </Border>
+
+                        <components:LoadingSpinner HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   IsVisible="{Binding IsOpening}" IsActive="{Binding IsOpening}" />
+                    </Panel>
 
                     <TextBlock Classes="muted caption" IsVisible="{Binding HasSource}" Text="{Binding SizesText}" />
                     <TextBlock Classes="caption" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap"

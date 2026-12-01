@@ -34,6 +34,6 @@ public partial class ChangeRouteImageDialog : Window
             return;
         }
 
-        dialog.Open(path);
+        _ = dialog.Open(path);
     }
 }

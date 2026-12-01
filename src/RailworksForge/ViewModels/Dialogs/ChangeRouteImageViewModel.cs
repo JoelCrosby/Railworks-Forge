@@ -54,6 +54,16 @@ public partial class ChangeRouteImageViewModel : DialogViewModel<RouteImageChang
     public partial Bitmap? Source { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SizesText))]
+    public partial PixelSize SourceSize { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ChooseImageCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PasteImageCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial bool IsOpening { get; private set; }
+
+    [ObservableProperty]
     public partial double CropPosition { get; set; } = 0.5;
 
     [ObservableProperty]
@@ -75,6 +85,10 @@ public partial class ChangeRouteImageViewModel : DialogViewModel<RouteImageChang
 
     public bool HasError => ErrorMessage is not null;
 
+    private bool CanOpen => !IsOpening;
+
+    private bool CanSave => HasSource && !IsOpening;
+
     public bool IsLowResolution => HasSource && Crop.Width < RouteImageFrame.SharpWidth;
 
     public string? LowResolutionText => IsLowResolution
@@ -91,32 +105,53 @@ public partial class ChangeRouteImageViewModel : DialogViewModel<RouteImageChang
             }
 
             var outputSize = RouteImageFrame.GetOutputSize(Crop);
-            var sourceSize = Source.PixelSize;
 
             return string.Format(
                 Strings.route_image_sizes.CurrentValue,
-                sourceSize.Width,
-                sourceSize.Height,
+                SourceSize.Width,
+                SourceSize.Height,
                 outputSize.Width,
                 outputSize.Height);
         }
     }
 
-    public void Open(string path)
+    // Decoding a large photo takes long enough to freeze the window, so it runs in the background.
+    public async Task Open(string path)
     {
-        var bitmap = _encoder.Open(path);
-
-        if (bitmap is null)
+        if (IsOpening)
         {
-            ErrorMessage = string.Format(Strings.image_unreadable.CurrentValue, Path.GetFileName(path));
-
             return;
         }
 
-        ShowSource(bitmap);
+        IsOpening = true;
+
+        try
+        {
+            var opened = await Task.Run(() => _encoder.Open(path));
+
+            if (opened is null)
+            {
+                ErrorMessage = string.Format(Strings.image_unreadable.CurrentValue, Path.GetFileName(path));
+
+                return;
+            }
+
+            if (!IsActive)
+            {
+                opened.Bitmap.Dispose();
+
+                return;
+            }
+
+            ShowSource(opened.Bitmap, opened.OriginalSize);
+        }
+        finally
+        {
+            IsOpening = false;
+        }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanOpen))]
     private async Task ChooseImage()
     {
         var imageFiles = new FileTypeFilter(Strings.image_files.CurrentValue, ImagePatterns);
@@ -124,11 +159,11 @@ public partial class ChangeRouteImageViewModel : DialogViewModel<RouteImageChang
 
         if (path is not null)
         {
-            Open(path);
+            await Open(path);
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanOpen))]
     private async Task PasteImage()
     {
         var bitmap = await _clipboard.GetBitmap();
@@ -136,7 +171,7 @@ public partial class ChangeRouteImageViewModel : DialogViewModel<RouteImageChang
 
         if (canFrame)
         {
-            ShowSource(bitmap!);
+            ShowSource(bitmap!, bitmap!.PixelSize);
 
             return;
         }
@@ -148,7 +183,7 @@ public partial class ChangeRouteImageViewModel : DialogViewModel<RouteImageChang
 
         if (copiedFilePath is not null)
         {
-            Open(copiedFilePath);
+            await Open(copiedFilePath);
 
             return;
         }
@@ -156,7 +191,7 @@ public partial class ChangeRouteImageViewModel : DialogViewModel<RouteImageChang
         ErrorMessage = Strings.clipboard_has_no_image.CurrentValue;
     }
 
-    [RelayCommand(CanExecute = nameof(HasSource))]
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private void Save()
     {
         var image = _encoder.Encode(Source!, Crop);
@@ -181,16 +216,21 @@ public partial class ChangeRouteImageViewModel : DialogViewModel<RouteImageChang
         Source?.Dispose();
     }
 
-    private void ShowSource(Bitmap bitmap)
+    private void ShowSource(Bitmap bitmap, PixelSize originalSize)
     {
         var replacedSource = Source;
+        var replacesAnotherImage = replacedSource is not null && !ReferenceEquals(replacedSource, bitmap);
 
         ErrorMessage = null;
         Source = bitmap;
+        SourceSize = originalSize;
         CropPosition = 0.5;
         UpdateCrop();
 
-        replacedSource?.Dispose();
+        if (replacesAnotherImage)
+        {
+            replacedSource!.Dispose();
+        }
     }
 
     private void UpdateCrop()

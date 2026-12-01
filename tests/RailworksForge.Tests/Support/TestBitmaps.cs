@@ -48,6 +48,20 @@ public static class TestBitmaps
         return data.ToArray();
     }
 
+    public static byte[] SolidPng(int width, int height, uint colour, int blackFromRow)
+    {
+        using var bitmap = new SKBitmap(width, height);
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            canvas.Clear(new SKColor(colour));
+            canvas.DrawRect(0, blackFromRow, width, height - blackFromRow, new SKPaint { Color = SKColors.Black });
+        }
+
+        using var data = bitmap.Encode(SKEncodedImageFormat.Png, 1);
+
+        return data.ToArray();
+    }
+
     // SkiaSharp writes no EXIF, so the orientation segment is added by hand straight after the JPEG's start marker.
     public static byte[] Jpeg(int width, int height, Func<int, int, uint> colourAt, byte? exifOrientation = null)
     {

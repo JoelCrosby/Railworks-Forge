@@ -14,4 +14,14 @@ public static class ComponentSession
     {
         return Session.Value.Dispatch(test, CancellationToken.None);
     }
+
+    public static Task Run(Func<Task> test)
+    {
+        return Session.Value.Dispatch(async () =>
+        {
+            await test();
+
+            return true;
+        }, CancellationToken.None);
+    }
 }

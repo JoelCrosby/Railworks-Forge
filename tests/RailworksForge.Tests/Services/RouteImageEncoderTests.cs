@@ -121,12 +121,14 @@ public class RouteImageEncoderTests
 
         return WithFile(greenOnLeft, path => ComponentSession.Run(() =>
         {
-            using var opened = _encoder.Open(path)!;
+            var opened = _encoder.Open(path)!;
+            using var bitmap = opened.Bitmap;
 
-            var greenAtTop = TestBitmaps.GreenAt(opened, 20, 10) > 200;
-            var greenAtBottom = TestBitmaps.GreenAt(opened, 20, 70) > 200;
+            var greenAtTop = TestBitmaps.GreenAt(bitmap, 20, 10) > 200;
+            var greenAtBottom = TestBitmaps.GreenAt(bitmap, 20, 70) > 200;
 
-            Assert.Equal(new PixelSize(40, 80), opened.PixelSize);
+            Assert.Equal(new PixelSize(40, 80), bitmap.PixelSize);
+            Assert.Equal(new PixelSize(40, 80), opened.OriginalSize);
             Assert.Equal(orientation is 6, greenAtTop);
             Assert.Equal(orientation is 8, greenAtBottom);
         }));
@@ -139,13 +141,32 @@ public class RouteImageEncoderTests
 
         return WithFile(photo, path => ComponentSession.Run(() =>
         {
-            using var opened = _encoder.Open(path)!;
-            var size = opened.PixelSize;
+            var opened = _encoder.Open(path)!;
+            using var bitmap = opened.Bitmap;
+            var size = bitmap.PixelSize;
 
+            Assert.Equal(new PixelSize(6000, 4000), opened.OriginalSize);
             Assert.True(size.Width < 6000);
             Assert.True(size.Width * (double)size.Height <= 24_000_000);
             Assert.Equal(1.5, size.Width / (double)size.Height, 2);
-            Assert.True(TestBitmaps.GreenAt(opened, size.Width - 1, size.Height - 1) > 200);
+            Assert.True(TestBitmaps.GreenAt(bitmap, size.Width - 1, size.Height - 1) > 200);
+        }));
+    }
+
+    [Fact]
+    public Task Open_ShrinksALargePng()
+    {
+        var greenTop = TestBitmaps.SolidPng(6000, 4600, TestBitmaps.Green, blackFromRow: 2300);
+
+        return WithFile(greenTop, path => ComponentSession.Run(() =>
+        {
+            var opened = _encoder.Open(path)!;
+            using var bitmap = opened.Bitmap;
+
+            Assert.Equal(new PixelSize(6000, 4600), opened.OriginalSize);
+            Assert.True(bitmap.PixelSize.Width * (double)bitmap.PixelSize.Height <= 16_000_000);
+            Assert.True(TestBitmaps.GreenAt(bitmap, 100, 10) > 200);
+            Assert.True(TestBitmaps.GreenAt(bitmap, 100, bitmap.PixelSize.Height - 10) < 50);
         }));
     }
 
