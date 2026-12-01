@@ -52,4 +52,16 @@
     <ProjectReference Include="..\RailworksForge.Translations\RailworksForge.Translations.csproj" />
   </ItemGroup>
 
+  <!-- Linux executables are conventionally lower case. Only the published binary is renamed: changing TargetName or
+       AssemblyName would break the avares://RailworksForge resource paths. -->
+  <Target Name="UseLowercaseLinuxBinaryName"
+          AfterTargets="NativeCompile"
+          Condition="'$(PublishAot)' == 'true' and $(RuntimeIdentifier.StartsWith('linux'))">
+    <ItemGroup>
+      <ResolvedFileToPublish Condition="'%(Identity)' == '$(NativeBinary)'">
+        <RelativePath>railworks-forge</RelativePath>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
 </Project>

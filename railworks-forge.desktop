@@ -2,7 +2,8 @@
 Type=Application
 Name=Railworks Forge
 Comment=Manage Train Simulator routes, scenarios, consists and assets
-Exec=/opt/railworks-forge/RailworksForge
+Exec=/opt/railworks-forge/railworks-forge
 Icon=railworks-forge
 Terminal=false
 Categories=Game;
+StartupWMClass=railworks-forge

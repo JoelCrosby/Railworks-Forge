@@ -10,6 +10,9 @@ namespace RailworksForge;
 
 internal sealed class Program
 {
+    // Matches railworks-forge.desktop, so docks and bars can find the app's name and icon from its windows.
+    private const string LinuxAppId = "railworks-forge";
+
     [STAThread]
     public static void Main(string[] args)
     {
@@ -38,7 +41,12 @@ internal sealed class Program
     private static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .WithInterFont()
-            .With(new X11PlatformOptions { RenderingMode = [X11RenderingMode.Vulkan, X11RenderingMode.Glx, X11RenderingMode.Software] })
+            .With(new X11PlatformOptions
+            {
+                WmClass = LinuxAppId,
+                RenderingMode = [X11RenderingMode.Vulkan, X11RenderingMode.Glx, X11RenderingMode.Software],
+            })
+            .With(new WaylandPlatformOptions { AppId = LinuxAppId })
             .LogToTrace()
             .UsePlatformDetect()
             .UseWaylandWithFallback();

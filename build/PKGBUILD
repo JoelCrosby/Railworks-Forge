@@ -41,8 +41,9 @@ package() {
 	cp -R "publish/." "$pkgdir/opt/$_pkgbasename/"
 
 	install -Dm644 railworks-forge.desktop "$pkgdir/usr/share/applications/railworks-forge.desktop"
-	install -Dm644 railworks-forge-icon.png "$pkgdir/usr/share/pixmaps/railworks-forge.png"
+	install -Dm644 railworks-forge-icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/railworks-forge.png"
+	install -Dm644 railworks-forge-icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/railworks-forge.svg"
 	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 	install -dm755 "$pkgdir/usr/bin"
-	ln -s "/opt/$_pkgbasename/RailworksForge" "$pkgdir/usr/bin/railworks-forge"
+	ln -s "/opt/$_pkgbasename/railworks-forge" "$pkgdir/usr/bin/railworks-forge"
 }

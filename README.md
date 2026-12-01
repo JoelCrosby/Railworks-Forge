@@ -16,7 +16,7 @@ Scenario and track edits are backed up first.
 
 ## Download
 
-Windows and Linux builds are attached to each [GitHub release](https://github.com/JoelCrosby/railworks-forge/releases). Extract the archive and run `RailworksForge`.
+Windows and Linux builds are attached to each [GitHub release](https://github.com/JoelCrosby/railworks-forge/releases). Extract the archive and run `railworks-forge` (`RailworksForge.exe` on Windows).
 
 You need a RailWorks installation with its `Assets` and `Content` folders. Saving XML back to BIN uses its `serz64.exe`, which runs through Wine on Linux.
 
