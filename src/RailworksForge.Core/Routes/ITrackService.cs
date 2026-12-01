@@ -10,5 +10,5 @@ public interface ITrackService
 
     List<string> GetProducts(string provider);
 
-    Task<List<Track>> GetTracks(string providerName, string productName, CancellationToken cancellationToken);
+    Task<ProductTracks> GetTracks(string providerName, string productName, CancellationToken cancellationToken);
 }

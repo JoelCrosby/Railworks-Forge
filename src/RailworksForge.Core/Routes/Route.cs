@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 
 using AngleSharp.Dom;
 
@@ -98,40 +99,43 @@ public record Route
             throw new Exception("could not read route tracks file");
         }
 
-        var blueprints = document
-                .QuerySelectorAll("Network-cSectionGenericProperties BlueprintID")
-                .Aggregate(new List<TrackBlueprint>(), (results, element) =>
-                {
-                    var blueprintId = element.SelectTextContent("BlueprintID");
+        return ReadTrackBlueprints(document);
+    }
 
-                    if (string.IsNullOrEmpty(blueprintId))
-                    {
-                        return results;
-                    }
+    // Grouped by provider and product as well as path, since different products commonly ship the same path.
+    internal static List<TrackBlueprint> ReadTrackBlueprints(IDocument document)
+    {
+        var blueprints = new Dictionary<Blueprint, TrackBlueprint>();
 
-                    if (results.FirstOrDefault(r => r.Blueprint.BlueprintId == blueprintId) is {} result)
-                    {
-                        result.Add();
-                    }
-                    else
-                    {
-                        var provider = element.SelectTextContent("Provider");
-                        var product = element.SelectTextContent("Product");
+        foreach (var element in document.QuerySelectorAll("Network-cSectionGenericProperties BlueprintID"))
+        {
+            var blueprintId = element.SelectTextContent("BlueprintID");
 
-                        var blueprint = new Blueprint
-                        {
-                            BlueprintId = blueprintId,
-                            BlueprintSetIdProduct = product,
-                            BlueprintSetIdProvider = provider,
-                        };
+            if (string.IsNullOrEmpty(blueprintId))
+            {
+                continue;
+            }
 
-                        results.Add(new TrackBlueprint(blueprint));
-                    }
+            var blueprint = new Blueprint
+            {
+                BlueprintId = blueprintId,
+                BlueprintSetIdProduct = element.SelectTextContent("Product"),
+                BlueprintSetIdProvider = element.SelectTextContent("Provider"),
+            };
 
-                    return results;
-                });
+            ref var track = ref CollectionsMarshal.GetValueRefOrAddDefault(blueprints, blueprint, out var exists);
 
-        return blueprints.ToList();
+            if (exists)
+            {
+                track!.Add();
+            }
+            else
+            {
+                track = new TrackBlueprint(blueprint);
+            }
+        }
+
+        return [.. blueprints.Values];
     }
 
     public async Task<IDocument?> GetTrackDocument()
@@ -140,7 +144,8 @@ public record Route
 
         if (Paths.Exists(path))
         {
-            var output = await Serz.Convert(path, force: true);
+            // Serz's cache is keyed on the binary's write time, so a rewritten Tracks.bin is always converted again.
+            var output = await Serz.Convert(path);
 
             return await ParseXmlFile(output.OutputPath);
         }

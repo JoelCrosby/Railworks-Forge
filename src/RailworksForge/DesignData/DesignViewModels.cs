@@ -168,7 +168,7 @@ public static class DesignViewModels
     {
         get
         {
-            var tracks = DesignServices.Get<ITrackService>();
+            var tracks = new TrackCatalog(DesignServices.Get<ITrackService>());
             var viewModel = DesignServices.Create<ReplaceTrackViewModel>(DesignData.Route);
 
             viewModel.RouteTracks = TrackBlueprints

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -6,6 +8,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using RailworksForge.Core.Assets;
 using RailworksForge.Core.Routes;
 using RailworksForge.Translations;
 
@@ -13,10 +16,28 @@ namespace RailworksForge.ViewModels;
 
 public partial class ReplaceTrackViewModel : DialogViewModel<ReplaceTracksRequest>
 {
+    private const int MaxRecentProducts = 4;
+
     private readonly ITrackService _tracks;
 
+    private TrackCatalog? _catalog;
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRouteTracks), nameof(HasNoRouteTracks), nameof(SummaryText))]
     public partial List<SelectTrackViewModel> RouteTracks { get; set; } = [];
+
+    [ObservableProperty]
+    public partial List<RouteTrackGroup> Groups { get; set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedRouteTrack), nameof(MatchingCount), nameof(HasMatching), nameof(ApplyToMatchingText))]
+    public partial SelectTrackViewModel? SelectedRouteTrack { get; set; }
+
+    [ObservableProperty]
+    public partial string? SearchTerm { get; set; }
+
+    [ObservableProperty]
+    public partial bool ApplyToMatching { get; set; } = true;
 
     public ReplaceTrackViewModel(Route route, ITrackService tracks)
     {
@@ -24,24 +45,77 @@ public partial class ReplaceTrackViewModel : DialogViewModel<ReplaceTracksReques
         _tracks = tracks;
 
         Loading.PropertyChanged += OnReplaceStateChanged;
+        RecentProducts.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasRecentProducts));
     }
 
     public Route Route { get; }
+
+    public ObservableCollection<RecentProduct> RecentProducts { get; } = [];
+
+    public string Subtitle => string.Format(Strings.replace_track_subtitle.CurrentValue, Route.Name);
+
+    public bool HasRouteTracks => RouteTracks.Count > 0;
+
+    public bool HasNoRouteTracks => !Loading.IsLoading && !Loading.HasError && RouteTracks.Count == 0;
+
+    public bool HasRecentProducts => RecentProducts.Count > 0;
+
+    public bool HasSelectedRouteTrack => SelectedRouteTrack is not null;
+
+    public int MatchingCount => SelectedRouteTrack is {} selected ? CountMatching(selected) : 0;
+
+    public bool HasMatching => MatchingCount > 0;
+
+    public string ApplyToMatchingText => string.Format(Strings.replace_track_apply_matching.CurrentValue, MatchingCount);
+
+    public string SummaryText
+    {
+        get
+        {
+            var replaced = 0;
+            var sections = 0;
+
+            foreach (var track in RouteTracks)
+            {
+                if (track.SelectedTrack is not null)
+                {
+                    replaced++;
+                    sections += track.TrackCount;
+                }
+            }
+
+            return string.Format(Strings.replace_track_summary.CurrentValue, replaced, RouteTracks.Count, sections);
+        }
+    }
 
     private bool CanReplaceTracks
     {
         get
         {
             var isReady = !Loading.IsLoading && !Loading.HasError;
-            var tracksReady = RouteTracks.All(track => !track.Loading.IsLoading && !track.Loading.HasError);
-            var hasSelection = RouteTracks.Any(track => track.SelectedTrack is not null);
+            var hasSelection = false;
 
-            return isReady && tracksReady && hasSelection;
+            // A row whose product failed to load has no selection and is left as it is, so only a load still in
+            // progress holds the command back.
+            foreach (var track in RouteTracks)
+            {
+                if (track.Loading.IsLoading)
+                {
+                    return false;
+                }
+
+                hasSelection |= track.SelectedTrack is not null;
+            }
+
+            return isReady && hasSelection;
         }
     }
 
     protected override Task OnActivated()
     {
+        _catalog?.Dispose();
+        _catalog = new TrackCatalog(_tracks);
+
         return Loading.RunAsync(Strings.loading_route_tracks.CurrentValue, _ => GetRouteTracks(), tracks => RouteTracks = tracks);
     }
 
@@ -51,29 +125,112 @@ public partial class ReplaceTrackViewModel : DialogViewModel<ReplaceTracksReques
         {
             track.Deactivate();
         }
+
+        _catalog?.Dispose();
     }
 
     partial void OnRouteTracksChanged(List<SelectTrackViewModel> oldValue, List<SelectTrackViewModel> newValue)
     {
         foreach (var track in oldValue)
         {
-            track.PropertyChanged -= OnReplaceStateChanged;
+            track.PropertyChanged -= OnRouteTrackChanged;
             track.Loading.PropertyChanged -= OnReplaceStateChanged;
+            track.TrackChosen -= OnTrackChosen;
             track.Deactivate();
         }
 
         foreach (var track in newValue)
         {
-            track.PropertyChanged += OnReplaceStateChanged;
+            track.PropertyChanged += OnRouteTrackChanged;
             track.Loading.PropertyChanged += OnReplaceStateChanged;
+            track.TrackChosen += OnTrackChosen;
+        }
+
+        RebuildGroups();
+        SelectedRouteTrack = Groups.FirstOrDefault()?.Tracks.FirstOrDefault();
+        ReplaceTracksCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSelectedRouteTrackChanged(SelectTrackViewModel? oldValue, SelectTrackViewModel? newValue)
+    {
+        oldValue?.IsSelected = false;
+
+        if (newValue is null)
+        {
+            return;
+        }
+
+        newValue.IsSelected = true;
+        newValue.EnsureBrowsing(RecentProducts.FirstOrDefault());
+    }
+
+    partial void OnSearchTermChanged(string? value)
+    {
+        RebuildGroups();
+    }
+
+    private void OnRouteTrackChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SelectTrackViewModel.SelectedTrack) || sender is not SelectTrackViewModel row)
+        {
+            return;
+        }
+
+        if (row.SelectedTrack is {} track)
+        {
+            Remember(track.Blueprint);
+        }
+
+        foreach (var group in Groups)
+        {
+            group.Refresh();
+        }
+
+        OnPropertyChanged(nameof(SummaryText));
+        ReplaceTracksCommand.NotifyCanExecuteChanged();
+    }
+
+    // Rows sharing a blueprint path, from other products, take the choice unless the user has chosen for them.
+    private void OnTrackChosen(SelectTrackViewModel source, Track? chosen)
+    {
+        if (!ApplyToMatching)
+        {
+            return;
+        }
+
+        foreach (var track in RouteTracks)
+        {
+            var isFollowing = track != source
+                && track.IsSameBlueprint(source)
+                && !track.HasOwnChoice;
+
+            if (isFollowing)
+            {
+                track.Follow(chosen);
+            }
+        }
+    }
+
+    private void OnReplaceStateChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender == Loading)
+        {
+            OnPropertyChanged(nameof(HasNoRouteTracks));
         }
 
         ReplaceTracksCommand.NotifyCanExecuteChanged();
     }
 
-    private void OnReplaceStateChanged(object? sender, PropertyChangedEventArgs e)
+    [RelayCommand]
+    private void SelectRouteTrack(SelectTrackViewModel track)
     {
-        ReplaceTracksCommand.NotifyCanExecuteChanged();
+        SelectedRouteTrack = track;
+    }
+
+    [RelayCommand]
+    private void BrowseRecent(RecentProduct product)
+    {
+        SelectedRouteTrack?.ShowProduct(product.Provider, product.Product);
     }
 
     [RelayCommand(CanExecute = nameof(CanReplaceTracks))]
@@ -91,18 +248,110 @@ public partial class ReplaceTrackViewModel : DialogViewModel<ReplaceTracksReques
         Close(request);
     }
 
+    private void Remember(Blueprint blueprint)
+    {
+        var product = new RecentProduct(blueprint.BlueprintSetIdProvider, blueprint.BlueprintSetIdProduct);
+        var index = RecentProducts.IndexOf(product);
+
+        if (index == 0)
+        {
+            return;
+        }
+
+        if (index > 0)
+        {
+            RecentProducts.RemoveAt(index);
+        }
+
+        RecentProducts.Insert(0, product);
+
+        if (RecentProducts.Count > MaxRecentProducts)
+        {
+            RecentProducts.RemoveAt(RecentProducts.Count - 1);
+        }
+    }
+
+    private int CountMatching(SelectTrackViewModel selected)
+    {
+        var count = 0;
+
+        foreach (var track in RouteTracks)
+        {
+            if (track != selected && track.IsSameBlueprint(selected))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    // Products with route tracks that are not installed come first, since those need a replacement.
+    private void RebuildGroups()
+    {
+        var term = SearchTerm?.Trim();
+
+        Groups = RouteTracks
+            .Where(track => string.IsNullOrEmpty(term) || track.Matches(term))
+            .GroupBy(track => track.ProductName)
+            .Select(group => new RouteTrackGroup(group.Key, group.OrderBy(track => track.Name, StringComparer.CurrentCultureIgnoreCase).ToList()))
+            .OrderByDescending(group => group.HasMissing)
+            .ThenBy(group => group.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
     private async Task<List<SelectTrackViewModel>> GetRouteTracks()
     {
         var blueprints = await _tracks.GetRouteTrackBlueprints(Route);
         var providers = _tracks.GetProviders();
+        var catalog = _catalog ?? throw new InvalidOperationException("route tracks are only loaded while active");
 
         return blueprints
-            .Select(blueprint => new SelectTrackViewModel(_tracks)
+            .Select(blueprint => new SelectTrackViewModel(catalog)
             {
                 Providers = providers,
                 RouteBlueprint = blueprint.Blueprint,
                 TrackCount = blueprint.Count,
+                IsInstalled = blueprint.IsInstalled,
+                DisplayName = blueprint.DisplayName,
             })
             .ToList();
+    }
+}
+
+public partial class RouteTrackGroup(string title, List<SelectTrackViewModel> tracks) : ObservableObject
+{
+    public string Title { get; } = title;
+
+    public List<SelectTrackViewModel> Tracks { get; } = tracks;
+
+    public bool HasMissing => Tracks.Exists(track => !track.IsInstalled);
+
+    // The whole product, or only some of its blueprints, may be missing.
+    public string? MissingText
+    {
+        get
+        {
+            var missing = Tracks.Count(track => !track.IsInstalled);
+
+            return missing == Tracks.Count
+                ? Strings.missing_asset_not_installed.CurrentValue
+                : string.Format(Strings.replace_track_some_missing.CurrentValue, missing);
+        }
+    }
+
+    public string ReplacedText
+    {
+        get
+        {
+            var replaced = Tracks.Count(track => track.SelectedTrack is not null);
+
+            return string.Format(Strings.replace_track_replaced_count.CurrentValue, replaced, Tracks.Count);
+        }
+    }
+
+    public void Refresh()
+    {
+        OnPropertyChanged(nameof(ReplacedText));
     }
 }

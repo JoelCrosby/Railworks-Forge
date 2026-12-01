@@ -1,3 +1,7 @@
+using System.Buffers;
+using System.Collections.Concurrent;
+using System.IO.Compression;
+
 using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
@@ -5,10 +9,27 @@ using RailworksForge.Core.Common;
 using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Serialization;
 
+using Serilog;
+
 namespace RailworksForge.Core.Routes;
 
 public class TrackService : ITrackService
 {
+    private const int MaxParallelConversions = 4;
+
+    private static readonly string[] TrackFolders = ["RailNetwork", "Track"];
+
+    private static readonly EnumerationOptions RecursiveInsensitive = new ()
+    {
+        MatchCasing = MatchCasing.CaseInsensitive,
+        RecurseSubdirectories = true,
+    };
+
+    // Track blueprints are a few kilobytes; anything far larger is not one, and is not worth reading.
+    private const int MaxBlueprintBytes = 4 * 1024 * 1024;
+
+    private static ReadOnlySpan<byte> TrackSectionClass => "cTrackSectionBlueprint"u8;
+
     public async Task ReplaceTracks(Route route, ReplaceTracksRequest request)
     {
         var document = await route.GetTrackDocument();
@@ -106,9 +127,22 @@ public class TrackService : ITrackService
         File.Copy(output.OutputPath, binaryDestination, true);
     }
 
-    public Task<List<TrackBlueprint>> GetRouteTrackBlueprints(Route route)
+    public async Task<List<TrackBlueprint>> GetRouteTrackBlueprints(Route route)
     {
-        return route.GetTrackBlueprints();
+        var blueprints = await route.GetTrackBlueprints();
+        var options = new ParallelOptions { MaxDegreeOfParallelism = MaxParallelConversions };
+
+        await Parallel.ForEachAsync(blueprints, options, async (blueprint, token) =>
+        {
+            blueprint.IsInstalled = blueprint.Blueprint.AcquisitionState is AcquisitionState.Found;
+
+            if (blueprint.IsInstalled && await ReadTrack(blueprint.Blueprint, token) is { Name.Length: > 0 } track)
+            {
+                blueprint.DisplayName = track.Name;
+            }
+        });
+
+        return blueprints;
     }
 
     public List<string> GetProviders()
@@ -121,117 +155,298 @@ public class TrackService : ITrackService
         return Paths.GetAssetProviderProducts(provider).ConvertAll(product => product.Name);
     }
 
-    public async Task<List<Track>> GetTracks(string providerName, string productName, CancellationToken cancellationToken)
+    public async Task<ProductTracks> GetTracks(string providerName, string productName, CancellationToken cancellationToken)
     {
         var product = new DirectoryInfo(Path.Join(Paths.GetAssetsDirectory(), providerName, productName));
-        var looseBlueprints = GetLooseTrackBlueprints(providerName, product);
-        var archivedBlueprints = GetArchivedTrackBlueprints(providerName, product);
-        var blueprints = looseBlueprints.Union(archivedBlueprints).ToList();
 
-        var tracks = new List<Track>();
+        // A loose file is what the game loads over an archived copy of the same blueprint.
+        var sources = GetLooseTrackBlueprints(providerName, product);
 
-        foreach (var blueprint in blueprints)
+        foreach (var (blueprint, binaryPath) in GetArchivedTrackBlueprints(providerName, product))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            using var document = await blueprint.GetXmlDocument();
-            var displayName = document.SelectLocalisedStringContent("cTrackSectionBlueprint DisplayName");
-            var name = document.SelectTextContent("Name");
-
-            var track = new Track
-            {
-                Blueprint = blueprint,
-                Name = string.IsNullOrEmpty(displayName) ? name : displayName,
-            };
-
-            tracks.Add(track);
+            sources.TryAdd(blueprint, binaryPath);
         }
 
-        return tracks.OrderBy(track => track.Name).ToList();
+        var tracks = new ConcurrentBag<Track>();
+        var unreadable = 0;
+        var options = new ParallelOptions
+        {
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = MaxParallelConversions,
+        };
+
+        await Parallel.ForEachAsync(sources, options, async (source, token) =>
+        {
+            try
+            {
+                if (await ReadTrack(source.Key, source.Value, token) is {} track)
+                {
+                    tracks.Add(track);
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // One unreadable blueprint should not hide the rest of the product's tracks.
+                Log.Warning(exception, "skipping track blueprint {Blueprint} that could not be read", source.Key.BlueprintId);
+                Interlocked.Increment(ref unreadable);
+            }
+        });
+
+        var sorted = tracks.ToList();
+
+        sorted.Sort(CompareTracks);
+
+        return new ProductTracks(sorted, unreadable);
     }
 
-    private static HashSet<Blueprint> GetLooseTrackBlueprints(string providerName, DirectoryInfo product)
+    private static async Task<Track?> ReadTrack(Blueprint blueprint, string binaryPath, CancellationToken cancellationToken)
     {
-        var networkBinaries = GetTrackBinaryPaths(Path.Join(product.FullName, "RailNetwork"));
-        var trackBinaries = GetTrackBinaryPaths(Path.Join(product.FullName, "Track"));
+        var converted = await Serz.Convert(binaryPath, cancellationToken);
 
-        return networkBinaries
-            .Concat(trackBinaries)
-            .Select(path =>
+        await using var file = File.OpenRead(converted.OutputPath);
+        using var document = await XmlParser.ParseDocumentAsync(file, cancellationToken);
+
+        return ReadTrack(blueprint, document);
+    }
+
+    private static async Task<Track?> ReadTrack(Blueprint blueprint, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        try
+        {
+            using var document = await blueprint.GetXmlDocument();
+
+            return ReadTrack(blueprint, document);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Log.Warning(exception, "could not read the name of track blueprint {Blueprint}", blueprint.BlueprintId);
+
+            return null;
+        }
+    }
+
+    // Track folders also hold scenery, loft and signal blueprints, which cannot be laid as track.
+    internal static Track? ReadTrack(Blueprint blueprint, IDocument document)
+    {
+        if (document.QuerySelector("cTrackSectionBlueprint") is not {} trackSection)
+        {
+            return null;
+        }
+
+        var displayName = trackSection.SelectLocalisedStringContent("DisplayName");
+
+        return new Track
+        {
+            Blueprint = blueprint,
+            Name = string.IsNullOrEmpty(displayName) ? document.SelectTextContent("Name") : displayName,
+        };
+    }
+
+    private static int CompareTracks(Track left, Track right)
+    {
+        var byName = string.Compare(left.Name, right.Name, StringComparison.CurrentCultureIgnoreCase);
+
+        return byName != 0 ? byName : string.CompareOrdinal(left.Blueprint.BlueprintId, right.Blueprint.BlueprintId);
+    }
+
+    // Maps each loose track blueprint to its binary.
+    internal static Dictionary<Blueprint, string> GetLooseTrackBlueprints(string providerName, DirectoryInfo product)
+    {
+        var blueprints = new Dictionary<Blueprint, string>(BlueprintComparer.IgnoreCase);
+
+        foreach (var folder in TrackFolders)
+        {
+            var directory = Paths.GetActualPathFromInsensitive(Path.Join(product.FullName, folder));
+
+            if (directory is null)
             {
-                var blueprintId = path
-                    .Replace(product.FullName, string.Empty)
-                    .TrimStart('/')
-                    .Replace('/', '\\')
-                    .Replace(".bin", ".xml");
+                continue;
+            }
 
-                return new Blueprint
+            foreach (var path in Directory.EnumerateFiles(directory, "*.bin", RecursiveInsensitive))
+            {
+                if (IsLooseTrackSection(path) is false)
                 {
-                    BlueprintId = blueprintId,
+                    continue;
+                }
+
+                var blueprint = new Blueprint
+                {
+                    BlueprintId = ToBlueprintId(Path.GetRelativePath(product.FullName, path)),
                     BlueprintSetIdProduct = product.Name,
                     BlueprintSetIdProvider = providerName,
                 };
-            })
-            .ToHashSet();
-    }
 
-    private static HashSet<Blueprint> GetArchivedTrackBlueprints(string providerName, DirectoryInfo product)
-    {
-        var archives = Directory.EnumerateFiles(product.FullName, "*.ap", SearchOption.TopDirectoryOnly);
-        var blueprints = new HashSet<Blueprint>();
-
-        foreach (var archive in archives)
-        {
-            var networkFiles = Archives.ListFilesInPath(archive, "RailNetwork/", string.Empty);
-            var trackFiles = Archives.ListFilesInPath(archive, "Track/", string.Empty);
-            var files = networkFiles.Concat(trackFiles).ToList();
-
-            // Matches the loose lookup: only binaries that sit in a directory with a track cross-section.
-            var trackDirectories = files
-                .Where(file => file.EndsWith(".XSec", StringComparison.OrdinalIgnoreCase))
-                .Select(file => Path.GetDirectoryName(file) ?? string.Empty)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            var trackBinaries = files.Where(file =>
-            {
-                var isBinary = file.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
-                var isInTrackDirectory = trackDirectories.Contains(Path.GetDirectoryName(file) ?? string.Empty);
-
-                return isBinary && isInTrackDirectory;
-            });
-
-            foreach (var file in trackBinaries)
-            {
-                var blueprintId = Path.ChangeExtension(file, ".xml").Replace('/', '\\');
-
-                blueprints.Add(new Blueprint
-                {
-                    BlueprintId = blueprintId,
-                    BlueprintSetIdProduct = product.Name,
-                    BlueprintSetIdProvider = providerName,
-                });
+                blueprints.TryAdd(blueprint, path);
             }
         }
 
         return blueprints;
     }
 
-    private static List<string> GetTrackBinaryPaths(string path)
+    // Maps each archived track blueprint to a copy in the cache, saved from the bytes already read to recognise it,
+    // so reading its name does not search the product's archives again.
+    internal static Dictionary<Blueprint, string> GetArchivedTrackBlueprints(string providerName, DirectoryInfo product)
     {
-        if (Paths.Exists(path) is false)
+        var blueprints = new Dictionary<Blueprint, string>(BlueprintComparer.IgnoreCase);
+
+        if (product.Exists is false)
         {
-            return [];
+            return blueprints;
         }
 
-        var xsecs = Directory.EnumerateFiles(path, "*.XSec", SearchOption.AllDirectories);
+        foreach (var archive in Directory.EnumerateFiles(product.FullName, "*.ap", RecursiveInsensitive))
+        {
+            try
+            {
+                AddArchivedTrackSections(blueprints, providerName, product, archive);
+            }
+            catch (Exception exception)
+            {
+                Log.Warning(exception, "skipping archive {Archive} that could not be read", archive);
+            }
+        }
 
-        var directories = xsecs
-            .Select(Path.GetDirectoryName)
-            .Where(x => string.IsNullOrEmpty(x) is false)!
-            .ToHashSet<string>();
+        return blueprints;
+    }
 
-        return directories
-            .SelectMany(d => Directory.EnumerateFiles(d, "*.bin", SearchOption.TopDirectoryOnly))
-            .ToList();
+    // Track blueprints are the binaries under the track folders whose class is a track section. Their cross-section
+    // may live in another product (a track pack can repoint a route's blueprints at its own), so nearby files say
+    // nothing. Serz binaries keep class names as plain text, so the bytes are checked without converting the file.
+    internal static bool IsTrackSectionBinary(ReadOnlySpan<byte> content)
+    {
+        return content.IndexOf(TrackSectionClass) >= 0;
+    }
+
+    private static bool IsLooseTrackSection(string path)
+    {
+        try
+        {
+            using var handle = File.OpenHandle(path);
+
+            var length = RandomAccess.GetLength(handle);
+
+            if (length > MaxBlueprintBytes)
+            {
+                return false;
+            }
+
+            var buffer = ArrayPool<byte>.Shared.Rent((int) length);
+
+            try
+            {
+                var read = RandomAccess.Read(handle, buffer.AsSpan(0, (int) length), 0);
+
+                return IsTrackSectionBinary(buffer.AsSpan(0, read));
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(exception, "skipping blueprint {Path} that could not be read", path);
+
+            return false;
+        }
+    }
+
+    // Reads an archive once. Entries are normally relative to the archive's own folder, but a nested archive may
+    // still store the full product-relative path.
+    private static void AddArchivedTrackSections(
+        Dictionary<Blueprint, string> blueprints,
+        string providerName,
+        DirectoryInfo product,
+        string archivePath)
+    {
+        var archiveDirectory = Path.GetDirectoryName(archivePath) ?? product.FullName;
+        var relativeDirectory = Path.GetRelativePath(product.FullName, archiveDirectory).Replace('\\', '/');
+        var prefix = relativeDirectory is "." ? string.Empty : relativeDirectory + "/";
+
+        using var archive = ZipFile.OpenRead(archivePath);
+
+        foreach (var entry in archive.Entries)
+        {
+            var isCandidate = entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)
+                && entry.Length <= MaxBlueprintBytes;
+
+            if (isCandidate is false)
+            {
+                continue;
+            }
+
+            var unixEntry = entry.FullName.Replace('\\', '/');
+            var isProductRelative = prefix.Length == 0 || unixEntry.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+            var productPath = isProductRelative ? unixEntry : prefix + unixEntry;
+
+            if (IsInTrackFolder(productPath) is false)
+            {
+                continue;
+            }
+
+            var blueprint = new Blueprint
+            {
+                BlueprintId = ToBlueprintId(productPath),
+                BlueprintSetIdProduct = product.Name,
+                BlueprintSetIdProvider = providerName,
+            };
+
+            if (blueprints.ContainsKey(blueprint) is false && SaveIfTrackSection(entry, blueprint.ArchivedBinaryCachePath))
+            {
+                blueprints.Add(blueprint, blueprint.ArchivedBinaryCachePath);
+            }
+        }
+    }
+
+    private static bool SaveIfTrackSection(ZipArchiveEntry entry, string destination)
+    {
+        var length = (int) entry.Length;
+        var buffer = ArrayPool<byte>.Shared.Rent(length);
+
+        try
+        {
+            using var stream = entry.Open();
+
+            var read = stream.ReadAtLeast(buffer.AsSpan(0, length), length, throwOnEndOfStream: false);
+            var content = buffer.AsSpan(0, read);
+
+            if (IsTrackSectionBinary(content) is false)
+            {
+                return false;
+            }
+
+            Archives.WriteExtractedEntry(entry, content, destination);
+
+            return true;
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    private static string ToBlueprintId(string productRelativeBinaryPath)
+    {
+        return Path.ChangeExtension(productRelativeBinaryPath, ".xml").Replace('/', '\\');
+    }
+
+    private static bool IsInTrackFolder(string productPath)
+    {
+        foreach (var folder in TrackFolders)
+        {
+            var isInFolder = productPath.Length > folder.Length
+                && productPath[folder.Length] == '/'
+                && productPath.StartsWith(folder, StringComparison.OrdinalIgnoreCase);
+
+            if (isInFolder)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

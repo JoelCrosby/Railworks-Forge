@@ -86,7 +86,9 @@ public class Blueprint
             throw new Exception($"unable to get blueprint xml for path {BlueprintBinaryPath}, product is not installed");
         }
 
-        var archives = Directory.EnumerateFiles(productDirectory, "*.ap", SearchOption.AllDirectories);
+        var archives = Cache.ProductArchives.GetOrAdd(
+            productDirectory,
+            directory => Directory.EnumerateFiles(directory, "*.ap", SearchOption.AllDirectories).ToList());
 
         foreach (var archive in archives)
         {
@@ -111,7 +113,7 @@ public class Blueprint
     }
 
     // Keyed by provider and product as well, since different products commonly ship the same relative path.
-    private string ArchivedBinaryCachePath => Path.Join(
+    internal string ArchivedBinaryCachePath => Path.Join(
         Paths.CacheOutputPath,
         "archived-blueprints",
         BlueprintSetIdProvider,

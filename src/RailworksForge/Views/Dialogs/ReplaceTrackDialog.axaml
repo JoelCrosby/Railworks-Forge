@@ -3,11 +3,11 @@
         xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
         xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
         xmlns:design="using:RailworksForge.DesignData"
-             xmlns:loading="using:RailworksForge.Views.Controls"
+        xmlns:loading="using:RailworksForge.Views.Controls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:RailworksForge.ViewModels"
-        xmlns:controls="using:RailworksForge.Views.Components"
+        xmlns:components="using:RailworksForge.Views.Components"
         xmlns:bh="using:RailworksForge.Behaviours"
         xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Xaml.Behaviors.Interactivity"
         mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="720"
@@ -15,6 +15,8 @@
         x:DataType="vm:ReplaceTrackViewModel"
         Width="1280"
         Height="720"
+        MinWidth="960"
+        MinHeight="560"
         WindowStartupLocation="CenterOwner"
         Title="{echoes:Translate {x:Static translations:Strings.replace_track_title}}">
 
@@ -22,114 +24,289 @@
         <x:Static Member="design:DesignViewModels.ReplaceTrack" />
     </Design.DataContext>
 
+    <Window.Styles>
+        <!-- Route tracks on the left: the selected one is tinted with the accent. -->
+        <Style Selector="Button.route-track">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="Margin" Value="8,0,8,2" />
+        </Style>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <Style Selector="Button.route-track:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HeaderHoverBrush}" />
+        </Style>
+
+        <Style Selector="Button.route-track.selected">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+        </Style>
+
+        <Style Selector="Button.route-track.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+        </Style>
+
+        <!-- Track blueprints on the right, picked like radio buttons. -->
+        <Style Selector="Button.track-option">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+        </Style>
+
+        <Style Selector="Button.track-option:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HeaderHoverBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+
+        <Style Selector="Button.track-option.selected">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <Style Selector="Button.track-option.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <Style Selector="Ellipse.state">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Fill" Value="{DynamicResource ControlBorderBrush}" />
+        </Style>
+
+        <Style Selector="Ellipse.state.replaced">
+            <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <Style Selector="Ellipse.state.missing">
+            <Setter Property="Fill" Value="{DynamicResource WarningForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.status">
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <Style Selector="TextBlock.status.replaced">
+            <Setter Property="Foreground" Value="{DynamicResource AccentSubtleForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.status.missing">
+            <Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.mono">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <Style Selector="SelectableTextBlock.mono">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style Selector="AutoCompleteBox">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="IsTextCompletionEnabled" Value="True" />
+            <Setter Property="FilterMode" Value="Contains" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
         <Border Grid.Row="0" Padding="24,16" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="2">
                 <TextBlock FontWeight="SemiBold" FontSize="{StaticResource SubtitleFontSize}" Text="{echoes:Translate {x:Static translations:Strings.replace_tracks}}" />
+                <TextBlock Classes="muted" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
         </Border>
 
-        <loading:LoadingState Grid.Row="1" Grid.RowSpan="2" DataContext="{Binding Loading}" />
+        <loading:LoadingState Grid.Row="1" DataContext="{Binding Loading}" />
 
-        <Grid Grid.Row="1" ColumnDefinitions="*,12,*" IsVisible="{Binding !IsLoading}" Margin="12,24,12,12">
+        <components:EmptyState Grid.Row="1" Icon="Route" IsVisible="{Binding HasNoRouteTracks}"
+                               Title="{echoes:Translate {x:Static translations:Strings.replace_track_no_route_tracks}}" />
 
-            <Grid.Styles>
-                <Style Selector="TextBlock">
-                    <Setter Property="FontWeight" Value="Bold" />
-                    <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
-                    <Setter Property="Opacity" Value="0.7" />
-                </Style>
-            </Grid.Styles>
+        <Grid Grid.Row="1" ColumnDefinitions="380,*" IsVisible="{Binding HasRouteTracks}">
 
-            <TextBlock Grid.Column="0" Text="{echoes:Translate {x:Static translations:Strings.route_track}}" Margin="8,0,0,0" />
-            <Grid Grid.Column="2" ColumnDefinitions="*,8,*,8,2*">
-                <TextBlock Grid.Column="0" Text="{echoes:Translate {x:Static translations:Strings.provider}}" />
-                <TextBlock Grid.Column="2" Text="{echoes:Translate {x:Static translations:Strings.product}}" />
-                <TextBlock Grid.Column="4" Text="{echoes:Translate {x:Static translations:Strings.track_blueprint}}" />
-            </Grid>
+            <!-- Route tracks, grouped by the product they come from. -->
+            <Border Grid.Column="0" Background="{DynamicResource SurfaceSunkenBrush}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DividerBrush}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Padding="16,12" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
+                        <components:SearchBox Width="NaN" HorizontalAlignment="Stretch"
+                                              Placeholder="{echoes:Translate {x:Static translations:Strings.replace_track_filter}}"
+                                              Text="{Binding SearchTerm}" />
+                    </Border>
+
+                    <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding Groups}" Margin="0,4,0,12">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:RouteTrackGroup">
+                                    <StackPanel>
+                                        <DockPanel Margin="16,12,16,6">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Classes="caption" Foreground="{DynamicResource WarningForegroundBrush}" IsVisible="{Binding HasMissing}"
+                                                           Text="{Binding MissingText}" />
+                                                <TextBlock Classes="caption muted" Text="{Binding ReplacedText}" />
+                                            </StackPanel>
+                                            <TextBlock Classes="group-label" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+
+                                        <ItemsControl ItemsSource="{Binding Tracks}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:SelectTrackViewModel">
+                                                    <Button Classes="route-track" Classes.selected="{Binding IsSelected}"
+                                                            Command="{Binding $parent[Window].((vm:ReplaceTrackViewModel)DataContext).SelectRouteTrackCommand, FallbackValue={x:Null}}"
+                                                            CommandParameter="{Binding}"
+                                                            ToolTip.Tip="{Binding Source}">
+                                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                            <Ellipse Grid.Column="0" Classes="state" Classes.replaced="{Binding IsReplaced}" Classes.missing="{Binding IsMissing}" VerticalAlignment="Center" />
+                                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                                <TextBlock FontWeight="Medium" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Classes="status" Classes.replaced="{Binding IsReplaced}" Classes.missing="{Binding IsMissing}" Text="{Binding ReplacementText}" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2" Classes="caption muted" VerticalAlignment="Center" Text="{Binding TrackCount, StringFormat={}{0:N0}}" />
+                                                        </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- The selected route track and a browser for its replacement. -->
+            <DockPanel Grid.Column="1" DataContext="{Binding SelectedRouteTrack}" x:DataType="vm:SelectTrackViewModel" IsVisible="{Binding $parent[Window].((vm:ReplaceTrackViewModel)DataContext).HasSelectedRouteTrack, FallbackValue=False}">
+                <Border DockPanel.Dock="Top" Padding="24,16" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
+                    <StackPanel Spacing="6">
+                        <DockPanel>
+                            <components:Badge DockPanel.Dock="Right" Classes="warning" VerticalAlignment="Center" IsVisible="{Binding !IsInstalled}"
+                                              Content="{echoes:Translate {x:Static translations:Strings.missing_asset_not_installed}}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="group-label" VerticalAlignment="Center" Text="{echoes:Translate {x:Static translations:Strings.replace_track_replacing}}" />
+                                <TextBlock Classes="heading" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding SectionsText, StringFormat={}· {0}}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <SelectableTextBlock Classes="mono" Text="{Binding Source}" />
+                    </StackPanel>
+                </Border>
+
+                <Border DockPanel.Dock="Top" Padding="24,14" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
+                    <Grid ColumnDefinitions="220,260,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Classes="field-label muted" Text="{echoes:Translate {x:Static translations:Strings.provider}}" />
+                            <AutoCompleteBox PlaceholderText="{echoes:Translate {x:Static translations:Strings.select_provider}}"
+                                             ItemsSource="{Binding Providers}"
+                                             SelectedItem="{Binding SelectedProvider}">
+                                <i:Interaction.Behaviors>
+                                    <bh:AutoCompleteBehaviour />
+                                </i:Interaction.Behaviors>
+                            </AutoCompleteBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Classes="field-label muted" Text="{echoes:Translate {x:Static translations:Strings.product}}" />
+                            <AutoCompleteBox PlaceholderText="{echoes:Translate {x:Static translations:Strings.select_product}}"
+                                             ItemsSource="{Binding Products}"
+                                             SelectedItem="{Binding SelectedProduct}"
+                                             IsEnabled="{Binding SelectedProvider, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <i:Interaction.Behaviors>
+                                    <bh:AutoCompleteBehaviour />
+                                </i:Interaction.Behaviors>
+                            </AutoCompleteBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding $parent[Window].((vm:ReplaceTrackViewModel)DataContext).HasRecentProducts, FallbackValue=False}">
+                            <TextBlock Classes="field-label muted" Text="{echoes:Translate {x:Static translations:Strings.replace_track_recent}}" />
+                            <ItemsControl ItemsSource="{Binding $parent[Window].((vm:ReplaceTrackViewModel)DataContext).RecentProducts, FallbackValue={x:Null}}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="vm:RecentProduct">
+                                        <Button Classes="chip" Content="{Binding Title}"
+                                                Command="{Binding $parent[Window].((vm:ReplaceTrackViewModel)DataContext).BrowseRecentCommand, FallbackValue={x:Null}}"
+                                                CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <DockPanel DockPanel.Dock="Top" Margin="24,12,24,8">
+                    <Button DockPanel.Dock="Right" Classes="small" Margin="12,0,0,0" VerticalAlignment="Center"
+                            IsVisible="{Binding IsReplaced}" Command="{Binding KeepCurrentCommand}"
+                            Content="{echoes:Translate {x:Static translations:Strings.replace_track_keep_current}}" />
+                    <components:SearchBox Width="NaN" HorizontalAlignment="Stretch" IsEnabled="{Binding HasLoadedTracks}"
+                                          Placeholder="{Binding TrackSearchPlaceholder}"
+                                          Text="{Binding TrackSearchTerm}" />
+                </DockPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="6" Margin="24,0,24,10" IsVisible="{Binding HasUnreadableTracks}">
+                    <components:LucideIcon Icon="TriangleAlert" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource WarningForegroundBrush}" />
+                    <TextBlock Classes="caption" Foreground="{DynamicResource WarningForegroundBrush}" Text="{Binding UnreadableTracksText}" />
+                </StackPanel>
+
+                <Panel>
+                    <loading:LoadingState Classes="compact" VerticalAlignment="Top" Margin="24,8" DataContext="{Binding Loading}" />
+
+                    <components:EmptyState Icon="Package" IsVisible="{Binding IsChoosingProduct}"
+                                           Title="{echoes:Translate {x:Static translations:Strings.replace_track_choose_product}}" />
+
+                    <components:EmptyState Icon="SearchX" IsVisible="{Binding HasNoTracks}"
+                                           Title="{echoes:Translate {x:Static translations:Strings.replace_track_no_tracks}}" />
+
+                    <ScrollViewer Padding="16,0,16,12">
+                        <ItemsControl ItemsSource="{Binding Tracks}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:TrackOption">
+                                    <Button Classes="track-option" Classes.selected="{Binding IsSelected}"
+                                            Command="{Binding $parent[ItemsControl].((vm:SelectTrackViewModel)DataContext).ChooseTrackCommand, FallbackValue={x:Null}}"
+                                            CommandParameter="{Binding}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                            <Panel Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center">
+                                                <Ellipse Stroke="{DynamicResource ControlBorderBrush}" StrokeThickness="2" IsVisible="{Binding !IsSelected}" />
+                                                <Ellipse Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" IsVisible="{Binding IsSelected}" />
+                                                <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" IsVisible="{Binding IsSelected}" />
+                                            </Panel>
+                                            <TextBlock Grid.Column="1" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="2" Classes="mono" VerticalAlignment="Center" MaxWidth="360" Text="{Binding BlueprintId}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Panel>
+            </DockPanel>
         </Grid>
 
-        <Border Grid.Row="2" Margin="12" IsVisible="{Binding !IsLoading}">
-            <ScrollViewer>
-                <Border Margin="0,0,24,0">
-                    <ItemsControl ItemsSource="{Binding RouteTracks}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Margin="0,0,0,12" BorderThickness="1" BorderBrush="{DynamicResource DividerBrush}" Padding="12,8" CornerRadius="6">
-                                    <Grid ColumnDefinitions="*,12,*">
-                                        <StackPanel Grid.Column="0" Spacing="8" Orientation="Horizontal">
-                                            <TextBlock FontWeight="Bold" VerticalAlignment="Center" Text="{Binding RouteBlueprint.BlueprintSetIdProvider}" />
-                                            <TextBlock FontWeight="Bold" VerticalAlignment="Center" Text="{Binding RouteBlueprint.BlueprintSetIdProduct}" />
-                                            <TextBlock VerticalAlignment="Center" Text="{Binding RouteBlueprint.BlueprintId}" />
-                                            <TextBlock VerticalAlignment="Center">
-                                                <Run Text="(" />
-                                                <Run FontWeight="Bold" Text="{Binding TrackCount}" />
-                                                <Run Text=")" />
-                                            </TextBlock>
-                                        </StackPanel>
+        <Border Grid.Row="2" Height="64" Padding="24,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}" Background="{DynamicResource SurfaceRaisedBrush}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Classes="muted" VerticalAlignment="Center" Margin="0,0,8,0" Text="{Binding SummaryText}" IsVisible="{Binding HasRouteTracks}" />
+                    <Button Command="{Binding DismissCommand}" Content="{echoes:Translate {x:Static translations:Strings.cancel}}" />
+                    <Button Classes="primary" Command="{Binding ReplaceTracksCommand}" Content="{echoes:Translate {x:Static translations:Strings.replace_tracks}}" />
+                </StackPanel>
 
-                                        <Grid ColumnDefinitions="*,8,*,8,2*" Grid.Column="2"  HorizontalAlignment="Stretch">
-                                            <loading:LoadingState Classes="compact" Grid.ColumnSpan="5" DataContext="{Binding Loading}" />
-                                            <AutoCompleteBox
-                                                Grid.Column="0"
-                                                Height="32"
-                                                IsTextCompletionEnabled="True"
-                                                FilterMode="Contains"
-                                                PlaceholderText="{echoes:Translate {x:Static translations:Strings.select_provider}}"
-                                                ItemsSource="{Binding Providers}"
-                                                SelectedItem="{Binding SelectedProvider}"
-                                            >
-                                                <i:Interaction.Behaviors>
-                                                    <bh:AutoCompleteBehaviour/>
-                                                </i:Interaction.Behaviors>
-                                            </AutoCompleteBox>
-
-                                            <AutoCompleteBox
-                                                Grid.Column="2"
-                                                Height="32"
-                                                IsTextCompletionEnabled="True"
-                                                FilterMode="Contains"
-                                                PlaceholderText="{echoes:Translate {x:Static translations:Strings.select_product}}"
-                                                ItemsSource="{Binding Products}"
-                                                SelectedItem="{Binding SelectedProduct}"
-                                                IsEnabled="{Binding SelectedProvider, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                            >
-                                                <i:Interaction.Behaviors>
-                                                    <bh:AutoCompleteBehaviour/>
-                                                </i:Interaction.Behaviors>
-                                            </AutoCompleteBox>
-
-                                            <AutoCompleteBox
-                                                Grid.Column="4"
-                                                Height="32"
-                                                IsTextCompletionEnabled="True"
-                                                FilterMode="Contains"
-                                                PlaceholderText="{echoes:Translate {x:Static translations:Strings.select_track_blueprint}}"
-                                                ItemsSource="{Binding Tracks}"
-                                                SelectedItem="{Binding SelectedTrack}"
-                                                IsEnabled="{Binding SelectedProduct, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                            >
-                                                <i:Interaction.Behaviors>
-                                                    <bh:AutoCompleteBehaviour/>
-                                                </i:Interaction.Behaviors>
-                                            </AutoCompleteBox>
-
-                                        </Grid>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Border>
-            </ScrollViewer>
-        </Border>
-
-        <Border Grid.Row="3" Height="64" Padding="24,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}">
-            <StackPanel  Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                <Button Command="{Binding DismissCommand}" Content="{echoes:Translate {x:Static translations:Strings.cancel}}" />
-                <Button Command="{Binding ReplaceTracksCommand}" Content="{echoes:Translate {x:Static translations:Strings.replace_tracks}}" />
-            </StackPanel>
+                <CheckBox VerticalAlignment="Center" IsVisible="{Binding HasMatching}" IsChecked="{Binding ApplyToMatching}" Content="{Binding ApplyToMatchingText}" />
+            </DockPanel>
         </Border>
     </Grid>
 </Window>
