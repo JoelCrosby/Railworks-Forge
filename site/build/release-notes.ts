@@ -52,8 +52,9 @@ function rehypePrefixHashLinks(prefix: string) {
 }
 
 function rehypeShortenRepositoryLinks(repositoryUrl: string) {
-  const issuePattern = new RegExp(`^${escapeRegExp(repositoryUrl)}/(?:pull|issues)/(\\d+)$`);
-  const comparePattern = new RegExp(`^${escapeRegExp(repositoryUrl)}/compare/(.+)$`);
+  // GitHub treats owner and repository names case-insensitively, and older links may use a previous casing.
+  const issuePattern = new RegExp(`^${escapeRegExp(repositoryUrl)}/(?:pull|issues)/(\\d+)$`, 'i');
+  const comparePattern = new RegExp(`^${escapeRegExp(repositoryUrl)}/compare/(.+)$`, 'i');
 
   return (tree: Root) => {
     visit(tree, 'element', (node: Element) => {

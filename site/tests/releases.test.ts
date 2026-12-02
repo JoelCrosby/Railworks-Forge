@@ -28,7 +28,7 @@ describe('parseReleases', () => {
     expect(latest.assets).toEqual([
       {
         name: 'railworks-forge-0.2.0-win-x64.zip',
-        url: 'https://github.com/JoelCrosby/railworks-forge/releases/download/v0.2.0/railworks-forge-0.2.0-win-x64.zip',
+        url: 'https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.2.0/railworks-forge-0.2.0-win-x64.zip',
         size: 43057152,
         platform: 'windows',
         architecture: 'x64',
@@ -36,7 +36,7 @@ describe('parseReleases', () => {
       },
       {
         name: 'railworks-forge-0.2.0-linux-x64.tar.gz',
-        url: 'https://github.com/JoelCrosby/railworks-forge/releases/download/v0.2.0/railworks-forge-0.2.0-linux-x64.tar.gz',
+        url: 'https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.2.0/railworks-forge-0.2.0-linux-x64.tar.gz',
         size: 45350912,
         platform: 'linux',
         architecture: 'x64',
@@ -99,12 +99,12 @@ describe('fetchReleases', () => {
 
     vi.stubGlobal('fetch', fetchMock);
 
-    const releases = await fetchReleases({ repository: 'JoelCrosby/railworks-forge', token: 't' });
+    const releases = await fetchReleases({ repository: 'JoelCrosby/Railworks-Forge', token: 't' });
     const [apiUrl, apiInit] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     const apiHeaders = new Headers(apiInit.headers);
 
     expect(apiUrl).toBe(
-      'https://api.github.com/repos/JoelCrosby/railworks-forge/releases?per_page=100',
+      'https://api.github.com/repos/JoelCrosby/Railworks-Forge/releases?per_page=100',
     );
     expect(apiHeaders.get('Authorization')).toBe('Bearer t');
     expect(releases[0].assets[0].sha256).toMatch(/^a71e5d/);
@@ -114,7 +114,7 @@ describe('fetchReleases', () => {
   it('fails when GitHub returns an error', async () => {
     vi.stubGlobal('fetch', async () => new Response('limited', { status: 403 }));
 
-    await expect(fetchReleases({ repository: 'JoelCrosby/railworks-forge' })).rejects.toThrow(
+    await expect(fetchReleases({ repository: 'JoelCrosby/Railworks-Forge' })).rejects.toThrow(
       'GitHub returned 403',
     );
   });

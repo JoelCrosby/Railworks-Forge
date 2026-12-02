@@ -194,7 +194,7 @@ public sealed class SettingsViewModelTests : IDisposable
         settings.OpenSourceCodeCommand.Execute(null);
 
         _launcher.Received(1).OpenUri("https://railworksforge.com");
-        _launcher.Received(1).OpenUri("https://github.com/JoelCrosby/railworks-forge");
+        _launcher.Received(1).OpenUri("https://github.com/JoelCrosby/Railworks-Forge");
     }
 
     [Fact]

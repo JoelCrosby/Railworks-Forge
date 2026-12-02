@@ -12,7 +12,7 @@ export interface SearchLabels {
 }
 
 const siteUrl = 'https://railworksforge.com';
-const repositoryUrl = 'https://github.com/JoelCrosby/railworks-forge';
+const repositoryUrl = 'https://github.com/JoelCrosby/Railworks-Forge';
 
 export const site = {
   name: 'Railworks Forge',

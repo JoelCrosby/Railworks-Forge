@@ -1,4 +1,4 @@
-[![.NET Core Desktop](https://github.com/JoelCrosby/railworks-forge/actions/workflows/dotnet-desktop.yml/badge.svg)](https://github.com/JoelCrosby/railworks-forge/actions/workflows/dotnet-desktop.yml)
+[![.NET Core Desktop](https://github.com/JoelCrosby/Railworks-Forge/actions/workflows/dotnet-desktop.yml/badge.svg)](https://github.com/JoelCrosby/Railworks-Forge/actions/workflows/dotnet-desktop.yml)
 
 # Railworks Forge
 
@@ -18,7 +18,7 @@ The [documentation](https://railworksforge.com/docs) covers installation, each f
 
 ## Download
 
-Windows and Linux builds are attached to each [GitHub release](https://github.com/JoelCrosby/railworks-forge/releases). Extract the archive and run `railworks-forge` (`RailworksForge.exe` on Windows).
+Windows and Linux builds are attached to each [GitHub release](https://github.com/JoelCrosby/Railworks-Forge/releases). Extract the archive and run `railworks-forge` (`RailworksForge.exe` on Windows).
 
 You need a RailWorks installation with its `Assets` and `Content` folders. Saving XML back to BIN uses its `serz64.exe`, which runs through Wine on Linux.
 

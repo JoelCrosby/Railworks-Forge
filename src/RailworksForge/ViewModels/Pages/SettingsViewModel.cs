@@ -50,7 +50,7 @@ public partial class SettingsViewModel : ViewModelBase
         new ("fr-FR", "Français"),
     ];
 
-    private const string SourceCodeUri = "https://github.com/JoelCrosby/railworks-forge";
+    private const string SourceCodeUri = "https://github.com/JoelCrosby/Railworks-Forge";
 
     private const string WebsiteUri = "https://railworksforge.com";
 

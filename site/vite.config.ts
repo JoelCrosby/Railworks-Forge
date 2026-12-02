@@ -12,7 +12,7 @@ import { remarkHeadings } from './build/remark-headings.ts';
 export default defineConfig({
   plugins: [
     releasesPlugin({
-      repository: process.env.GITHUB_REPOSITORY ?? 'JoelCrosby/railworks-forge',
+      repository: process.env.GITHUB_REPOSITORY ?? 'JoelCrosby/Railworks-Forge',
       token: process.env.GITHUB_TOKEN,
       fixturePath: process.env.RELEASES_FIXTURE,
     }),

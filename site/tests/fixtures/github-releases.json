@@ -6,7 +6,7 @@
     "draft": true,
     "prerelease": false,
     "published_at": null,
-    "html_url": "https://github.com/JoelCrosby/railworks-forge/releases/tag/untagged-1",
+    "html_url": "https://github.com/JoelCrosby/Railworks-Forge/releases/tag/untagged-1",
     "assets": []
   },
   {
@@ -16,16 +16,16 @@
     "draft": false,
     "prerelease": false,
     "published_at": "2026-11-14T10:00:00Z",
-    "html_url": "https://github.com/JoelCrosby/railworks-forge/releases/tag/v0.1.0",
+    "html_url": "https://github.com/JoelCrosby/Railworks-Forge/releases/tag/v0.1.0",
     "assets": [
       {
         "name": "railworks-forge-0.1.0-linux-x64.tar.gz",
-        "browser_download_url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.1.0/railworks-forge-0.1.0-linux-x64.tar.gz",
+        "browser_download_url": "https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.1.0/railworks-forge-0.1.0-linux-x64.tar.gz",
         "size": 45213184
       },
       {
         "name": "railworks-forge-0.1.0-win-x64.zip",
-        "browser_download_url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.1.0/railworks-forge-0.1.0-win-x64.zip",
+        "browser_download_url": "https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.1.0/railworks-forge-0.1.0-win-x64.zip",
         "size": 42991616
       }
     ]
@@ -37,7 +37,7 @@
     "draft": false,
     "prerelease": true,
     "published_at": "2026-12-01T09:00:00Z",
-    "html_url": "https://github.com/JoelCrosby/railworks-forge/releases/tag/v0.3.0-beta.1",
+    "html_url": "https://github.com/JoelCrosby/Railworks-Forge/releases/tag/v0.3.0-beta.1",
     "assets": []
   },
   {
@@ -47,26 +47,26 @@
     "draft": false,
     "prerelease": false,
     "published_at": "2026-11-28T16:30:00Z",
-    "html_url": "https://github.com/JoelCrosby/railworks-forge/releases/tag/v0.2.0",
+    "html_url": "https://github.com/JoelCrosby/Railworks-Forge/releases/tag/v0.2.0",
     "assets": [
       {
         "name": "railworks-forge-0.2.0-win-x64.zip",
-        "browser_download_url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.2.0/railworks-forge-0.2.0-win-x64.zip",
+        "browser_download_url": "https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.2.0/railworks-forge-0.2.0-win-x64.zip",
         "size": 43057152
       },
       {
         "name": "railworks-forge-0.2.0-linux-x64.tar.gz",
-        "browser_download_url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.2.0/railworks-forge-0.2.0-linux-x64.tar.gz",
+        "browser_download_url": "https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.2.0/railworks-forge-0.2.0-linux-x64.tar.gz",
         "size": 45350912
       },
       {
         "name": "SHA256SUMS",
-        "browser_download_url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.2.0/SHA256SUMS",
+        "browser_download_url": "https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.2.0/SHA256SUMS",
         "size": 196
       },
       {
         "name": "notes.txt",
-        "browser_download_url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.2.0/notes.txt",
+        "browser_download_url": "https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.2.0/notes.txt",
         "size": 12
       }
     ]

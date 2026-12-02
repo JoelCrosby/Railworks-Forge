@@ -4,7 +4,7 @@ pkgver=r0.0000000
 pkgrel=1
 pkgdesc="Program for managing Railworks assets, scenarios and locomotives"
 arch=(x86_64)
-url="https://github.com/JoelCrosby/railworks-forge"
+url="https://github.com/JoelCrosby/Railworks-Forge"
 license=('MIT')
 depends=(icu fontconfig)
 # The .NET 11 SDK isn't listed: Arch's dotnet-sdk is older, so build() uses whichever dotnet is on PATH.

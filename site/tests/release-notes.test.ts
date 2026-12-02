@@ -3,7 +3,7 @@ import { renderReleaseNotes } from '../build/release-notes';
 import { publishReleases } from '../build/releases-plugin';
 import type { Release } from '../src/lib/releases/types';
 
-const repositoryUrl = 'https://github.com/JoelCrosby/railworks-forge';
+const repositoryUrl = 'https://github.com/JoelCrosby/Railworks-Forge';
 const render = (markdown: string) => {
   return renderReleaseNotes(markdown, { idPrefix: 'v1.0.0-', repositoryUrl });
 };
@@ -78,6 +78,12 @@ describe('renderReleaseNotes', () => {
     expect(html).toContain(
       `<a href="${repositoryUrl}/compare/v0.1.0...v0.2.0">v0.1.0...v0.2.0</a>`,
     );
+  });
+
+  it('shortens repository links whatever their letter case', async () => {
+    const html = await render('https://github.com/joelcrosby/railworks-forge/pull/7');
+
+    expect(html).toContain('>#7</a>');
   });
 
   it('links mentions to GitHub profiles, but not inside code or email addresses', async () => {

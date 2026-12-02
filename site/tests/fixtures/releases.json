@@ -5,11 +5,11 @@
     "name": "Route tools and images",
     "notes": "## New\n\n- Change a route's image from the routes page.\n- Route tools and copy options in the routes context menu.\n\n## Fixed\n\n- Names outside the Basic Multilingual Plane now read correctly from SERZ files.",
     "publishedAt": "2026-11-28T16:30:00Z",
-    "url": "https://github.com/JoelCrosby/railworks-forge/releases/tag/v0.2.0",
+    "url": "https://github.com/JoelCrosby/Railworks-Forge/releases/tag/v0.2.0",
     "assets": [
       {
         "name": "railworks-forge-0.2.0-win-x64.zip",
-        "url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.2.0/railworks-forge-0.2.0-win-x64.zip",
+        "url": "https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.2.0/railworks-forge-0.2.0-win-x64.zip",
         "size": 43057152,
         "platform": "windows",
         "architecture": "x64",
@@ -18,7 +18,7 @@
       },
       {
         "name": "railworks-forge-0.2.0-linux-x64.tar.gz",
-        "url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.2.0/railworks-forge-0.2.0-linux-x64.tar.gz",
+        "url": "https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.2.0/railworks-forge-0.2.0-linux-x64.tar.gz",
         "size": 45350912,
         "platform": "linux",
         "architecture": "x64",
@@ -33,11 +33,11 @@
     "name": "v0.1.0",
     "notes": "First release.",
     "publishedAt": "2026-11-14T10:00:00Z",
-    "url": "https://github.com/JoelCrosby/railworks-forge/releases/tag/v0.1.0",
+    "url": "https://github.com/JoelCrosby/Railworks-Forge/releases/tag/v0.1.0",
     "assets": [
       {
         "name": "railworks-forge-0.1.0-win-x64.zip",
-        "url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.1.0/railworks-forge-0.1.0-win-x64.zip",
+        "url": "https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.1.0/railworks-forge-0.1.0-win-x64.zip",
         "size": 42991616,
         "platform": "windows",
         "architecture": "x64",
@@ -45,7 +45,7 @@
       },
       {
         "name": "railworks-forge-0.1.0-linux-x64.tar.gz",
-        "url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.1.0/railworks-forge-0.1.0-linux-x64.tar.gz",
+        "url": "https://github.com/JoelCrosby/Railworks-Forge/releases/download/v0.1.0/railworks-forge-0.1.0-linux-x64.tar.gz",
         "size": 45213184,
         "platform": "linux",
         "architecture": "x64",
