@@ -19,7 +19,7 @@ export function StepList(props: StepListProps) {
 function StepItem(props: { step: Step; number: number }) {
   return (
     <li class="min-w-0 border-line p-5.5 not-last:border-b md:not-last:border-r md:not-last:border-b-0">
-      <span class="font-mono text-[11.5px] text-text-faint" aria-hidden="true">
+      <span class="font-mono text-[11.5px] text-text-faint" aria-hidden="true" data-pagefind-ignore>
         Step {props.number}
       </span>
       <h3 class="mt-2.5 mb-1.5 text-[15px] font-medium">{props.step.title}</h3>

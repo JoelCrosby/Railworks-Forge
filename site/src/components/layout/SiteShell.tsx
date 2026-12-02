@@ -16,7 +16,7 @@ export function SiteShell(props: SiteShellProps) {
         Skip to content
       </a>
       {props.header}
-      <main class="flex-1" id="content">
+      <main class="flex-1" id="content" data-pagefind-body>
         {props.children}
       </main>
       {props.footer}

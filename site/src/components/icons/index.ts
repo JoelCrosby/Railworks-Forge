@@ -7,5 +7,6 @@ export type { IconProps } from './IconProps';
 export { InfoIcon } from './InfoIcon';
 export { LinuxIcon } from './LinuxIcon';
 export { LogoMark } from './LogoMark';
+export { SearchIcon } from './SearchIcon';
 export { WarningIcon } from './WarningIcon';
 export { WindowsIcon } from './WindowsIcon';

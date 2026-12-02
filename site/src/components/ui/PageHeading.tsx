@@ -13,7 +13,9 @@ export function PageHeading(props: PageHeadingProps) {
   return (
     <header class="flex flex-col gap-4 py-14 sm:py-20">
       <Show when={props.eyebrow}>
-        <span class="font-mono text-xs tracking-wide text-accent-soft">{props.eyebrow}</span>
+        <span class="font-mono text-xs tracking-wide text-accent-soft" data-pagefind-ignore>
+          {props.eyebrow}
+        </span>
       </Show>
       <h1 class="font-display text-heading font-light">{props.title}</h1>
       <Show when={props.description}>

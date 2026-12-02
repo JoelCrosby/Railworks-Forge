@@ -20,7 +20,7 @@ export function InlineList(props: InlineListProps) {
 function InlineListItem(props: { item: string }) {
   return (
     <li>
-      <span class="mr-2 font-mono text-accent-soft" aria-hidden="true">
+      <span class="mr-2 font-mono text-accent-soft" aria-hidden="true" data-pagefind-ignore>
         +
       </span>
       {props.item}

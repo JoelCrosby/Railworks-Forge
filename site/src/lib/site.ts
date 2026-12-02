@@ -1,5 +1,16 @@
 import type { LinkGroup, SiteLink } from './links';
 
+export interface SearchLabels {
+  dialogLabel: string;
+  inputLabel: string;
+  placeholder: string;
+  idle: string;
+  loading: string;
+  empty: string;
+  unavailable: string;
+  results: string;
+}
+
 const repositoryUrl = 'https://github.com/JoelCrosby/railworks-forge';
 
 export const site = {
@@ -10,6 +21,16 @@ export const site = {
   repositoryUrl,
   disclaimer:
     'Not affiliated with Dovetail Games. Train Simulator and RailWorks are trademarks of Dovetail Games.',
+  search: {
+    dialogLabel: 'Search the site',
+    inputLabel: 'Search',
+    placeholder: 'Search the documentation, downloads and changelog',
+    idle: 'Type to search the documentation, downloads and changelog.',
+    loading: 'Searching…',
+    empty: 'No pages match this search.',
+    unavailable: 'Search is unavailable at the moment. Try again shortly.',
+    results: 'Search results',
+  } satisfies SearchLabels,
   primaryAction: { label: 'Download', href: '/download' } satisfies SiteLink,
   navigation: [
     { label: 'Download', href: '/download' },

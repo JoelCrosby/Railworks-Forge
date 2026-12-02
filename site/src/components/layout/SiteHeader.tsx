@@ -1,3 +1,4 @@
+import type { JSX } from 'solid-js';
 import { ArrowRightIcon, GitHubIcon } from '~/components/icons';
 import { Brand, Button, Container, LinkList, SmartLink } from '~/components/ui';
 import type { SiteLink } from '~/lib/links';
@@ -7,6 +8,7 @@ export interface SiteHeaderProps {
   navigation: SiteLink[];
   repositoryUrl: string;
   action: SiteLink;
+  search?: JSX.Element;
 }
 
 export function SiteHeader(props: SiteHeaderProps) {
@@ -19,6 +21,7 @@ export function SiteHeader(props: SiteHeaderProps) {
             <LinkList links={props.navigation} layout="row" />
           </div>
           <div class="ml-auto flex items-center gap-3.5">
+            {props.search}
             <SmartLink
               class="hidden items-center gap-1.5 text-[13px] text-text-muted transition-colors hover:text-text sm:flex"
               href={props.repositoryUrl}

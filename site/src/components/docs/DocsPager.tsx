@@ -8,7 +8,11 @@ export interface DocsPagerProps {
 
 export function DocsPager(props: DocsPagerProps) {
   return (
-    <nav class="mt-12 grid grid-cols-2 gap-3" aria-label="Previous and next pages">
+    <nav
+      class="mt-12 grid grid-cols-2 gap-3"
+      aria-label="Previous and next pages"
+      data-pagefind-ignore="all"
+    >
       <div>
         <Show when={props.neighbours.previous} keyed>
           {(page) => <PagerLink page={page} label="Previous" align="start" />}

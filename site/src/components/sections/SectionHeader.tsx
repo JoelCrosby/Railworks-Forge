@@ -9,7 +9,9 @@ export function SectionHeader(props: SectionHeaderProps) {
   return (
     <header class={`flex flex-col gap-3 ${props.flush ? '' : 'mb-8'}`}>
       <Show when={props.label}>
-        <span class="font-mono text-xs tracking-wide text-accent-soft">{props.label}</span>
+        <span class="font-mono text-xs tracking-wide text-accent-soft" data-pagefind-ignore>
+          {props.label}
+        </span>
       </Show>
       <h2 class="max-w-[18ch] font-display text-heading font-light">{props.title}</h2>
       <Show when={props.lead}>
