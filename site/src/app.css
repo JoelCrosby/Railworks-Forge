@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/jetbrains-mono';
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-ground: #08090b;
+  --color-panel: #0f1114;
+  --color-panel-raised: #14171c;
+  --color-line: #1f232a;
+  --color-line-strong: #2a2f38;
+
+  --color-text: #f2f4f7;
+  --color-text-muted: #9aa2af;
+  --color-text-faint: #626a77;
+
+  --color-brand: #3b82f6;
+  --color-accent: #4c8dff;
+  --color-accent-soft: #9cc0ff;
+  --color-accent-ground: #0e1a30;
+  --color-rail: #1c3a72;
+  --color-rail-faint: #132848;
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-display: clamp(2.375rem, 6vw, 4rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.035em;
+  --text-heading: clamp(1.75rem, 4vw, 2.625rem);
+  --text-heading--line-height: 1.08;
+  --text-heading--letter-spacing: -0.03em;
+
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-frame: 10px;
+
+  --shadow-glow: 0 -10px 80px -20px rgb(76 141 255 / 0.25);
+
+  --animate-rail-light: rail-light 9s linear infinite;
+
+  @keyframes rail-light {
+    from {
+      stroke-dashoffset: 1240;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-ground font-sans text-sm leading-relaxed text-text antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
