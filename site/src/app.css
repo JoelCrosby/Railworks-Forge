@@ -1,68 +1,89 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
-@import '@fontsource-variable/fraunces';
 @import '@fontsource-variable/jetbrains-mono';
 
+/* Colours come from the app's Styles/Tokens.axaml, so the site looks like the application it describes. The dark
+   values are the defaults; the light ones apply when the visitor's system prefers a light theme, as the app does. */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
   --color-transparent: transparent;
-  --color-current: currentColor;
 
-  --color-ground: #08090b;
-  --color-panel: #0f1114;
-  --color-panel-raised: #14171c;
-  --color-line: #1f232a;
-  --color-line-strong: #2a2f38;
+  --color-ground: #18181b;
+  --color-panel: #1f1f23;
+  --color-sunken: #141416;
+  --color-line: #2c2c32;
+  --color-line-strong: #3a3a42;
+  --color-selected: rgb(255 255 255 / 0.08);
+  --color-input: rgb(255 255 255 / 0.05);
+  --color-input-border: rgb(255 255 255 / 0.12);
 
-  --color-text: #f2f4f7;
-  --color-text-muted: #9aa2af;
-  --color-text-faint: #7a828f;
+  --color-text: #ececee;
+  --color-text-muted: #a1a1aa;
+  --color-text-faint: #8e8e98;
 
   --color-brand: #3b82f6;
-  --color-accent: #4c8dff;
-  --color-accent-soft: #9cc0ff;
-  --color-accent-ground: #0e1a30;
-  --color-success: #7fd1a0;
-  --color-success-ground: #0d1f16;
-  --color-warning: #e9cf95;
-  --color-warning-ground: #1a150a;
-  --color-rail: #1c3a72;
-  --color-rail-faint: #132848;
+  --color-accent: #2563eb;
+  /* The app's dark theme lightens on hover, which leaves white text below 4.5:1, so both themes darken. */
+  --color-accent-hover: #1d4ed8;
+  --color-on-accent: #ffffff;
+  --color-accent-ground: #1e2a44;
+  --color-accent-soft: #bfdbfe;
+  --color-success-ground: #14321f;
+  --color-success: #86efac;
+  --color-warning-ground: #2b2412;
+  --color-warning-border: #5a4a1c;
+  --color-warning: #fde68a;
+
+  --color-crumb-route: #10a37f;
+  --color-crumb-scenario: #d97706;
+  --color-crumb-consist: #8b5cf6;
+  --color-crumb-settings: #64748b;
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: 'JetBrains Mono Variable', 'Cascadia Mono', ui-monospace, Consolas, monospace;
 
-  --text-display: clamp(2.375rem, 6vw, 4rem);
-  --text-display--line-height: 1.02;
-  --text-display--letter-spacing: -0.035em;
-  --text-heading: clamp(1.75rem, 4vw, 2.625rem);
-  --text-heading--line-height: 1.08;
-  --text-heading--letter-spacing: -0.03em;
+  --text-display: clamp(2.25rem, 5vw, 2.75rem);
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.02em;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.3;
 
-  --radius-tag: 3px;
-  --radius-control: 4px;
-  --radius-card: 8px;
-  --radius-frame: 10px;
-
-  --shadow-glow: 0 -10px 80px -20px rgb(76 141 255 / 0.25);
-
-  --animate-rail-light: rail-light 9s linear infinite;
-
-  @keyframes rail-light {
-    from {
-      stroke-dashoffset: 1240;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
+  --radius-tag: 4px;
+  --radius-control: 6px;
+  --radius-card: 10px;
 }
 
 @layer base {
   :root {
     color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+
+      --color-ground: #f7f7f8;
+      --color-panel: #ffffff;
+      --color-sunken: #ededf0;
+      --color-line: #dcdce1;
+      --color-line-strong: #c9c9d1;
+      --color-selected: rgb(0 0 0 / 0.06);
+      --color-input: rgb(0 0 0 / 0.05);
+      --color-input-border: rgb(0 0 0 / 0.12);
+
+      --color-text: #18181b;
+      --color-text-muted: #5b5b66;
+      --color-text-faint: #686872;
+
+      --color-accent-ground: #dbe7fe;
+      --color-accent-soft: #1e3a8a;
+      --color-success-ground: #dcf5e3;
+      --color-success: #14532d;
+      --color-warning-ground: #fef3c7;
+      --color-warning-border: #f2c94c;
+      --color-warning: #7a4b00;
+    }
   }
 
   body {
@@ -71,5 +92,18 @@
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
+  }
+
+  /* Code blocks are highlighted for both themes at build time; this picks the set that matches. */
+  .shiki,
+  .shiki span {
+    color: var(--shiki-dark);
+  }
+
+  @media (prefers-color-scheme: light) {
+    .shiki,
+    .shiki span {
+      color: var(--shiki-light);
+    }
   }
 }

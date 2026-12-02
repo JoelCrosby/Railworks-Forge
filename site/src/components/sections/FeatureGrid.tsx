@@ -1,5 +1,9 @@
 import { For } from 'solid-js';
-import type { Feature } from '~/lib/content';
+import type { Component } from 'solid-js';
+import { ListChecksIcon, ListEndIcon, RouteIcon, TrainFrontIcon } from '~/components/icons';
+import type { IconProps } from '~/components/icons';
+import { IconTile } from '~/components/ui';
+import type { Feature, FeatureIcon } from '~/lib/content';
 
 export interface FeatureGridProps {
   features: Feature[];
@@ -26,6 +30,13 @@ const layouts: Record<Feature['size'], FeatureLayout> = {
   },
 };
 
+const icons: Record<FeatureIcon, Component<IconProps>> = {
+  route: RouteIcon,
+  scenario: ListEndIcon,
+  train: TrainFrontIcon,
+  checks: ListChecksIcon,
+};
+
 export function FeatureGrid(props: FeatureGridProps) {
   return (
     <ul class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-6" role="list">
@@ -36,13 +47,20 @@ export function FeatureGrid(props: FeatureGridProps) {
 
 function FeatureCard(props: { feature: Feature }) {
   const layout = () => layouts[props.feature.size];
+  const Icon = icons[props.feature.icon];
 
   return (
     <li
-      class={`flex min-w-0 flex-col gap-3.5 rounded-card border border-line bg-panel p-4.5 ${layout().card}`}
+      class={`flex min-w-0 flex-col gap-3 rounded-card border border-line bg-panel p-4 ${layout().card}`}
     >
+      <div class="flex items-center gap-2.5">
+        <IconTile tone={props.feature.tile}>
+          <Icon />
+        </IconTile>
+        <h3 class="text-base font-semibold">{props.feature.title}</h3>
+      </div>
       <div
-        class={`relative overflow-hidden rounded-control border border-line bg-panel-raised ${layout().frame}`}
+        class={`relative overflow-hidden rounded-control border border-line bg-sunken ${layout().frame}`}
       >
         <img
           class="absolute inset-0 size-full object-contain"
@@ -56,10 +74,7 @@ function FeatureCard(props: { feature: Feature }) {
           decoding="async"
         />
       </div>
-      <div>
-        <h3 class="text-[14.5px] font-medium">{props.feature.title}</h3>
-        <p class="mt-1 text-[13px] text-text-muted">{props.feature.description}</p>
-      </div>
+      <p class="text-text-muted">{props.feature.description}</p>
     </li>
   );
 }

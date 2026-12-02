@@ -1,4 +1,5 @@
 import { formatBytes, formatDate } from '~/lib/format';
+import type { DetectedPlatform } from '~/lib/platform';
 import { findAsset } from '~/lib/releases/select';
 import type { Platform, ReleaseAsset, ReleaseSummary } from '~/lib/releases/types';
 
@@ -42,7 +43,7 @@ export const requirements = [
 ];
 
 export function describeRelease(release: ReleaseSummary): string {
-  return `Version ${release.version} · ${formatDate(release.publishedAt)}`;
+  return `Released ${formatDate(release.publishedAt)}. Free and open source under the MIT licence.`;
 }
 
 export function describeAsset(asset: ReleaseAsset): string {
@@ -63,6 +64,16 @@ export function availableBuilds(release: ReleaseSummary): PlatformBuild[] {
   });
 }
 
-export function findBuild(builds: PlatformBuild[], platform: Platform): PlatformBuild | undefined {
-  return builds.find((build) => build.guide.platform === platform);
+export function describeMissingBuild(
+  builds: PlatformBuild[],
+  detected: DetectedPlatform,
+): string | undefined {
+  if (detected === 'macos') {
+    return 'There is no macOS build. Railworks Forge runs on Windows and Linux.';
+  }
+
+  const guide = platformGuides.find((item) => item.platform === detected);
+  const hasBuild = builds.some((build) => build.guide.platform === detected);
+
+  return guide && !hasBuild ? `This release has no ${guide.label} build.` : undefined;
 }

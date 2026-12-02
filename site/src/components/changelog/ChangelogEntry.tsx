@@ -27,10 +27,7 @@ export function ChangelogEntry(props: ChangelogEntryProps) {
         </Show>
       </div>
       <div class="max-w-[68ch] min-w-0">
-        <h2
-          class="mb-3.5 font-display text-2xl font-normal tracking-tight text-text"
-          id={titleId()}
-        >
+        <h2 class="mb-3 text-title font-bold text-text" id={titleId()}>
           {releaseTitle(props.release)}
         </h2>
         <Show

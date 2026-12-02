@@ -16,7 +16,7 @@ export function CheckList(props: CheckListProps) {
 function CheckListItem(props: { item: string }) {
   return (
     <li class="grid grid-cols-[18px_1fr] gap-2">
-      <CheckIcon class="mt-1 size-3.5 text-accent-soft" />
+      <CheckIcon class="mt-1 size-3.5 text-success" />
       {props.item}
     </li>
   );

@@ -19,7 +19,8 @@ export const site = {
   description:
     'A free, open-source desktop application for managing Train Simulator (RailWorks) routes, scenarios, consists and assets on Windows and Linux.',
   url: siteUrl,
-  themeColor: '#08090b',
+  themeColor: '#18181b',
+  lightThemeColor: '#f7f7f8',
   socialImage: {
     url: `${siteUrl}/og.jpg`,
     width: 1200,

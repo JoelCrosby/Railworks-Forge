@@ -19,7 +19,7 @@ export function ChecksumList(props: ChecksumListProps) {
 
 function ChecksumItem(props: { entry: ChecksumEntry }) {
   return (
-    <div class="rounded-card border border-line px-2.5 py-2">
+    <div class="rounded-control border border-line bg-sunken px-2.5 py-2">
       <dt class="mb-0.5 font-medium text-text">{props.entry.label}</dt>
       <dd class="break-all">{props.entry.hash}</dd>
     </div>

@@ -13,10 +13,7 @@ function Heading2(props: ElementProps<'h2'>) {
   return (
     <h2
       {...rest}
-      class={withClass(
-        'mt-10 mb-3 scroll-mt-6 text-lg font-semibold tracking-tight text-text',
-        local.class,
-      )}
+      class={withClass('mt-9 mb-2 scroll-mt-6 text-base font-semibold text-text', local.class)}
     />
   );
 }
@@ -27,7 +24,7 @@ function Heading3(props: ElementProps<'h3'>) {
   return (
     <h3
       {...rest}
-      class={withClass('mt-7 mb-2 scroll-mt-6 text-[15px] font-semibold text-text', local.class)}
+      class={withClass('mt-6 mb-2 scroll-mt-6 text-sm font-semibold text-text', local.class)}
     />
   );
 }
@@ -77,7 +74,7 @@ function InlineCode(props: ElementProps<'code'>) {
     <code
       {...rest}
       class={withClass(
-        'rounded-tag border border-line bg-panel-raised px-1 py-px font-mono text-[0.85em] text-accent-soft [pre_&]:border-0 [pre_&]:bg-transparent [pre_&]:p-0 [pre_&]:text-inherit',
+        'rounded-tag bg-accent-ground px-1 py-px font-mono text-[0.85em] text-accent-soft [pre_&]:bg-transparent [pre_&]:p-0 [pre_&]:text-inherit',
         local.class,
       )}
     />
@@ -91,7 +88,7 @@ function CodeBlock(props: ElementProps<'pre'>) {
     <pre
       {...rest}
       class={withClass(
-        'my-4 overflow-x-auto rounded-card border border-line p-4 font-mono text-[12.5px] leading-relaxed',
+        'my-4 overflow-x-auto rounded-control border border-line bg-sunken p-4 font-mono text-[12.5px] leading-relaxed',
         local.class,
       )}
     />

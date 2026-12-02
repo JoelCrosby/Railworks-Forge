@@ -30,7 +30,7 @@ export function DocsPager(props: DocsPagerProps) {
 function PagerLink(props: { page: DocPage; label: string; align: 'start' | 'end' }) {
   return (
     <SmartLink
-      class={`block rounded-card border border-line px-3.5 py-3 text-[13px] transition-colors hover:border-line-strong ${props.align === 'end' ? 'text-right' : ''}`}
+      class={`block rounded-card border border-line bg-panel px-3.5 py-3 text-[13px] transition-colors hover:border-line-strong ${props.align === 'end' ? 'text-right' : ''}`}
       href={docHref(props.page)}
     >
       <span class="block text-[11.5px] text-text-faint">{props.label}</span>

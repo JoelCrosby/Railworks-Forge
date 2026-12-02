@@ -9,6 +9,8 @@ export const heroScreenshot: ImageSource = {
 export const features: Feature[] = [
   {
     title: 'Consists and the vehicle library',
+    icon: 'train',
+    tile: 'consist',
     description:
       'Replaces, inserts or adds vehicles from an index of every installed vehicle. The index can be searched by name, provider, product or blueprint.',
     size: 'wide',
@@ -16,6 +18,8 @@ export const features: Feature[] = [
   },
   {
     title: 'Routes and scenarios',
+    icon: 'route',
+    tile: 'route',
     description:
       "Lists each route's scenarios with locomotive, type, duration, season and completion.",
     size: 'narrow',
@@ -23,18 +27,24 @@ export const features: Feature[] = [
   },
   {
     title: 'Scenario services',
+    icon: 'scenario',
+    tile: 'scenario',
     description: 'Lists every service in a scenario with its locomotive, length and blueprint.',
     size: 'narrow',
     image: screenshotImage('scenario'),
   },
   {
     title: 'Train editing',
+    icon: 'train',
+    tile: 'consist',
     description: 'Moves, flips, replaces or deletes vehicles in a service.',
     size: 'narrow',
     image: screenshotImage('consist'),
   },
   {
     title: 'Asset checks',
+    icon: 'checks',
+    tile: 'route',
     description: 'Checks a route for missing blueprints and reports which products they belong to.',
     size: 'narrow',
     image: screenshotImage('checkAssets'),

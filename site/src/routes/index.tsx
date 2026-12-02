@@ -1,5 +1,5 @@
 import { ArrowRightIcon, DownloadIcon } from '~/components/icons';
-import { Hero, RailsBackground } from '~/components/layout';
+import { Hero } from '~/components/layout';
 import { PageMeta } from '~/components/PageMeta';
 import {
   CallToAction,
@@ -31,7 +31,6 @@ export default function HomePage() {
       <Hero
         title={site.name}
         description={site.description}
-        background={<RailsBackground />}
         actions={<DownloadActions />}
         media={<Screenshot {...heroScreenshot} priority />}
       />

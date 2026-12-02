@@ -8,9 +8,9 @@ export interface CallToActionProps {
 
 export function CallToAction(props: CallToActionProps) {
   return (
-    <div class="rounded-frame border border-line bg-[radial-gradient(120%_140%_at_100%_100%,var(--color-accent-ground)_0%,var(--color-panel)_55%)] px-5 py-12 sm:px-14">
-      <h2 class="font-display text-heading font-light">{props.title}</h2>
-      <p class="mt-3 mb-6 max-w-[46ch] text-[15px] text-text-muted">{props.description}</p>
+    <div class="rounded-card border border-line bg-panel px-5 py-8 sm:px-8">
+      <h2 class="text-title font-bold">{props.title}</h2>
+      <p class="mt-1.5 mb-5 max-w-[52ch] text-text-muted">{props.description}</p>
       {props.actions}
     </div>
   );

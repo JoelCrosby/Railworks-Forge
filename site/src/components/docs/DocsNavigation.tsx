@@ -38,7 +38,7 @@ function NavigationLink(props: { page: DocPage; active: boolean }) {
   return (
     <li>
       <SmartLink
-        class={`block rounded-control px-2.5 py-1.5 transition-colors ${props.active ? 'bg-accent-ground text-accent-soft' : 'text-text-muted hover:text-text'}`}
+        class={`block rounded-control px-2.5 py-1.5 transition-colors ${props.active ? 'bg-selected font-medium text-text' : 'text-text-muted hover:text-text'}`}
         href={docHref(props.page)}
       >
         {props.page.title}

@@ -10,15 +10,15 @@ export interface SearchButtonProps {
 export function SearchButton(props: SearchButtonProps) {
   return (
     <button
-      class="flex items-center gap-2.5 rounded-control border border-line-strong bg-panel px-2.5 py-1.5 text-[13px] text-text-faint transition-colors hover:text-text-muted sm:pr-2"
+      class="flex h-8 items-center gap-2 rounded-control border border-input-border bg-input px-2.5 text-[13px] text-text-muted transition-colors hover:text-text sm:w-56 sm:pr-1.5"
       type="button"
       aria-label={props.label}
       aria-keyshortcuts={props.keyShortcuts}
       onClick={() => props.onOpen()}
     >
       <SearchIcon class="size-3.5" />
-      <span class="hidden sm:inline">{props.label}</span>
-      <kbd class="hidden rounded-tag border border-line-strong px-1.5 font-mono text-[11px] sm:inline">
+      <span class="hidden flex-1 text-left sm:inline">{props.label}</span>
+      <kbd class="hidden rounded-tag border border-input-border px-1.5 font-sans text-[11px] sm:inline">
         {props.shortcut}
       </kbd>
     </button>

@@ -14,16 +14,16 @@ export interface ButtonProps {
 }
 
 const base =
-  'inline-flex items-center gap-2 whitespace-nowrap rounded-control border font-medium transition-colors [&_svg]:size-3.5';
+  'inline-flex items-center gap-2 whitespace-nowrap rounded-control border font-medium transition-colors [&_svg]:size-4';
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'border-transparent bg-white text-ground hover:bg-text-muted',
-  secondary: 'border-line-strong text-text hover:border-text-faint hover:bg-panel',
+  primary: 'border-transparent bg-accent text-on-accent hover:bg-accent-hover',
+  secondary: 'border-line-strong text-text hover:bg-selected',
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: 'py-1.5 pr-2.5 pl-3 text-[13px]',
-  md: 'py-2.5 pr-3 pl-4 text-[13.5px]',
+  sm: 'h-8 px-3 text-[13px]',
+  md: 'h-9 px-4 text-[13.5px]',
 };
 
 export function Button(props: ButtonProps) {

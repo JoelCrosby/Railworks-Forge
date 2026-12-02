@@ -4,8 +4,8 @@ import {
   availableBuilds,
   checksumEntries,
   describeAsset,
+  describeMissingBuild,
   describeRelease,
-  findBuild,
   platformGuides,
 } from '../src/lib/download';
 import { formatBytes, formatDate } from '../src/lib/format';
@@ -65,13 +65,20 @@ describe('download helpers', () => {
     const builds = availableBuilds(linuxOnly);
 
     expect(builds.map((build) => build.guide.platform)).toEqual(['linux']);
-    expect(findBuild(builds, 'windows')).toBeUndefined();
   });
 
-  it('finds the build for a platform', () => {
-    const build = findBuild(availableBuilds(latest), 'linux');
+  it('lists no builds for a release without archives', () => {
+    expect(availableBuilds({ ...latest, assets: [] })).toEqual([]);
+  });
 
-    expect(build?.asset.name).toBe('railworks-forge-0.2.0-linux-x64.tar.gz');
+  it('explains when the detected platform has no build', () => {
+    const allBuilds = availableBuilds(latest);
+    const linuxBuilds = availableBuilds(linuxOnly);
+
+    expect(describeMissingBuild(linuxBuilds, 'windows')).toBe('This release has no Windows build.');
+    expect(describeMissingBuild(allBuilds, 'macos')).toContain('There is no macOS build.');
+    expect(describeMissingBuild(allBuilds, 'windows')).toBeUndefined();
+    expect(describeMissingBuild(linuxBuilds, 'other')).toBeUndefined();
   });
 
   it('builds the Linux extract command from the archive name', () => {
@@ -83,7 +90,9 @@ describe('download helpers', () => {
   });
 
   it('describes the release and its archives', () => {
-    expect(describeRelease(latest)).toBe('Version 0.2.0 · 28 November 2026');
+    expect(describeRelease(latest)).toBe(
+      'Released 28 November 2026. Free and open source under the MIT licence.',
+    );
     expect(describeAsset(latest.assets[0])).toBe('railworks-forge-0.2.0-win-x64.zip · 41.1 MB');
   });
 

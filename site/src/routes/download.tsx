@@ -1,8 +1,9 @@
-import { For, Show } from 'solid-js';
-import { PlatformDownloadCard, RecommendedDownload } from '~/components/download';
+import { Show } from 'solid-js';
+import { BuildChooser } from '~/components/download';
 import { PageMeta } from '~/components/PageMeta';
 import { NoReleaseNotice } from '~/components/releases';
 import {
+  Badge,
   Callout,
   CheckList,
   ChecksumList,
@@ -10,7 +11,6 @@ import {
   Grid,
   PageHeading,
   Section,
-  Stack,
   Subsection,
   Text,
   TextLink,
@@ -44,17 +44,22 @@ function ReleaseLayout(props: { release: ReleaseSummary }) {
   return (
     <>
       <PageHeading
-        eyebrow={describeRelease(props.release)}
         title="Download Railworks Forge"
-        description="Railworks Forge is free and open source under the MIT licence. Builds are available for Windows and Linux."
+        badges={<ReleaseBadges release={props.release} />}
+        description={describeRelease(props.release)}
       />
       <Section>
-        <Stack>
-          <RecommendedDownload builds={builds} />
-          <Grid columns={2}>
-            <For each={builds}>{(build) => <PlatformDownloadCard build={build} />}</For>
-          </Grid>
-        </Stack>
+        <Show
+          when={builds.length}
+          fallback={
+            <Callout>
+              The archives for this release are not available yet. Earlier versions are listed on{' '}
+              <TextLink href={releasesUrl}>GitHub</TextLink>.
+            </Callout>
+          }
+        >
+          <BuildChooser builds={builds} />
+        </Show>
       </Section>
       <Section divided>
         <Grid columns={2}>
@@ -79,6 +84,15 @@ function ReleaseLayout(props: { release: ReleaseSummary }) {
           </Subsection>
         </Grid>
       </Section>
+    </>
+  );
+}
+
+function ReleaseBadges(props: { release: ReleaseSummary }) {
+  return (
+    <>
+      <Badge>{props.release.tag}</Badge>
+      <Badge tone="success">Latest</Badge>
     </>
   );
 }

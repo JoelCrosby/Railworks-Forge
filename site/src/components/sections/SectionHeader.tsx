@@ -7,15 +7,15 @@ export interface SectionHeaderProps extends SectionCopy {
 
 export function SectionHeader(props: SectionHeaderProps) {
   return (
-    <header class={`flex flex-col gap-3 ${props.flush ? '' : 'mb-8'}`}>
+    <header class={`flex flex-col gap-1.5 ${props.flush ? '' : 'mb-6'}`}>
       <Show when={props.label}>
-        <span class="font-mono text-xs tracking-wide text-accent-soft" data-pagefind-ignore>
+        <span class="text-xs font-semibold text-text-muted" data-pagefind-ignore>
           {props.label}
         </span>
       </Show>
-      <h2 class="max-w-[18ch] font-display text-heading font-light">{props.title}</h2>
+      <h2 class="text-title font-bold">{props.title}</h2>
       <Show when={props.lead}>
-        <p class="max-w-[52ch] text-[15px] text-text-muted">{props.lead}</p>
+        <p class="max-w-[60ch] text-text-muted">{props.lead}</p>
       </Show>
     </header>
   );

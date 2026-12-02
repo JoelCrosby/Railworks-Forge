@@ -129,7 +129,7 @@ export function SearchDialog(props: SearchDialogProps) {
   return (
     <dialog
       ref={dialog}
-      class="mx-auto mt-[12vh] w-[calc(100%-2rem)] max-w-160 rounded-frame border border-line-strong bg-panel p-0 text-text shadow-2xl backdrop:bg-ground/75"
+      class="mx-auto mt-[12vh] w-[calc(100%-2rem)] max-w-160 rounded-card border border-line-strong bg-panel p-0 text-text shadow-2xl backdrop:bg-[rgb(0_0_0/0.5)]"
       aria-label={props.labels.dialogLabel}
       on:cancel={(event) => {
         event.preventDefault();
@@ -167,7 +167,7 @@ export function SearchDialog(props: SearchDialogProps) {
           onInput={(event) => setQuery(event.currentTarget.value)}
           onKeyDown={onKeyDown}
         />
-        <kbd class="hidden rounded-tag border border-line-strong px-1.5 font-mono text-[11px] text-text-faint sm:inline">
+        <kbd class="hidden rounded-tag border border-input-border px-1.5 font-sans text-[11px] text-text-faint sm:inline">
           Esc
         </kbd>
       </div>

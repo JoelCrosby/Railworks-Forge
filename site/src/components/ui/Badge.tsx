@@ -15,7 +15,7 @@ const tones: Record<BadgeTone, string> = {
 export function Badge(props: BadgeProps) {
   return (
     <span
-      class={`inline-block rounded-tag px-2 py-0.5 font-mono text-xs ${tones[props.tone ?? 'accent']}`}
+      class={`inline-block rounded-tag px-2 py-0.5 text-xs font-medium ${tones[props.tone ?? 'accent']}`}
     >
       {props.children}
     </span>

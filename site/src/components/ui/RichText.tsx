@@ -4,8 +4,8 @@ export interface RichTextProps {
 
 const descendantStyles = [
   '[&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-text',
-  '[&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:font-mono [&_h3]:text-xs [&_h3]:font-medium [&_h3]:tracking-wide [&_h3]:text-text-faint [&_h3]:uppercase',
-  '[&_h4]:mt-4 [&_h4]:mb-1.5 [&_h4]:text-[13.5px] [&_h4]:font-medium [&_h4]:text-text',
+  '[&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-text',
+  '[&_h4]:mt-4 [&_h4]:mb-1.5 [&_h4]:font-semibold [&_h4]:text-text',
   '[&_h5]:mt-3 [&_h5]:mb-1 [&_h5]:font-medium [&_h5]:text-text',
   '[&_h6]:mt-3 [&_h6]:mb-1 [&_h6]:font-medium [&_h6]:text-text-muted',
   '[&_p]:my-2.5',
@@ -15,8 +15,8 @@ const descendantStyles = [
   '[&_a]:text-accent-soft [&_a]:underline [&_a]:decoration-accent-soft/40 [&_a]:underline-offset-2',
   '[&_strong]:font-medium [&_strong]:text-text',
   '[&_del]:text-text-faint',
-  '[&_code]:rounded-tag [&_code]:border [&_code]:border-line [&_code]:bg-panel-raised [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-accent-soft',
-  '[&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-card [&_pre]:border [&_pre]:border-line [&_pre]:bg-panel [&_pre]:p-3',
+  '[&_code]:rounded-tag [&_code]:bg-accent-ground [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-accent-soft',
+  '[&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-card [&_pre]:border [&_pre]:border-line [&_pre]:bg-sunken [&_pre]:p-3',
   '[&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-text-muted',
   '[&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-line-strong [&_blockquote]:pl-3.5',
   '[&_table]:my-3 [&_table]:block [&_table]:overflow-x-auto [&_table]:border-collapse',

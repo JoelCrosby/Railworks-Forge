@@ -24,7 +24,16 @@ export default defineConfig({
         stylePropertyNameCase: 'css',
         elementAttributeNameCase: 'html',
         remarkPlugins: [remarkGfm, remarkHeadings],
-        rehypePlugins: [rehypeSlug, [rehypeShiki, { theme: 'github-dark-default' }]],
+        rehypePlugins: [
+          rehypeSlug,
+          [
+            rehypeShiki,
+            {
+              themes: { light: 'github-light-default', dark: 'github-dark-default' },
+              defaultColor: false,
+            },
+          ],
+        ],
       }),
       enforce: 'pre',
     },
