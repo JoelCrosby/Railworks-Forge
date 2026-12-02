@@ -1,0 +1,55 @@
+import type { Plugin } from 'vite';
+import { fetchReleases } from '../src/lib/releases/github.ts';
+import type { Release } from '../src/lib/releases/types.ts';
+
+export interface ReleasesPluginOptions {
+  repository: string;
+  token?: string;
+}
+
+const moduleId = 'virtual:releases';
+const resolvedModuleId = `\0${moduleId}`;
+
+export function releasesPlugin(options: ReleasesPluginOptions): Plugin {
+  let releases: Promise<Release[]> | undefined;
+  let isBuild = false;
+
+  return {
+    name: 'railworks-forge:releases',
+    configResolved(config) {
+      isBuild = config.command === 'build';
+    },
+    resolveId(id) {
+      return id === moduleId ? resolvedModuleId : undefined;
+    },
+    async load(id) {
+      if (id !== resolvedModuleId) {
+        return undefined;
+      }
+
+      // SolidStart builds the client and server separately; both must see the same release list.
+      releases ??= loadReleases(options, isBuild, this.warn.bind(this));
+
+      return `export const releases = ${JSON.stringify(await releases)};`;
+    },
+  };
+}
+
+async function loadReleases(
+  options: ReleasesPluginOptions,
+  isBuild: boolean,
+  warn: (message: string) => void,
+): Promise<Release[]> {
+  try {
+    return await fetchReleases(options);
+  } catch (error) {
+    // A build without release data would publish a site with no downloads, so only dev tolerates it.
+    if (isBuild) {
+      throw error;
+    }
+
+    warn(`Could not load releases, continuing with none: ${String(error)}`);
+
+    return [];
+  }
+}

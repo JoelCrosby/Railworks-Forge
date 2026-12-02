@@ -102,6 +102,10 @@ jobs:
         path: packages
         merge-multiple: true
 
+    - name: Write checksums
+      working-directory: packages
+      run: sha256sum railworks-forge-* > SHA256SUMS
+
     - name: Create draft release
       uses: softprops/action-gh-release@v2
       with:

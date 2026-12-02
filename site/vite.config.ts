@@ -2,9 +2,14 @@ import { solidStart } from '@solidjs/start/config';
 import tailwindcss from '@tailwindcss/vite';
 import { nitro } from 'nitro/vite';
 import { defineConfig } from 'vite';
+import { releasesPlugin } from './build/releases-plugin.ts';
 
 export default defineConfig({
   plugins: [
+    releasesPlugin({
+      repository: process.env.GITHUB_REPOSITORY ?? 'JoelCrosby/railworks-forge',
+      token: process.env.GITHUB_TOKEN,
+    }),
     solidStart(),
     tailwindcss(),
     nitro({

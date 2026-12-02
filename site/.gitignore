@@ -5,3 +5,6 @@ node_modules/
 dist/
 .env
 .dev.vars
+
+# The repository root ignores [Rr]eleases/ for .NET build output.
+!src/lib/releases/
