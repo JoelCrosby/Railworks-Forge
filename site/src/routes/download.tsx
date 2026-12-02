@@ -1,0 +1,97 @@
+import { For, Show } from 'solid-js';
+import { NoReleaseNotice, PlatformDownloadCard, RecommendedDownload } from '~/components/download';
+import { PageMeta } from '~/components/PageMeta';
+import {
+  Callout,
+  CheckList,
+  ChecksumList,
+  Container,
+  Grid,
+  PageHeading,
+  Section,
+  Stack,
+  Subsection,
+  Text,
+  TextLink,
+} from '~/components/ui';
+import { availableBuilds, checksumEntries, describeRelease, requirements } from '~/lib/download';
+import { latestRelease, type Release } from '~/lib/releases';
+import { site } from '~/lib/site';
+
+const releasesUrl = `${site.repositoryUrl}/releases`;
+
+export default function DownloadPage() {
+  return (
+    <>
+      <PageMeta
+        title="Download"
+        description="Download Railworks Forge for Windows or Linux. Free and open source under the MIT licence."
+      />
+      <Container>
+        <Show when={latestRelease} fallback={<NoReleaseLayout />} keyed>
+          {(release) => <ReleaseLayout release={release} />}
+        </Show>
+      </Container>
+    </>
+  );
+}
+
+function ReleaseLayout(props: { release: Release }) {
+  const builds = availableBuilds(props.release);
+  const checksums = checksumEntries(props.release);
+
+  return (
+    <>
+      <PageHeading
+        eyebrow={describeRelease(props.release)}
+        title="Download Railworks Forge"
+        description="Railworks Forge is free and open source under the MIT licence. Builds are available for Windows and Linux."
+      />
+      <Section>
+        <Stack>
+          <RecommendedDownload builds={builds} />
+          <Grid columns={2}>
+            <For each={builds}>{(build) => <PlatformDownloadCard build={build} />}</For>
+          </Grid>
+        </Stack>
+      </Section>
+      <Section divided>
+        <Grid columns={2}>
+          <Subsection title="Requirements">
+            <CheckList items={requirements} />
+            <Callout tone="warning">
+              Windows may show a "Windows protected your PC" message the first time the application
+              runs, because the builds are not code-signed. Select More info, then Run anyway.
+            </Callout>
+          </Subsection>
+          <Subsection title="Checksums (SHA-256)">
+            <Show
+              when={checksums.length}
+              fallback={<Text>This release does not include checksums.</Text>}
+            >
+              <ChecksumList entries={checksums} />
+            </Show>
+            <Text tone="faint">
+              Earlier versions are listed on the <TextLink href="/changelog">changelog</TextLink>{' '}
+              and on <TextLink href={releasesUrl}>GitHub</TextLink>.
+            </Text>
+          </Subsection>
+        </Grid>
+      </Section>
+    </>
+  );
+}
+
+function NoReleaseLayout() {
+  return (
+    <>
+      <PageHeading
+        title="Download Railworks Forge"
+        description="Railworks Forge is free and open source under the MIT licence, with builds for Windows and Linux."
+      />
+      <Section>
+        <NoReleaseNotice releasesUrl={releasesUrl} />
+      </Section>
+    </>
+  );
+}

@@ -119,3 +119,15 @@ describe('fetchReleases', () => {
     );
   });
 });
+
+describe('sample release data', () => {
+  it('has the same shape as parsed GitHub releases', () => {
+    const sample = JSON.parse(fixture('releases.json')) as Record<string, unknown>[];
+    const [parsed] = parseReleases(githubReleases);
+    const parsedAsset = withChecksums(parsed, parseChecksums(checksumsText)).assets[0];
+    const sampleAsset = (sample[0].assets as Record<string, unknown>[])[0];
+
+    expect(Object.keys(sample[0]).sort()).toEqual(Object.keys(parsed).sort());
+    expect(Object.keys(sampleAsset).sort()).toEqual(Object.keys(parsedAsset).sort());
+  });
+});

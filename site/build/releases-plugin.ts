@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type { Plugin } from 'vite';
 import { fetchReleases } from '../src/lib/releases/github.ts';
 import type { Release } from '../src/lib/releases/types.ts';
@@ -5,6 +6,7 @@ import type { Release } from '../src/lib/releases/types.ts';
 export interface ReleasesPluginOptions {
   repository: string;
   token?: string;
+  fixturePath?: string;
 }
 
 const moduleId = 'virtual:releases';
@@ -40,6 +42,17 @@ async function loadReleases(
   isBuild: boolean,
   warn: (message: string) => void,
 ): Promise<Release[]> {
+  if (options.fixturePath) {
+    // Sample data must never reach the live site, and CI builds are the ones that get deployed.
+    if (isBuild && process.env.CI) {
+      throw new Error('RELEASES_FIXTURE cannot be used for CI builds.');
+    }
+
+    warn(`Using sample release data from ${options.fixturePath}`);
+
+    return JSON.parse(await readFile(options.fixturePath, 'utf8')) as Release[];
+  }
+
   try {
     return await fetchReleases(options);
   } catch (error) {

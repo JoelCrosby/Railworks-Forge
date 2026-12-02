@@ -9,6 +9,7 @@ export default defineConfig({
     releasesPlugin({
       repository: process.env.GITHUB_REPOSITORY ?? 'JoelCrosby/railworks-forge',
       token: process.env.GITHUB_TOKEN,
+      fixturePath: process.env.RELEASES_FIXTURE,
     }),
     solidStart(),
     tailwindcss(),
@@ -21,7 +22,7 @@ export default defineConfig({
         autoSubfolderIndex: false,
         failOnError: true,
         // Linked from the header and footer before their pages exist. Remove each entry when its route is added.
-        ignore: ['/download', '/docs', '/changelog'],
+        ignore: ['/docs', '/changelog'],
       },
     }),
   ],

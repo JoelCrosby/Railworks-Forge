@@ -1,5 +1,11 @@
 export { ArrowRightIcon } from './ArrowRightIcon';
+export { CheckIcon } from './CheckIcon';
+export { CopyIcon } from './CopyIcon';
 export { DownloadIcon } from './DownloadIcon';
 export { GitHubIcon } from './GitHubIcon';
 export type { IconProps } from './IconProps';
+export { InfoIcon } from './InfoIcon';
+export { LinuxIcon } from './LinuxIcon';
 export { LogoMark } from './LogoMark';
+export { WarningIcon } from './WarningIcon';
+export { WindowsIcon } from './WindowsIcon';

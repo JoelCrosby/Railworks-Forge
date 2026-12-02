@@ -1,0 +1,56 @@
+[
+  {
+    "tag": "v0.2.0",
+    "version": "0.2.0",
+    "name": "Route tools and images",
+    "notes": "## New\n\n- Change a route's image from the routes page.\n- Route tools and copy options in the routes context menu.\n\n## Fixed\n\n- Names outside the Basic Multilingual Plane now read correctly from SERZ files.",
+    "publishedAt": "2026-11-28T16:30:00Z",
+    "url": "https://github.com/JoelCrosby/railworks-forge/releases/tag/v0.2.0",
+    "assets": [
+      {
+        "name": "railworks-forge-0.2.0-win-x64.zip",
+        "url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.2.0/railworks-forge-0.2.0-win-x64.zip",
+        "size": 43057152,
+        "platform": "windows",
+        "architecture": "x64",
+        "format": "zip",
+        "sha256": "a71e5d2c9b0f3e48d6a1c7b2e9f05d38c4a6b1e7f2d09c3b5a8e6f4d1c2b7a90"
+      },
+      {
+        "name": "railworks-forge-0.2.0-linux-x64.tar.gz",
+        "url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.2.0/railworks-forge-0.2.0-linux-x64.tar.gz",
+        "size": 45350912,
+        "platform": "linux",
+        "architecture": "x64",
+        "format": "tar.gz",
+        "sha256": "3f9a1c07e2b4d5a8c6f1e09b7d23a4c58e6f2b1d9a07c3e4f5b6a7d8e9f0a1b2"
+      }
+    ]
+  },
+  {
+    "tag": "v0.1.0",
+    "version": "0.1.0",
+    "name": "v0.1.0",
+    "notes": "First release.",
+    "publishedAt": "2026-11-14T10:00:00Z",
+    "url": "https://github.com/JoelCrosby/railworks-forge/releases/tag/v0.1.0",
+    "assets": [
+      {
+        "name": "railworks-forge-0.1.0-win-x64.zip",
+        "url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.1.0/railworks-forge-0.1.0-win-x64.zip",
+        "size": 42991616,
+        "platform": "windows",
+        "architecture": "x64",
+        "format": "zip"
+      },
+      {
+        "name": "railworks-forge-0.1.0-linux-x64.tar.gz",
+        "url": "https://github.com/JoelCrosby/railworks-forge/releases/download/v0.1.0/railworks-forge-0.1.0-linux-x64.tar.gz",
+        "size": 45213184,
+        "platform": "linux",
+        "architecture": "x64",
+        "format": "tar.gz"
+      }
+    ]
+  }
+]
