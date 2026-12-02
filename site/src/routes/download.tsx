@@ -67,7 +67,7 @@ function ReleaseLayout(props: { release: ReleaseSummary }) {
             <CheckList items={requirements} />
             <Callout tone="warning">
               Windows may show a "Windows protected your PC" message the first time the application
-              runs, because the builds are not code-signed. Select More info, then Run anyway.
+              runs, because the builds are not code-signed.
             </Callout>
           </Subsection>
           <Subsection title="Checksums (SHA-256)">

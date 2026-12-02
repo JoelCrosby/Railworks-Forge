@@ -6,7 +6,6 @@ import {
   describeAsset,
   describeMissingBuild,
   describeRelease,
-  platformGuides,
 } from '../src/lib/download';
 import { formatBytes, formatDate } from '../src/lib/format';
 import { type DetectedPlatform, detectPlatform, type PlatformSignals } from '../src/lib/platform';
@@ -79,14 +78,6 @@ describe('download helpers', () => {
     expect(describeMissingBuild(allBuilds, 'macos')).toContain('There is no macOS build.');
     expect(describeMissingBuild(allBuilds, 'windows')).toBeUndefined();
     expect(describeMissingBuild(linuxBuilds, 'other')).toBeUndefined();
-  });
-
-  it('builds the Linux extract command from the archive name', () => {
-    const linux = platformGuides.find((guide) => guide.platform === 'linux');
-
-    expect(linux?.extractCommand?.('railworks-forge-0.2.0-linux-x64.tar.gz')).toBe(
-      'tar -xzf railworks-forge-0.2.0-linux-x64.tar.gz && ./railworks-forge/railworks-forge',
-    );
   });
 
   it('describes the release and its archives', () => {

@@ -6,8 +6,6 @@ import type { Platform, ReleaseAsset, ReleaseSummary } from '~/lib/releases/type
 export interface PlatformGuide {
   platform: Platform;
   label: string;
-  instructions: string;
-  extractCommand?: (fileName: string) => string;
 }
 
 export interface PlatformBuild {
@@ -24,15 +22,10 @@ export const platformGuides: PlatformGuide[] = [
   {
     platform: 'windows',
     label: 'Windows',
-    instructions:
-      'Extract the zip archive, open the railworks-forge folder it contains, and run RailworksForge.exe.',
   },
   {
     platform: 'linux',
     label: 'Linux',
-    instructions:
-      'Extract the archive, open the railworks-forge folder it contains, and run the railworks-forge executable.',
-    extractCommand: (fileName) => `tar -xzf ${fileName} && ./railworks-forge/railworks-forge`,
   },
 ];
 

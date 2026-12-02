@@ -36,16 +36,6 @@ export const docGroups: DocGroup[] = [
         description: 'What Railworks Forge does and what it needs to run.',
       },
       {
-        slug: 'install-windows',
-        title: 'Install on Windows',
-        description: 'Download and run Railworks Forge on Windows.',
-      },
-      {
-        slug: 'install-linux',
-        title: 'Install on Linux',
-        description: 'Download and run Railworks Forge on Linux, or build the Arch Linux package.',
-      },
-      {
         slug: 'first-run',
         title: 'First run',
         description: 'Select the RailWorks folder so Railworks Forge can read the installation.',
@@ -120,18 +110,12 @@ export const docGroups: DocGroup[] = [
       {
         slug: 'wine',
         title: 'Wine and serz64.exe',
-        description:
-          "Why Linux needs Wine to run Train Simulator's serz64.exe, and how to install it.",
+        description: "Why Linux needs Wine to run Train Simulator's serz64.exe, and how it is run.",
       },
       {
         slug: 'troubleshooting',
         title: 'Troubleshooting',
         description: 'Common messages and problems, and what to do about them.',
-      },
-      {
-        slug: 'building-from-source',
-        title: 'Building from source',
-        description: 'Build, run and test Railworks Forge with the .NET SDK.',
       },
     ],
   },

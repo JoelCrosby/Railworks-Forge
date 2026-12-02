@@ -2,7 +2,6 @@ export { ArrowRightIcon } from './ArrowRightIcon';
 export { BookOpenIcon } from './BookOpenIcon';
 export { CheckIcon } from './CheckIcon';
 export { ChevronRightIcon } from './ChevronRightIcon';
-export { CopyIcon } from './CopyIcon';
 export { DownloadIcon } from './DownloadIcon';
 export { GitHubIcon } from './GitHubIcon';
 export type { IconProps } from './IconProps';

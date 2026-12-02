@@ -10,21 +10,6 @@ Wine is needed on Linux to:
 
 Browsing routes and scenarios, asset checks and converting `.bin` to `.xml` work without Wine, as long as **Use internal SERZ for BIN → XML** is on in [Settings](/docs/settings). It is on by default.
 
-## Install Wine
-
-Install Wine from the distribution's packages:
-
-```bash
-# Arch Linux (enable the multilib repository first)
-sudo pacman -S wine
-
-# Debian and Ubuntu
-sudo apt install wine
-
-# Fedora
-sudo dnf install wine
-```
-
 Railworks Forge runs the `wine` command, so it must be on the `PATH`. Steam's Proton is a separate copy of Wine and is not used.
 
 ## How serz64.exe is run

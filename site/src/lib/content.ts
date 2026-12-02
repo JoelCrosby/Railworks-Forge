@@ -21,18 +21,7 @@ export interface Feature {
   size: 'wide' | 'narrow';
 }
 
-export interface Step {
-  title: string;
-  description: string;
-}
-
-export interface Question {
-  question: string;
-  answer: string;
-}
-
 export interface SectionCopy {
-  label?: string;
   title: string;
   lead?: string;
 }

@@ -23,7 +23,7 @@ describe('docs pages', () => {
 
   it('links the introduction to /docs and other pages below it', () => {
     expect(docHref(docPages[0])).toBe('/docs');
-    expect(docHref(docPages[1])).toBe('/docs/install-windows');
+    expect(docHref(docPages[1])).toBe('/docs/first-run');
   });
 
   it('finds pages, their group and their neighbours', () => {
@@ -31,7 +31,7 @@ describe('docs pages', () => {
 
     expect(page && findDocGroup(page)?.title).toBe('Getting started');
     expect(page && findNeighbours(page)).toEqual({
-      previous: findDocPage('install-linux'),
+      previous: findDocPage(''),
       next: findDocPage('routes'),
     });
   });
