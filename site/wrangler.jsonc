@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "railworks-forge-site",
+  "account_id": "d7a1cf5999b4e907d17bf686ea3af492",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./.output/public",
