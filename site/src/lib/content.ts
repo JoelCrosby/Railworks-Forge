@@ -1,6 +1,7 @@
 export interface ImageSource {
   src: string;
   srcset?: string;
+  lightSrcset?: string;
   sizes?: string;
   alt: string;
   width: number;

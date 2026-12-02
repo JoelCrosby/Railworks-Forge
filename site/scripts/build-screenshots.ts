@@ -6,53 +6,53 @@ import {
   outputWidths,
   type ScreenshotDefinition,
   type ScreenshotName,
-  screenshotNames,
   screenshots,
-  screenshotSourceDirectory,
+  type ScreenshotTheme,
+  screenshotCaptures,
+  sourcePath,
 } from '../src/lib/screenshots.ts';
 
 const siteDirectory = join(import.meta.dirname, '..');
-const sourceDirectory = join(siteDirectory, screenshotSourceDirectory);
 const outputDirectory = join(siteDirectory, 'public', 'screenshots');
 
-await Promise.all(screenshotNames.map(validateSource));
+await Promise.all(screenshotCaptures.map(({ name, theme }) => validateSource(name, theme)));
 await mkdir(outputDirectory, { recursive: true });
 
 const written = new Set<string>();
 
-for (const name of screenshotNames) {
-  for (const fileName of await writeScreenshot(name)) {
+for (const { name, theme } of screenshotCaptures) {
+  for (const fileName of await writeScreenshot(name, theme)) {
     written.add(fileName);
   }
 }
 
 await removeStaleFiles(written);
 
-async function validateSource(name: ScreenshotName) {
+async function validateSource(name: ScreenshotName, theme: ScreenshotTheme) {
   const definition: ScreenshotDefinition = screenshots[name];
-  const sourcePath = join(sourceDirectory, definition.source);
-  const metadata = await sharp(sourcePath)
+  const path = join(siteDirectory, sourcePath(definition, theme));
+  const metadata = await sharp(path)
     .metadata()
     .catch(() => {
-      throw new Error(`${name}: cannot read ${sourcePath}`);
+      throw new Error(`${name}: cannot read ${path}`);
     });
   const { left, top, width, height } = definition.crop;
   const fitsSource = left + width <= metadata.width && top + height <= metadata.height;
 
   if (!fitsSource) {
     throw new Error(
-      `${name}: crop ${width}x${height}+${left}+${top} exceeds the ${metadata.width}x${metadata.height} source`,
+      `${path}: crop ${width}x${height}+${left}+${top} exceeds the ${metadata.width}x${metadata.height} source`,
     );
   }
 }
 
-async function writeScreenshot(name: ScreenshotName): Promise<string[]> {
+async function writeScreenshot(name: ScreenshotName, theme: ScreenshotTheme): Promise<string[]> {
   const definition: ScreenshotDefinition = screenshots[name];
-  const source = sharp(join(sourceDirectory, definition.source)).extract(definition.crop);
+  const source = sharp(join(siteDirectory, sourcePath(definition, theme))).extract(definition.crop);
   const fileNames: string[] = [];
 
   for (const width of outputWidths(definition)) {
-    const fileName = outputFileName(name, width);
+    const fileName = outputFileName(name, theme, width);
     const info = await source
       .clone()
       .resize({ width })

@@ -26,3 +26,4 @@ export { Stack } from './Stack';
 export { Subsection } from './Subsection';
 export { Text } from './Text';
 export { TextLink } from './TextLink';
+export { ThemedImage } from './ThemedImage';

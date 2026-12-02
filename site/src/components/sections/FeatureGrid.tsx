@@ -2,7 +2,7 @@ import { For } from 'solid-js';
 import type { Component } from 'solid-js';
 import { ListChecksIcon, ListEndIcon, RouteIcon, TrainFrontIcon } from '~/components/icons';
 import type { IconProps } from '~/components/icons';
-import { IconTile } from '~/components/ui';
+import { IconTile, ThemedImage } from '~/components/ui';
 import type { Feature, FeatureIcon } from '~/lib/content';
 
 export interface FeatureGridProps {
@@ -60,18 +60,12 @@ function FeatureCard(props: { feature: Feature }) {
         <h3 class="text-base font-semibold">{props.feature.title}</h3>
       </div>
       <div
-        class={`relative overflow-hidden rounded-control border border-line bg-sunken ${layout().frame}`}
+        class={`relative overflow-hidden rounded-control border border-line bg-ground ${layout().frame}`}
       >
-        <img
+        <ThemedImage
           class="absolute inset-0 size-full object-contain"
-          src={props.feature.image.src}
-          srcset={props.feature.image.srcset}
+          image={props.feature.image}
           sizes={layout().imageSizes}
-          alt={props.feature.image.alt}
-          width={props.feature.image.width}
-          height={props.feature.image.height}
-          loading="lazy"
-          decoding="async"
         />
       </div>
       <p class="text-text-muted">{props.feature.description}</p>

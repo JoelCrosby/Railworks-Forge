@@ -32,7 +32,7 @@ export default function HomePage() {
         title={site.name}
         description={site.description}
         actions={<DownloadActions />}
-        media={<Screenshot {...heroScreenshot} priority />}
+        media={<Screenshot image={heroScreenshot} priority />}
       />
       <Container>
         <Section spacing="large" divided>

@@ -13,9 +13,13 @@ export interface ScreenshotDefinition {
   alt: string;
 }
 
+export type ScreenshotTheme = 'dark' | 'light';
+
+const screenshotThemes: ScreenshotTheme[] = ['dark', 'light'];
+
 export const screenshotWidths = [640, 960, 1280, 1920, 2560];
 
-export const screenshotSourceDirectory = 'assets/screenshots';
+const screenshotSourceDirectory = 'assets/screenshots';
 
 export const screenshotDirectory = '/screenshots';
 
@@ -54,7 +58,11 @@ export const screenshots = {
 
 export type ScreenshotName = keyof typeof screenshots;
 
-export const screenshotNames = Object.keys(screenshots) as ScreenshotName[];
+const screenshotNames = Object.keys(screenshots) as ScreenshotName[];
+
+export const screenshotCaptures = screenshotNames.flatMap((name) => {
+  return screenshotThemes.map((theme) => ({ name, theme }));
+});
 
 export function outputWidths(definition: ScreenshotDefinition): number[] {
   const widths = screenshotWidths.map((width) => Math.min(width, definition.crop.width));
@@ -66,8 +74,21 @@ export function outputHeight(definition: ScreenshotDefinition, width: number): n
   return Math.round((definition.crop.height * width) / definition.crop.width);
 }
 
-export function outputFileName(name: ScreenshotName, width: number): string {
-  return `${toKebabCase(name)}-${width}.webp`;
+export function sourcePath(definition: ScreenshotDefinition, theme: ScreenshotTheme): string {
+  const directory =
+    theme === 'light' ? `${screenshotSourceDirectory}/light` : screenshotSourceDirectory;
+
+  return `${directory}/${definition.source}`;
+}
+
+export function outputFileName(
+  name: ScreenshotName,
+  theme: ScreenshotTheme,
+  width: number,
+): string {
+  const suffix = theme === 'light' ? '-light' : '';
+
+  return `${toKebabCase(name)}${suffix}-${width}.webp`;
 }
 
 export function screenshotImage(name: ScreenshotName): ImageSource {
@@ -75,11 +96,17 @@ export function screenshotImage(name: ScreenshotName): ImageSource {
   const widths = outputWidths(definition);
   const largest = widths[widths.length - 1];
   const fallback = widths.find((width) => width >= 1280) ?? largest;
-  const url = (width: number) => `${screenshotDirectory}/${outputFileName(name, width)}`;
+  const url = (theme: ScreenshotTheme, width: number) => {
+    return `${screenshotDirectory}/${outputFileName(name, theme, width)}`;
+  };
+  const srcset = (theme: ScreenshotTheme) => {
+    return widths.map((width) => `${url(theme, width)} ${width}w`).join(', ');
+  };
 
   return {
-    src: url(fallback),
-    srcset: widths.map((width) => `${url(width)} ${width}w`).join(', '),
+    src: url('dark', fallback),
+    srcset: srcset('dark'),
+    lightSrcset: srcset('light'),
     alt: definition.alt,
     width: largest,
     height: outputHeight(definition, largest),
