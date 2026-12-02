@@ -10,6 +10,7 @@ import {
 } from '../src/lib/download';
 import { formatBytes, formatDate } from '../src/lib/format';
 import { type DetectedPlatform, detectPlatform, type PlatformSignals } from '../src/lib/platform';
+import { releaseTitle } from '../src/lib/releases/select';
 import type { Release } from '../src/lib/releases/types';
 
 const [latest, previous] = JSON.parse(
@@ -97,5 +98,15 @@ describe('download helpers', () => {
 
   it('formats dates in UTC', () => {
     expect(formatDate('2026-11-28T23:30:00Z')).toBe('28 November 2026');
+  });
+});
+
+describe('releaseTitle', () => {
+  it('uses the release name when it differs from the tag', () => {
+    expect(releaseTitle(latest)).toBe('Route tools and images');
+  });
+
+  it('describes the version when the name is only the tag', () => {
+    expect(releaseTitle(previous)).toBe('Version 0.1.0');
   });
 });

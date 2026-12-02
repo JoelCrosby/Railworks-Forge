@@ -1,6 +1,7 @@
 import { For, Show } from 'solid-js';
-import { NoReleaseNotice, PlatformDownloadCard, RecommendedDownload } from '~/components/download';
+import { PlatformDownloadCard, RecommendedDownload } from '~/components/download';
 import { PageMeta } from '~/components/PageMeta';
+import { NoReleaseNotice } from '~/components/releases';
 import {
   Callout,
   CheckList,
@@ -15,7 +16,7 @@ import {
   TextLink,
 } from '~/components/ui';
 import { availableBuilds, checksumEntries, describeRelease, requirements } from '~/lib/download';
-import { latestRelease, type Release } from '~/lib/releases';
+import { latestRelease, type ReleaseSummary } from '~/lib/releases';
 import { site } from '~/lib/site';
 
 const releasesUrl = `${site.repositoryUrl}/releases`;
@@ -36,7 +37,7 @@ export default function DownloadPage() {
   );
 }
 
-function ReleaseLayout(props: { release: Release }) {
+function ReleaseLayout(props: { release: ReleaseSummary }) {
   const builds = availableBuilds(props.release);
   const checksums = checksumEntries(props.release);
 
@@ -90,7 +91,10 @@ function NoReleaseLayout() {
         description="Railworks Forge is free and open source under the MIT licence, with builds for Windows and Linux."
       />
       <Section>
-        <NoReleaseNotice releasesUrl={releasesUrl} />
+        <NoReleaseNotice
+          description="Builds for Windows and Linux will be listed here once the first version is published. Release progress is visible on GitHub."
+          releasesUrl={releasesUrl}
+        />
       </Section>
     </>
   );

@@ -22,6 +22,12 @@ export interface Release {
   assets: ReleaseAsset[];
 }
 
+export type ReleaseSummary = Omit<Release, 'notes'>;
+
+export interface PublishedRelease extends ReleaseSummary {
+  notesHtml: string;
+}
+
 export interface GitHubReleaseAsset {
   name: string;
   browser_download_url: string;

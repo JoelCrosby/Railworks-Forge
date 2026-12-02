@@ -1,3 +1,5 @@
+export { Badge } from './Badge';
+export type { BadgeProps, BadgeTone } from './Badge';
 export { Brand } from './Brand';
 export { Button } from './Button';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Button';
@@ -14,6 +16,7 @@ export { Grid } from './Grid';
 export { Heading } from './Heading';
 export { LinkList } from './LinkList';
 export { PageHeading } from './PageHeading';
+export { RichText } from './RichText';
 export { Screenshot } from './Screenshot';
 export { Section } from './Section';
 export { SmartLink } from './SmartLink';

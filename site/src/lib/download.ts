@@ -1,6 +1,6 @@
 import { formatBytes, formatDate } from '~/lib/format';
 import { findAsset } from '~/lib/releases/select';
-import type { Platform, Release, ReleaseAsset } from '~/lib/releases/types';
+import type { Platform, ReleaseAsset, ReleaseSummary } from '~/lib/releases/types';
 
 export interface PlatformGuide {
   platform: Platform;
@@ -41,7 +41,7 @@ export const requirements = [
   "On Linux, Wine, because saving edits runs Train Simulator's serz64.exe",
 ];
 
-export function describeRelease(release: Release): string {
+export function describeRelease(release: ReleaseSummary): string {
   return `Version ${release.version} · ${formatDate(release.publishedAt)}`;
 }
 
@@ -49,13 +49,13 @@ export function describeAsset(asset: ReleaseAsset): string {
   return `${asset.name} · ${formatBytes(asset.size)}`;
 }
 
-export function checksumEntries(release: Release): Checksum[] {
+export function checksumEntries(release: ReleaseSummary): Checksum[] {
   return release.assets.flatMap((asset) => {
     return asset.sha256 ? [{ label: asset.name, hash: asset.sha256 }] : [];
   });
 }
 
-export function availableBuilds(release: Release): PlatformBuild[] {
+export function availableBuilds(release: ReleaseSummary): PlatformBuild[] {
   return platformGuides.flatMap((guide) => {
     const asset = findAsset(release, guide.platform);
 

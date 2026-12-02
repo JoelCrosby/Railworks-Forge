@@ -1,9 +1,17 @@
 import { releases } from 'virtual:releases';
-import type { Release } from './types';
+import type { PublishedRelease } from './types';
 
-export { findAsset } from './select';
-export type { Architecture, ArchiveFormat, Platform, Release, ReleaseAsset } from './types';
+export { findAsset, releaseTitle } from './select';
+export type {
+  Architecture,
+  ArchiveFormat,
+  Platform,
+  PublishedRelease,
+  Release,
+  ReleaseAsset,
+  ReleaseSummary,
+} from './types';
 
 export { releases };
 
-export const latestRelease: Release | undefined = releases[0];
+export const latestRelease: PublishedRelease | undefined = releases[0];

@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import type { Plugin } from 'vite';
 import { fetchReleases } from '../src/lib/releases/github.ts';
-import type { Release } from '../src/lib/releases/types.ts';
+import type { PublishedRelease, Release } from '../src/lib/releases/types.ts';
+import { renderReleaseNotes } from './release-notes.ts';
 
 export interface ReleasesPluginOptions {
   repository: string;
@@ -13,7 +14,7 @@ const moduleId = 'virtual:releases';
 const resolvedModuleId = `\0${moduleId}`;
 
 export function releasesPlugin(options: ReleasesPluginOptions): Plugin {
-  let releases: Promise<Release[]> | undefined;
+  let releases: Promise<PublishedRelease[]> | undefined;
   let isBuild = false;
 
   return {
@@ -30,7 +31,9 @@ export function releasesPlugin(options: ReleasesPluginOptions): Plugin {
       }
 
       // SolidStart builds the client and server separately; both must see the same release list.
-      releases ??= loadReleases(options, isBuild, this.warn.bind(this));
+      releases ??= loadReleases(options, isBuild, this.warn.bind(this)).then((loaded) => {
+        return publishReleases(loaded, `https://github.com/${options.repository}`);
+      });
 
       return `export const releases = ${JSON.stringify(await releases)};`;
     },
@@ -65,4 +68,20 @@ async function loadReleases(
 
     return [];
   }
+}
+
+export function publishReleases(
+  releases: Release[],
+  repositoryUrl: string,
+): Promise<PublishedRelease[]> {
+  return Promise.all(
+    releases.map(async ({ notes, ...release }) => {
+      const notesHtml = await renderReleaseNotes(notes, {
+        idPrefix: `${release.tag}-`,
+        repositoryUrl,
+      });
+
+      return { ...release, notesHtml };
+    }),
+  );
 }

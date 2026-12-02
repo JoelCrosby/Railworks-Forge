@@ -38,8 +38,6 @@ export default defineConfig({
         // Cloudflare serves /download from download.html and needs a top-level 404.html.
         autoSubfolderIndex: false,
         failOnError: true,
-        // Linked from the header and footer before their pages exist. Remove each entry when its route is added.
-        ignore: ['/changelog'],
       },
     }),
   ],

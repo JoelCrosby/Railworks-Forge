@@ -1,5 +1,5 @@
 declare module 'virtual:releases' {
-  import type { Release } from '~/lib/releases/types';
+  import type { PublishedRelease } from '~/lib/releases/types';
 
-  export const releases: Release[];
+  export const releases: PublishedRelease[];
 }

@@ -23,6 +23,8 @@
   --color-accent: #4c8dff;
   --color-accent-soft: #9cc0ff;
   --color-accent-ground: #0e1a30;
+  --color-success: #7fd1a0;
+  --color-success-ground: #0d1f16;
   --color-warning: #e9cf95;
   --color-warning-ground: #1a150a;
   --color-rail: #1c3a72;
@@ -39,6 +41,7 @@
   --text-heading--line-height: 1.08;
   --text-heading--letter-spacing: -0.03em;
 
+  --radius-tag: 3px;
   --radius-control: 4px;
   --radius-card: 8px;
   --radius-frame: 10px;

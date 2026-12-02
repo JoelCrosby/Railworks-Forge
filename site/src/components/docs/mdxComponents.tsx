@@ -77,7 +77,7 @@ function InlineCode(props: ElementProps<'code'>) {
     <code
       {...rest}
       class={withClass(
-        'rounded-[3px] border border-line bg-panel-raised px-1 py-px font-mono text-[0.85em] text-accent-soft [pre_&]:border-0 [pre_&]:bg-transparent [pre_&]:p-0 [pre_&]:text-inherit',
+        'rounded-tag border border-line bg-panel-raised px-1 py-px font-mono text-[0.85em] text-accent-soft [pre_&]:border-0 [pre_&]:bg-transparent [pre_&]:p-0 [pre_&]:text-inherit',
         local.class,
       )}
     />
@@ -143,7 +143,7 @@ function Keyboard(props: ElementProps<'kbd'>) {
     <kbd
       {...rest}
       class={withClass(
-        'rounded-[3px] border border-line-strong px-1 font-mono text-[0.8em] text-text',
+        'rounded-tag border border-line-strong px-1 font-mono text-[0.8em] text-text',
         local.class,
       )}
     />
