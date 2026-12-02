@@ -1,5 +1,7 @@
 export interface ImageSource {
   src: string;
+  srcset?: string;
+  sizes?: string;
   alt: string;
   width: number;
   height: number;

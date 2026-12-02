@@ -1,10 +1,9 @@
 import type { Feature, ImageSource, Question, SectionCopy, Step } from './content';
+import { screenshotImage } from './screenshots';
 
 export const heroScreenshot: ImageSource = {
-  src: '/screenshots/routes.webp',
-  alt: 'The Routes page of Railworks Forge, showing a grid of installed routes with their images',
-  width: 2000,
-  height: 1167,
+  ...screenshotImage('routes'),
+  sizes: '(min-width: 1152px) 1072px, (min-width: 640px) calc(100vw - 80px), calc(100vw - 32px)',
 };
 
 export const features: Feature[] = [
@@ -13,57 +12,32 @@ export const features: Feature[] = [
     description:
       'Replaces, inserts or adds vehicles from an index of every installed vehicle. The index can be searched by name, provider, product or blueprint.',
     size: 'wide',
-    image: {
-      src: '/screenshots/vehicle-library.webp',
-      alt: 'A train being edited, with the vehicle library open to replace the selected vehicle',
-      width: 1800,
-      height: 536,
-    },
+    image: screenshotImage('vehicleLibrary'),
   },
   {
     title: 'Routes and scenarios',
     description:
       "Lists each route's scenarios with locomotive, type, duration, season and completion.",
     size: 'narrow',
-    image: {
-      src: '/screenshots/route-detail.webp',
-      alt: "A route's scenarios with locomotive, type, duration and season",
-      width: 1100,
-      height: 583,
-    },
+    image: screenshotImage('routeDetail'),
   },
   {
     title: 'Scenario services',
     description: 'Lists every service in a scenario with its locomotive, length and blueprint.',
     size: 'narrow',
-    image: {
-      src: '/screenshots/scenario.webp',
-      alt: "A scenario's services with locomotive, length and blueprint",
-      width: 1100,
-      height: 450,
-    },
+    image: screenshotImage('scenario'),
   },
   {
     title: 'Train editing',
     description: 'Moves, flips, replaces or deletes vehicles in a service.',
     size: 'narrow',
-    image: {
-      src: '/screenshots/consist.webp',
-      alt: "A train's vehicles in order, with one vehicle selected",
-      width: 1100,
-      height: 381,
-    },
+    image: screenshotImage('consist'),
   },
   {
     title: 'Asset checks',
     description: 'Checks a route for missing blueprints and reports which products they belong to.',
     size: 'narrow',
-    image: {
-      src: '/screenshots/check-assets.webp',
-      alt: 'A route asset check listing two missing blueprints',
-      width: 1100,
-      height: 653,
-    },
+    image: screenshotImage('checkAssets'),
   },
 ];
 

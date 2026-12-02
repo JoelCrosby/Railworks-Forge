@@ -5,9 +5,25 @@ export interface FeatureGridProps {
   features: Feature[];
 }
 
-const sizes: Record<Feature['size'], { card: string; image: string }> = {
-  wide: { card: 'md:col-span-2 lg:col-span-4', image: 'aspect-video md:aspect-[3/1]' },
-  narrow: { card: 'lg:col-span-2', image: 'aspect-video' },
+interface FeatureLayout {
+  card: string;
+  frame: string;
+  imageSizes: string;
+}
+
+const layouts: Record<Feature['size'], FeatureLayout> = {
+  wide: {
+    card: 'md:col-span-2 lg:col-span-4',
+    frame: 'aspect-video md:aspect-[3/1]',
+    imageSizes:
+      '(min-width: 1152px) 671px, (min-width: 1024px) calc(67vw - 97px), (min-width: 640px) calc(100vw - 120px), calc(100vw - 72px)',
+  },
+  narrow: {
+    card: 'lg:col-span-2',
+    frame: 'aspect-video',
+    imageSizes:
+      '(min-width: 1152px) 310px, (min-width: 1024px) calc(33vw - 75px), (min-width: 768px) calc(50vw - 86px), calc(100vw - 72px)',
+  },
 };
 
 export function FeatureGrid(props: FeatureGridProps) {
@@ -19,16 +35,20 @@ export function FeatureGrid(props: FeatureGridProps) {
 }
 
 function FeatureCard(props: { feature: Feature }) {
+  const layout = () => layouts[props.feature.size];
+
   return (
     <li
-      class={`flex min-w-0 flex-col gap-3.5 rounded-card border border-line bg-panel p-4.5 ${sizes[props.feature.size].card}`}
+      class={`flex min-w-0 flex-col gap-3.5 rounded-card border border-line bg-panel p-4.5 ${layout().card}`}
     >
       <div
-        class={`grid place-items-center overflow-hidden rounded-control border border-line bg-panel-raised ${sizes[props.feature.size].image}`}
+        class={`relative overflow-hidden rounded-control border border-line bg-panel-raised ${layout().frame}`}
       >
         <img
-          class="max-h-full w-full object-contain"
+          class="absolute inset-0 size-full object-contain"
           src={props.feature.image.src}
+          srcset={props.feature.image.srcset}
+          sizes={layout().imageSizes}
           alt={props.feature.image.alt}
           width={props.feature.image.width}
           height={props.feature.image.height}

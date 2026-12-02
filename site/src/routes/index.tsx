@@ -33,7 +33,7 @@ export default function HomePage() {
         description={site.description}
         background={<RailsBackground />}
         actions={<DownloadActions />}
-        media={<Screenshot {...heroScreenshot} />}
+        media={<Screenshot {...heroScreenshot} priority />}
       />
       <Container>
         <Section spacing="large" divided>
