@@ -1,0 +1,44 @@
+## Download
+
+Download the Linux archive from the [download page](/download). Its name has the form `railworks-forge-<version>-linux-x64.tar.gz`. Only x86-64 builds are available.
+
+## Extract and run
+
+```bash
+tar -xzf railworks-forge-<version>-linux-x64.tar.gz
+./railworks-forge/railworks-forge
+```
+
+The archive contains a single folder named `railworks-forge`, with the `railworks-forge` executable inside. There is no installer. To remove Railworks Forge, delete the folder.
+
+Railworks Forge uses the system ICU and fontconfig libraries, which most desktop distributions include. Saving edits needs Wine; see [Wine and serz64.exe](/docs/wine).
+
+## Check the download
+
+Each release includes a `SHA256SUMS` file. With both files in the same folder, run:
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+## Arch Linux
+
+The repository includes a `PKGBUILD` that builds the `railworks-forge-git` package from the latest source on GitHub, not from the local checkout. It needs the .NET 11 SDK, `git` and `clang`.
+
+```bash
+git clone https://github.com/JoelCrosby/railworks-forge.git
+cd railworks-forge
+build/install.sh
+```
+
+`build/install.sh` runs `makepkg -si` in a temporary folder. Any arguments are passed on to `makepkg`. The package installs:
+
+| Path                                              | Contents                 |
+| ------------------------------------------------- | ------------------------ |
+| `/opt/railworks-forge/`                           | The application          |
+| `/usr/bin/railworks-forge`                        | A link to the executable |
+| `/usr/share/applications/railworks-forge.desktop` | The desktop entry        |
+| `/usr/share/icons/hicolor/`                       | The application icon     |
+| `/usr/share/licenses/railworks-forge-git/`        | The licence              |
+
+The package depends on `icu` and `fontconfig`.

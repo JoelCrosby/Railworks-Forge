@@ -1,0 +1,33 @@
+Railworks Forge keeps its own files outside the application folder, so they are kept when the application is updated.
+
+## Folders
+
+| Folder   | Windows                                | Linux                      |
+| -------- | -------------------------------------- | -------------------------- |
+| Settings | `%USERPROFILE%\.config\RailworksForge` | `~/.config/RailworksForge` |
+| Cache    | `%USERPROFILE%\.cache\RailworksForge`  | `~/.cache/RailworksForge`  |
+
+On Linux, `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` are used instead when they are set and the default folder does not already exist.
+
+**Settings** has **Open Settings Folder**, **Open Logs Folder** and **Open Cache Folder** buttons.
+
+## Settings folder
+
+| File or folder   | Contents                                               |
+| ---------------- | ------------------------------------------------------ |
+| `settings.json`  | Settings, including the RailWorks folder               |
+| `consists.json`  | Saved consist presets                                  |
+| `logs/`          | Log files                                              |
+| `backups/`       | [Backups](/docs/backups)                               |
+| `xml-cache/`     | XML copies of game files, converted while reading them |
+| `package-cache/` | Files used while installing packages                   |
+
+If `settings.json` or `consists.json` is not valid JSON, it is renamed to `<file>.unreadable-<date>-<id>` and a new file with default values is written.
+
+## Cache folder
+
+The cache folder holds the scenario database read from the game, the vehicle index and temporary files used while replacing track.
+
+## Logs
+
+Logs are written to `logs/railworks-forge-<date>.log` in the settings folder, with a new file each day. Include the latest log when [reporting a problem](https://github.com/JoelCrosby/railworks-forge/issues).

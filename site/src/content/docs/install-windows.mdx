@@ -1,0 +1,29 @@
+## Download
+
+Download the Windows archive from the [download page](/download). Its name has the form `railworks-forge-<version>-win-x64.zip`.
+
+## Extract and run
+
+1. Extract the zip archive to any folder. It contains a single folder named `railworks-forge`.
+2. Open the `railworks-forge` folder and run `RailworksForge.exe`.
+
+There is no installer. To remove Railworks Forge, delete the folder. Settings and backups are stored separately, as described in [File locations](/docs/file-locations).
+
+<Callout tone="warning">
+  The builds are not code-signed, so Windows may show "Windows protected your PC" the first time the
+  application runs. Select **More info**, then **Run anyway**.
+</Callout>
+
+## Check the download
+
+Each release includes a `SHA256SUMS` file. To compare the archive with it, run this in PowerShell:
+
+```powershell
+Get-FileHash railworks-forge-<version>-win-x64.zip -Algorithm SHA256
+```
+
+The checksums are also listed on the [download page](/download).
+
+## Updating
+
+Download the new archive, extract it and replace the old `railworks-forge` folder. Settings, backups and caches are kept, because they are stored outside the application folder.

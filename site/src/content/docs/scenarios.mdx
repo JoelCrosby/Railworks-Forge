@@ -1,0 +1,37 @@
+The scenario page lists every service in a scenario. Open it by double-clicking a scenario on the [route page](/docs/route-page).
+
+## Services
+
+Each service shows its locomotive, service name, length in vehicles and the blueprint of its lead vehicle. The player's train is marked **Player**.
+
+The **State** column shows whether the vehicles in each service are installed:
+
+| State         | Meaning                        |
+| ------------- | ------------------------------ |
+| Tick          | All assets found               |
+| Warning       | Some assets are missing        |
+| Cross         | Assets are missing             |
+| Question mark | Asset availability not checked |
+
+A vehicle counts as installed when its blueprint is in the `Assets` folder, either as a loose file or inside one of the product's `.ap` archives.
+
+## Service actions
+
+Select services to use the toolbar. **Open consist** and **Save as preset** need exactly one selected service.
+
+- **Open consist** opens the train in the [train editor](/docs/editing-trains).
+- **Replace consist…** replaces the whole train with a consist from the game's preload folders.
+- **Save as preset** saves the train to Railworks Forge's preset list. Saved presets cannot yet be applied from the application.
+- **Delete** removes the selected services after a confirmation.
+
+Keyboard shortcuts: <kbd>Enter</kbd> opens, <kbd>Delete</kbd> deletes, <kbd>Esc</kbd> clears the selection and <kbd>Ctrl</kbd> <kbd>S</kbd> saves.
+
+Changes are held until the scenario is saved. See [Saving changes](/docs/editing-trains#saving-changes).
+
+## Scenario actions
+
+- **Edit details** changes the scenario's text, such as its name, in each of the game's languages. Changes are saved with the scenario.
+- **Open folder** opens the scenario folder.
+- The **More** menu contains **Open Backups Folder**, **View on Steam**, **Convert .bin to .xml**, **Convert .xml to .bin** and **Extract Scenarios**.
+
+**Extract Scenarios** extracts the route's packed scenarios to loose folders, so they can be edited. It does not overwrite scenarios that are already loose.

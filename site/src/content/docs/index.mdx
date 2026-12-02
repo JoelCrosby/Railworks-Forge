@@ -1,0 +1,25 @@
+Railworks Forge is a desktop application for managing a Train Simulator Classic (RailWorks) installation. It reads routes, scenarios and assets directly from the RailWorks folder and edits the game's own files.
+
+## What it does
+
+- Lists every installed route and scenario, with completion from the game.
+- Edits the trains in a scenario: moves, flips, replaces, adds and deletes vehicles.
+- Replaces track blueprints across a route.
+- Checks a route for blueprints that are not installed.
+- Installs `.rwp` and `.rpk` packages.
+- Converts RailWorks `.bin` files to `.xml` and back.
+
+Scenario and route files are [backed up](/docs/backups) before Railworks Forge saves an edit to them.
+
+## Requirements
+
+- Windows 10 or later, or an x86-64 Linux distribution.
+- Train Simulator Classic installed, with its `Assets` and `Content` folders.
+- On Linux, [Wine](/docs/wine), because saving edits runs the game's `serz64.exe`.
+
+No .NET runtime is needed, because the builds are compiled ahead of time. On Linux, the system ICU and fontconfig libraries are used; most desktop distributions include them.
+
+## Next steps
+
+- [Install on Windows](/docs/install-windows) or [Install on Linux](/docs/install-linux).
+- Follow [First run](/docs/first-run) to point Railworks Forge at the RailWorks folder.

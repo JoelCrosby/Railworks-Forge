@@ -14,6 +14,8 @@ A desktop app for managing Train Simulator (RailWorks) routes, scenarios, consis
 
 Scenario and track edits are backed up first.
 
+The [documentation](https://railworksforge.com/docs) covers installation, each feature, backups, Wine on Linux and troubleshooting.
+
 ## Download
 
 Windows and Linux builds are attached to each [GitHub release](https://github.com/JoelCrosby/railworks-forge/releases). Extract the archive and run `railworks-forge` (`RailworksForge.exe` on Windows).

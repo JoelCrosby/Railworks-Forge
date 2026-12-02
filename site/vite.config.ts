@@ -1,8 +1,13 @@
+import mdx from '@mdx-js/rollup';
+import rehypeShiki from '@shikijs/rehype';
 import { solidStart } from '@solidjs/start/config';
 import tailwindcss from '@tailwindcss/vite';
 import { nitro } from 'nitro/vite';
 import { defineConfig } from 'vite';
+import rehypeSlug from 'rehype-slug';
+import remarkGfm from 'remark-gfm';
 import { releasesPlugin } from './build/releases-plugin.ts';
+import { remarkHeadings } from './build/remark-headings.ts';
 
 export default defineConfig({
   plugins: [
@@ -11,7 +16,19 @@ export default defineConfig({
       token: process.env.GITHUB_TOKEN,
       fixturePath: process.env.RELEASES_FIXTURE,
     }),
-    solidStart(),
+    {
+      ...mdx({
+        jsx: true,
+        jsxImportSource: 'solid-js',
+        providerImportSource: 'solid-mdx',
+        stylePropertyNameCase: 'css',
+        elementAttributeNameCase: 'html',
+        remarkPlugins: [remarkGfm, remarkHeadings],
+        rehypePlugins: [rehypeSlug, [rehypeShiki, { theme: 'github-dark-default' }]],
+      }),
+      enforce: 'pre',
+    },
+    solidStart({ extensions: ['mdx'] }),
     tailwindcss(),
     nitro({
       preset: 'static',
@@ -22,7 +39,7 @@ export default defineConfig({
         autoSubfolderIndex: false,
         failOnError: true,
         // Linked from the header and footer before their pages exist. Remove each entry when its route is added.
-        ignore: ['/docs', '/changelog'],
+        ignore: ['/changelog'],
       },
     }),
   ],

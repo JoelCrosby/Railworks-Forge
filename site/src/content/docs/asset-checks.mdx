@@ -1,0 +1,27 @@
+An asset check finds the blueprints a route uses that are not installed. Start it with **Check assets** on the [route page](/docs/route-page), or from a route's right-click menu.
+
+## What is checked
+
+The check reads the route's scenery tiles and track networks, including packed files that have no loose copy. It lists each missing blueprint with its provider, product and the number of route files that use it.
+
+| Status        | Meaning                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| Not installed | The product's folder is missing from `Assets`.                                                                  |
+| File missing  | The product is installed, but this blueprint is not in it. The product may be out of date or need reinstalling. |
+
+Filter the list with **All**, **Not installed** and **File missing**, and group it with **Group by product**. **Check again** reruns the check.
+
+Select a row to see the expected file location. The right-click menu has **Copy rows** (<kbd>Ctrl</kbd> <kbd>C</kbd>), **Copy blueprint IDs**, **Copy all fields**, **Open folder** and **Search web**.
+
+## Export a report
+
+**Copy report** copies the report to the clipboard. **Export** opens the export options:
+
+- **Format:** CSV, JSON, Markdown or plain text.
+- **Rows:** all, the current filter, the selected rows, or one line per product.
+- **Columns:** status, provider, product, blueprint ID, expected location and route files.
+- **Include summary header** adds a summary at the top of the report.
+
+Then select **Copy to clipboard** or **Save as…**.
+
+The check covers routes only. On the [scenario page](/docs/scenarios), the **State** column shows whether each service's vehicles are installed.

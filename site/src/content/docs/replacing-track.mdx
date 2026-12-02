@@ -1,0 +1,20 @@
+**Replace track…** replaces track blueprints across a whole route. It is in the **Route tools** menu on the [route page](/docs/route-page), and in the route's right-click menu on the **Routes** page.
+
+## Replace a track
+
+1. Select the route track to replace.
+2. Choose the replacement by **Provider** and **Product**, or from **Recently used**, then select the track blueprint.
+3. To apply the same replacement to matching tracks from other products, select **Also use for matching tracks from other products**.
+4. Select **Replace Tracks**.
+
+To undo a choice before replacing, select **Keep current** for that track.
+
+There is no further confirmation.
+
+## What changes
+
+Railworks Forge changes the track blueprint references in the route's `Networks/Tracks.bin`. It also adds the replacement products to the route's required and preloaded blueprint sets in `RouteProperties.xml`, so the game loads them.
+
+Before writing, Railworks Forge makes a [backup](/docs/backups) of the route's loose `Tracks.bin` and `RouteProperties.xml`. The new `Tracks.bin` is written with the game's `serz64.exe`, so Linux needs [Wine](/docs/wine).
+
+If some track blueprints could not be read, the dialog reports how many, and the [log](/docs/file-locations) has the details.

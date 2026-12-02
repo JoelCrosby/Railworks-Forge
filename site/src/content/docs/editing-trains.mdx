@@ -1,0 +1,43 @@
+The train editor shows the vehicles in a service, from **Front of train** to **Rear of train**. Open it with **Open consist** on the [scenario page](/docs/scenarios).
+
+## Change vehicles
+
+Select one or more vehicles, then use the toolbar:
+
+- **Toward front** and **Toward rear** move the selection.
+- **Flip** reverses the direction of the selected vehicles. Each row also has its own flip button.
+- **Replace…** opens the vehicle library to replace the selection.
+- **Delete** removes the selection.
+- **Open folder** opens the vehicle's folder in `Assets`.
+
+When vehicles are missing, **Select … missing** selects them so they can be replaced together. **Filter this train** narrows the list.
+
+## Vehicle library
+
+**Add vehicle** and **Replace…** open the vehicle library. Choose what the chosen vehicle does:
+
+- **Replace … selected** replaces the selected vehicles.
+- **Insert after …** inserts it after the selection.
+- **Add to rear** adds it to the end of the train.
+
+The first two appear only when vehicles are selected.
+
+**Search all vehicles** searches an index of every installed vehicle by name, provider, product or blueprint. **Browse stock** lists vehicles by provider and product.
+
+The index must be built before the first search. Select **Refresh vehicle index**, then **Start indexing**. Do the same after installing new vehicles. Indexing reads every installed asset and can take a long time. Cancelling it keeps the previous index.
+
+## Saving changes
+
+Edits are not written straight away. A bar shows the number of unsaved changes, with **Discard** and **Save scenario**. <kbd>Ctrl</kbd> <kbd>S</kbd> also saves.
+
+When the scenario is saved, Railworks Forge:
+
+1. Makes a [backup](/docs/backups) of the scenario folder.
+2. Writes the scenario. When vehicles or services changed, this uses the game's `serz64.exe`, which needs [Wine](/docs/wine) on Linux. Changes to the scenario details only are written without it.
+3. Deletes the game's `RVDBCache.bin` and `TMCache.dat` caches, so the game rebuilds them with the new vehicles.
+
+Returning from the train editor to the scenario page keeps unsaved changes. Leaving the scenario for its route or the **Routes** page asks whether to discard them. If the scenario file changed on disk after editing started, the changes are not saved, and must be made again.
+
+## Presets
+
+**Save as preset** on the scenario page saves a train to `consists.json` in the [settings folder](/docs/file-locations). The application cannot yet apply saved presets.

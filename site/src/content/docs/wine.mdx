@@ -1,0 +1,47 @@
+## Why Wine is needed
+
+Train Simulator stores scenarios, track and most other data in `.bin` files. Railworks Forge reads them with its own converter, but writes them with `serz64.exe`, the converter included with the game. `serz64.exe` is a Windows program, so Linux runs it through Wine.
+
+Wine is needed on Linux to:
+
+- Save scenario edits.
+- Replace track.
+- Convert `.xml` files to `.bin`.
+
+Browsing routes and scenarios, asset checks and converting `.bin` to `.xml` work without Wine, as long as **Use internal SERZ for BIN → XML** is on in [Settings](/docs/settings). It is on by default.
+
+## Install Wine
+
+Install Wine from the distribution's packages:
+
+```bash
+# Arch Linux (enable the multilib repository first)
+sudo pacman -S wine
+
+# Debian and Ubuntu
+sudo apt install wine
+
+# Fedora
+sudo dnf install wine
+```
+
+Railworks Forge runs the `wine` command, so it must be on the `PATH`. Steam's Proton is a separate copy of Wine and is not used.
+
+## How serz64.exe is run
+
+Railworks Forge runs `serz64.exe` from the RailWorks folder, with the input and output files as Windows paths on the `Z:` drive, which Wine maps to the Linux file system. In outline:
+
+```bash
+wine <RailWorks folder>/serz64.exe 'z:\path\to\input.xml' '\bin: z:\path\to\output.bin'
+```
+
+The actual files are temporary copies, which Railworks Forge moves into place once the conversion succeeds.
+
+## If saving fails
+
+If Wine or `serz64.exe` is missing, or the conversion produces no file, saving fails with an error and the original files are left unchanged. Check that:
+
+- `wine --version` runs in a terminal.
+- `serz64.exe` is in the RailWorks folder.
+
+The [log](/docs/file-locations) contains the full error.

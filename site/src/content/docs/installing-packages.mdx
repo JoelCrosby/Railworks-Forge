@@ -1,0 +1,20 @@
+Railworks Forge installs `.rwp` and `.rpk` packages into the RailWorks folder.
+
+## Install a package
+
+1. Open the **Tools** menu and select **Install Package…**.
+2. Choose one or more `.rwp` or `.rpk` files.
+
+There is no confirmation step, and installing does not make a [backup](/docs/backups).
+
+## What installing does
+
+- Extracts the package into the RailWorks folder, overwriting existing files.
+- Deletes every `Blueprints.pak` file in `Assets`, so the game rebuilds them.
+- Writes the package's route and scenario properties into the matching folders.
+- Records the installed files in `PackageInfo/<package>.pi`.
+
+<Callout tone="warning">
+  Existing files are overwritten without a backup. A package is skipped if `PackageInfo` already has
+  a record of it, with the message "Package … is already installed, aborting."
+</Callout>

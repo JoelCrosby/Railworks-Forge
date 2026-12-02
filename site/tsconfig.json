@@ -15,7 +15,8 @@
     "paths": {
       "~/*": ["./src/*"]
     },
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true
   },
   "include": ["src", "build", "tests", "vite.config.ts", "vitest.config.ts", "scripts"]
 }

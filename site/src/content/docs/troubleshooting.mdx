@@ -1,0 +1,36 @@
+## Railworks Forge opens Settings instead of Routes
+
+The RailWorks folder is not set or is not valid. Select a folder that contains both `Assets` and `Content`, then select **Restart Now**. See [First run](/docs/first-run).
+
+Related messages:
+
+- "No game directory has been set."
+- "This folder does not look like a RailWorks installation."
+
+## Saving fails on Linux
+
+Saving runs the game's `serz64.exe` through Wine. Check that Wine is installed and that `serz64.exe` is in the RailWorks folder. See [Wine and serz64.exe](/docs/wine).
+
+## "The scenario was changed on disk after you started editing"
+
+Another program changed the scenario file while it was open in Railworks Forge, so the changes were not saved. Discard them, then make the edits again.
+
+## A vehicle does not appear in the vehicle library
+
+The vehicle index has not been built, or was built before the vehicle was installed. Select **Refresh vehicle index** in the vehicle library, then **Start indexing**. See [Editing trains](/docs/editing-trains#vehicle-library).
+
+## "Package … is already installed, aborting."
+
+The package has a record in the game's `PackageInfo` folder. Delete the matching `.pi` file there to install it again.
+
+## Changes to a route disappear
+
+A game update, verifying the game files in Steam, or an update to a Workshop item can restore DLC and Workshop routes to their original state. Make the changes again after the update, or restore them from a [backup](/docs/backups).
+
+## Changed vehicles do not appear in the game
+
+Railworks Forge deletes the game's vehicle caches when it saves a scenario, and the game rebuilds them on its next start. Close and restart Train Simulator after saving.
+
+## Reporting a problem
+
+[Open an issue](https://github.com/JoelCrosby/railworks-forge/issues) with the steps that cause the problem and the latest log file. See [File locations](/docs/file-locations) for where logs are kept.
