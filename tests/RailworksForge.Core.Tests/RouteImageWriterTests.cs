@@ -54,8 +54,10 @@ public sealed class RouteImageWriterTests : IDisposable
         await _service.UpdateImage(_route, NewImage);
 
         var images = Directory.GetFiles(_routeDirectory.FullName, "*", SearchOption.AllDirectories);
+        var image = Assert.Single(images);
 
-        Assert.Equal([lowercasePath], images);
+        // Windows file names ignore case, so replacing the file there can also change the case of its name.
+        Assert.Equal(lowercasePath, image, ignoreCase: OperatingSystem.IsWindows());
         Assert.Equal(NewImage, File.ReadAllBytes(lowercasePath));
     }
 
@@ -115,10 +117,13 @@ public sealed class RouteImageWriterTests : IDisposable
     {
         var blockedImagePath = Directory.CreateDirectory(Path.Join(_routeDirectory.FullName, "RouteInformation", "Image.png"));
 
-        await Assert.ThrowsAnyAsync<IOException>(() => _service.UpdateImage(_route, NewImage));
+        var error = await Record.ExceptionAsync(() => _service.UpdateImage(_route, NewImage));
 
+        // Linux reports writing over a folder as an IOException; Windows reports it as access denied.
+        var isWriteFailure = error is IOException or UnauthorizedAccessException;
         var leftovers = Directory.GetFiles(blockedImagePath.Parent!.FullName);
 
+        Assert.True(isWriteFailure, $"Expected a failed write, but got {error?.GetType().Name ?? "no exception"}");
         Assert.False(_service.HasReplacedImage(_route));
         Assert.Empty(leftovers);
     }
