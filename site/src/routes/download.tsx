@@ -26,7 +26,7 @@ export default function DownloadPage() {
     <>
       <PageMeta
         title="Download"
-        description="Download Railworks Forge for Windows or Linux. Free and open source under the MIT licence."
+        description="Download Railworks Forge for Windows. Free and open source under the MIT licence."
       />
       <Container>
         <Show when={latestRelease} fallback={<NoReleaseLayout />} keyed>
@@ -102,11 +102,11 @@ function NoReleaseLayout() {
     <>
       <PageHeading
         title="Download Railworks Forge"
-        description="Railworks Forge is free and open source under the MIT licence, with builds for Windows and Linux."
+        description="Railworks Forge is free and open source under the MIT licence."
       />
       <Section>
         <NoReleaseNotice
-          description="Builds for Windows and Linux will be listed here once the first version is published. Release progress is visible on GitHub."
+          description="Downloads will be listed here once the first version is published. Release progress is visible on GitHub."
           releasesUrl={releasesUrl}
         />
       </Section>

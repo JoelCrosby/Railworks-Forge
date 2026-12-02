@@ -108,11 +108,6 @@ export const docGroups: DocGroup[] = [
         description: 'Where Railworks Forge keeps its settings, logs, backups and caches.',
       },
       {
-        slug: 'wine',
-        title: 'Wine and serz64.exe',
-        description: "Why Linux needs Wine to run Train Simulator's serz64.exe, and how it is run.",
-      },
-      {
         slug: 'troubleshooting',
         title: 'Troubleshooting',
         description: 'Common messages and problems, and what to do about them.',

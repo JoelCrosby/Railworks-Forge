@@ -30,9 +30,8 @@ export const platformGuides: PlatformGuide[] = [
 ];
 
 export const requirements = [
-  'Windows 10 or later, or an x86-64 (x64) Linux distribution',
+  'Windows 10 or later',
   'Train Simulator Classic (RailWorks) installed, with its Assets and Content folders',
-  "On Linux, Wine, because saving edits runs Train Simulator's serz64.exe",
 ];
 
 export function describeRelease(release: ReleaseSummary): string {
@@ -62,7 +61,7 @@ export function describeMissingBuild(
   detected: DetectedPlatform,
 ): string | undefined {
   if (detected === 'macos') {
-    return 'There is no macOS build. Railworks Forge runs on Windows and Linux.';
+    return 'There is no macOS build.';
   }
 
   const guide = platformGuides.find((item) => item.platform === detected);

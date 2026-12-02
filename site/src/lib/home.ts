@@ -65,5 +65,5 @@ export const featuresSection: SectionCopy = {
 
 export const closingSection = {
   title: 'Download',
-  description: 'Railworks Forge is free and open source, with builds for Windows and Linux.',
+  description: 'Railworks Forge is free and open source.',
 };

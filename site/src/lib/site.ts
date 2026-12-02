@@ -17,7 +17,7 @@ const repositoryUrl = 'https://github.com/JoelCrosby/Railworks-Forge';
 export const site = {
   name: 'Railworks Forge',
   description:
-    'A free, open-source desktop application for managing Train Simulator (RailWorks) routes, scenarios, consists and assets on Windows and Linux.',
+    'A free, open-source Windows application for managing Train Simulator (RailWorks) routes, scenarios, consists and assets.',
   url: siteUrl,
   themeColor: '#18181b',
   lightThemeColor: '#f7f7f8',

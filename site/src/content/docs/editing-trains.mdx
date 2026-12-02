@@ -33,7 +33,7 @@ Edits are not written straight away. A bar shows the number of unsaved changes, 
 When the scenario is saved, Railworks Forge:
 
 1. Makes a [backup](/docs/backups) of the scenario folder.
-2. Writes the scenario. When vehicles or services changed, this uses the game's `serz64.exe`, which needs [Wine](/docs/wine) on Linux. Changes to the scenario details only are written without it.
+2. Writes the scenario.
 3. Deletes the game's `RVDBCache.bin` and `TMCache.dat` caches, so the game rebuilds them with the new vehicles.
 
 Returning from the train editor to the scenario page keeps unsaved changes. Leaving the scenario for its route or the **Routes** page asks whether to discard them. If the scenario file changed on disk after editing started, the changes are not saved, and must be made again.

@@ -2,7 +2,7 @@
 
 # Railworks Forge
 
-A desktop app for managing Train Simulator (RailWorks) routes, scenarios, consists and assets on Linux and Windows.
+A Windows app for managing Train Simulator (RailWorks) routes, scenarios, consists and assets.
 
 ## Features
 
@@ -14,13 +14,13 @@ A desktop app for managing Train Simulator (RailWorks) routes, scenarios, consis
 
 Scenario and track edits are backed up first.
 
-The [documentation](https://railworksforge.com/docs) covers first-run setup, each feature, backups, Wine on Linux and troubleshooting.
+The [documentation](https://railworksforge.com/docs) covers first-run setup, each feature, backups and troubleshooting.
 
 ## Download
 
-Windows and Linux builds are attached to each [GitHub release](https://github.com/JoelCrosby/Railworks-Forge/releases). Extract the archive and run `railworks-forge` (`RailworksForge.exe` on Windows).
+Builds are attached to each [GitHub release](https://github.com/JoelCrosby/Railworks-Forge/releases). Extract the archive and run `RailworksForge.exe`. A Linux build is also available.
 
-You need a RailWorks installation with its `Assets` and `Content` folders. Saving XML back to BIN uses its `serz64.exe`, which runs through Wine on Linux.
+You need a RailWorks installation with its `Assets` and `Content` folders.
 
 ## Building
 
