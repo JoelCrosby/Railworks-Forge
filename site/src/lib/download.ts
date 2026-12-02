@@ -38,7 +38,7 @@ export const platformGuides: PlatformGuide[] = [
 export const requirements = [
   'Windows 10 or later, or an x86-64 (x64) Linux distribution',
   'Train Simulator Classic (RailWorks) installed, with its Assets and Content folders',
-  "On Linux, Wine is required to convert XML files back to BIN, which uses Train Simulator's serz64.exe",
+  "On Linux, Wine, because saving edits runs Train Simulator's serz64.exe",
 ];
 
 export function describeRelease(release: Release): string {

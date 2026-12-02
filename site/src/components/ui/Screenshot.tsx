@@ -1,9 +1,6 @@
-export interface ScreenshotProps {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-}
+import type { ImageSource } from '~/lib/content';
+
+export type ScreenshotProps = ImageSource;
 
 export function Screenshot(props: ScreenshotProps) {
   return (
