@@ -2,7 +2,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { listHtmlFiles, pageUrl } from '../build/search-pages';
+import sharp from 'sharp';
+import { buildSitemap, listHtmlFiles, listPublicPages, pageUrl } from '../build/site-pages';
 import {
   createLoader,
   createSiteSearch,
@@ -13,6 +14,7 @@ import {
   type ShortcutEvent,
   toSearchResult,
 } from '../src/lib/search';
+import { site } from '../src/lib/site';
 
 describe('toSearchResult', () => {
   it('keeps the page and up to three sections that link to headings', () => {
@@ -154,5 +156,46 @@ describe('search pages', () => {
 
     expect(await listHtmlFiles(directory)).toEqual(['docs.html', 'docs/wine.html', 'index.html']);
     await rm(directory, { recursive: true });
+  });
+});
+
+describe('site files', () => {
+  it('leaves the 404 page out of the public pages', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'site-pages-'));
+
+    await Promise.all(
+      ['index.html', '404.html', 'download.html'].map((file) => {
+        return writeFile(join(directory, file), '');
+      }),
+    );
+
+    expect(await listPublicPages(directory)).toEqual(['download.html', 'index.html']);
+    await rm(directory, { recursive: true });
+  });
+
+  it('explains a missing build', async () => {
+    await expect(listHtmlFiles('/does/not/exist')).rejects.toThrow('Run vite build first');
+  });
+
+  it('writes a sitemap with escaped page URLs', () => {
+    expect(buildSitemap(['index.html', 'docs/a&b.html'], 'https://example.com')).toBe(
+      [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        '  <url><loc>https://example.com/</loc></url>',
+        '  <url><loc>https://example.com/docs/a&amp;b</loc></url>',
+        '</urlset>',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('has a social image with the size the page tags declare', async () => {
+    const metadata = await sharp(join(import.meta.dirname, '..', 'public', 'og.jpg')).metadata();
+
+    expect([metadata.width, metadata.height]).toEqual([
+      site.socialImage.width,
+      site.socialImage.height,
+    ]);
   });
 });

@@ -13,7 +13,7 @@ export interface ScreenshotDefinition {
   alt: string;
 }
 
-export const screenshotWidths = [640, 1280, 1920, 2560];
+export const screenshotWidths = [640, 960, 1280, 1920, 2560];
 
 export const screenshotSourceDirectory = 'assets/screenshots';
 

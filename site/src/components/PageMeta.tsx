@@ -20,6 +20,13 @@ export function PageMeta(props: PageMetaProps) {
       <Title>{title()}</Title>
       <Meta name="description" content={description()} />
       <Meta property="og:type" content="website" />
+      <Meta property="og:site_name" content={site.name} />
+      <Meta property="og:image" content={site.socialImage.url} />
+      <Meta property="og:image:width" content={String(site.socialImage.width)} />
+      <Meta property="og:image:height" content={String(site.socialImage.height)} />
+      <Meta property="og:image:alt" content={site.socialImage.alt} />
+      <Meta name="twitter:card" content="summary_large_image" />
+      <Meta name="twitter:image:alt" content={site.socialImage.alt} />
       <Meta property="og:title" content={title()} />
       <Meta property="og:description" content={description()} />
       <Show when={props.noindex} fallback={<CanonicalLinks url={url()} />}>

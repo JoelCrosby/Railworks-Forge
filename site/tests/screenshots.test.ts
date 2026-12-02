@@ -20,15 +20,15 @@ function definitionWithWidth(width: number): ScreenshotDefinition {
 
 describe('outputWidths', () => {
   it('stops at the full width of a narrow crop', () => {
-    expect(outputWidths(screenshots.consist)).toEqual([640, 1280, 1850]);
+    expect(outputWidths(screenshots.consist)).toEqual([640, 960, 1280, 1850]);
   });
 
   it('caps a wide crop at the largest standard width', () => {
-    expect(outputWidths(screenshots.routes)).toEqual([640, 1280, 1920, 2560]);
+    expect(outputWidths(screenshots.routes)).toEqual([640, 960, 1280, 1920, 2560]);
   });
 
   it('does not repeat a crop that matches a standard width', () => {
-    expect(outputWidths(definitionWithWidth(2560))).toEqual([640, 1280, 1920, 2560]);
+    expect(outputWidths(definitionWithWidth(2560))).toEqual([640, 960, 1280, 1920, 2560]);
   });
 
   it('produces a single width for a crop narrower than the smallest width', () => {
@@ -47,7 +47,7 @@ describe('screenshotImage', () => {
     expect(screenshotImage('consist')).toEqual({
       src: '/screenshots/consist-1280.webp',
       srcset:
-        '/screenshots/consist-640.webp 640w, /screenshots/consist-1280.webp 1280w, /screenshots/consist-1850.webp 1850w',
+        '/screenshots/consist-640.webp 640w, /screenshots/consist-960.webp 960w, /screenshots/consist-1280.webp 1280w, /screenshots/consist-1850.webp 1850w',
       alt: screenshots.consist.alt,
       width: 1850,
       height: 658,

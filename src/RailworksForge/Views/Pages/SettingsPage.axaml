@@ -134,7 +134,10 @@
                 <StackPanel>
                     <components:SettingsRow Title="{echoes:Translate {x:Static translations:Strings.app_version}}"
                                             Description="{Binding VersionDescription}">
-                        <Button Command="{Binding OpenSourceCodeCommand}" Content="{echoes:Translate {x:Static translations:Strings.view_source_code}}" />
+                        <WrapPanel ItemSpacing="8" LineSpacing="8">
+                            <Button Command="{Binding OpenWebsiteCommand}" Content="{echoes:Translate {x:Static translations:Strings.visit_website}}" />
+                            <Button Command="{Binding OpenSourceCodeCommand}" Content="{echoes:Translate {x:Static translations:Strings.view_source_code}}" />
+                        </WrapPanel>
                     </components:SettingsRow>
                 </StackPanel>
             </components:SettingsSection>

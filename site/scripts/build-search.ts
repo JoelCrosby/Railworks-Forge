@@ -1,11 +1,10 @@
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as pagefind from 'pagefind';
-import { listHtmlFiles, pageUrl } from '../build/search-pages.ts';
+import { listPublicPages, pageUrl } from '../build/site-pages.ts';
 
 const siteDirectory = join(import.meta.dirname, '..', '.output', 'public');
 const outputDirectory = join(siteDirectory, 'pagefind');
-const excludedPages = new Set(['404.html']);
 // The site uses its own search dialog, so Pagefind's prebuilt interfaces are not deployed.
 const unusedFiles = [
   'pagefind-ui.js',
@@ -33,10 +32,7 @@ async function indexSite(): Promise<number> {
     throw new Error(`Could not create the search index: ${errors.join(', ')}`);
   }
 
-  const files = await listHtmlFiles(siteDirectory).catch(() => {
-    throw new Error(`No built site in ${siteDirectory}. Run vite build first.`);
-  });
-  const pages = files.filter((file) => !excludedPages.has(file));
+  const pages = await listPublicPages(siteDirectory);
 
   for (const file of pages) {
     const content = await readFile(join(siteDirectory, file), 'utf8');

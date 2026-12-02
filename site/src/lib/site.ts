@@ -11,13 +11,21 @@ export interface SearchLabels {
   results: string;
 }
 
+const siteUrl = 'https://railworksforge.com';
 const repositoryUrl = 'https://github.com/JoelCrosby/railworks-forge';
 
 export const site = {
   name: 'Railworks Forge',
   description:
     'A free, open-source desktop application for managing Train Simulator (RailWorks) routes, scenarios, consists and assets on Windows and Linux.',
-  url: 'https://railworksforge.com',
+  url: siteUrl,
+  themeColor: '#08090b',
+  socialImage: {
+    url: `${siteUrl}/og.jpg`,
+    width: 1200,
+    height: 630,
+    alt: 'Railworks Forge, with its Routes page listing installed Train Simulator routes',
+  },
   repositoryUrl,
   disclaimer:
     'Not affiliated with Dovetail Games. Train Simulator and RailWorks are trademarks of Dovetail Games.',

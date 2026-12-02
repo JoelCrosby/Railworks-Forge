@@ -186,6 +186,18 @@ public sealed class SettingsViewModelTests : IDisposable
     }
 
     [Fact]
+    public void AboutCommands_OpenTheWebsiteAndSourceCode()
+    {
+        var settings = CreateSettings();
+
+        settings.OpenWebsiteCommand.Execute(null);
+        settings.OpenSourceCodeCommand.Execute(null);
+
+        _launcher.Received(1).OpenUri("https://railworksforge.com");
+        _launcher.Received(1).OpenUri("https://github.com/JoelCrosby/railworks-forge");
+    }
+
+    [Fact]
     public void Restart_RestartsTheApp()
     {
         var settings = CreateSettings();

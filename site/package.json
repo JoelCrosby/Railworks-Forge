@@ -4,13 +4,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build && node scripts/build-search.ts",
+    "build": "vite build && node scripts/build-search.ts && node scripts/build-sitemap.ts",
     "preview": "pnpm build && wrangler dev",
     "deploy": "pnpm build && wrangler deploy",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
-    "screenshots": "node scripts/build-screenshots.ts"
+    "screenshots": "node scripts/build-screenshots.ts",
+    "icons": "node scripts/build-icons.ts",
+    "og-image": "node scripts/build-og-image.ts"
   },
   "engines": {
     "node": ">=24"
@@ -36,6 +38,7 @@
     "mdast-util-to-string": "^4.0.0",
     "nitro": "3.0.261103-rc",
     "pagefind": "^1.6.0",
+    "playwright-core": "^1.65.1",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "rehype-raw": "^7.0.0",

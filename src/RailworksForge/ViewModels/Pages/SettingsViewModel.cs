@@ -52,6 +52,8 @@ public partial class SettingsViewModel : ViewModelBase
 
     private const string SourceCodeUri = "https://github.com/JoelCrosby/railworks-forge";
 
+    private const string WebsiteUri = "https://railworksforge.com";
+
     private static readonly string AppVersion = GetAppVersion();
 
     public string VersionDescription => string.Format(Strings.app_version_description.CurrentValue, AppVersion);
@@ -113,6 +115,12 @@ public partial class SettingsViewModel : ViewModelBase
     private void OpenSourceCode()
     {
         _launcher.OpenUri(SourceCodeUri);
+    }
+
+    [RelayCommand]
+    private void OpenWebsite()
+    {
+        _launcher.OpenUri(WebsiteUri);
     }
 
     // The informational version carries the build's commit after a '+', which isn't useful to show.
