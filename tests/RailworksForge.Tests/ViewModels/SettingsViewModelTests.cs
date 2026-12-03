@@ -36,6 +36,7 @@ public sealed class SettingsViewModelTests : IDisposable
             .Do(call => _config = call.Arg<Func<ConfigurationOptions, ConfigurationOptions>>().Invoke(_config));
         _gameDirectory.Current.Returns("/games/RailWorks");
         _gameDirectory.IsValid("/games/RailWorks").Returns(true);
+        _gameDirectory.Locate(Arg.Any<string>()).Returns(call => call.Arg<string>());
     }
 
     public void Dispose()
@@ -66,6 +67,42 @@ public sealed class SettingsViewModelTests : IDisposable
 
         Assert.Equal("en-GB", settings.SelectedLanguage?.Key);
         Assert.Equal("en-GB", _config.Language);
+    }
+
+    [Theory]
+    [InlineData("de-AT", "de-DE")]
+    [InlineData("es-MX", "es-ES")]
+    [InlineData("fr-CA", "fr-FR")]
+    public void Opening_WithARegionalVariant_KeepsItsLanguage(string language, string expected)
+    {
+        _config = _config with { Language = language };
+
+        Assert.Equal(expected, CreateSettings().SelectedLanguage?.Key);
+    }
+
+    [Fact]
+    public async Task BrowseGameDirectory_ToAFolderInsideTheGame_UsesTheGameFolder()
+    {
+        var settings = CreateSettings();
+        _picker.PickFolder(Arg.Any<string>()).Returns("/mnt/RailWorks/Assets");
+        _gameDirectory.Locate("/mnt/RailWorks/Assets").Returns("/mnt/RailWorks");
+        _gameDirectory.Change("/mnt/RailWorks").Returns(GameDirectoryChange.Applied);
+
+        await settings.BrowseGameDirectoryCommand.ExecuteAsync(null);
+
+        Assert.Equal("/mnt/RailWorks", settings.GameDirectoryPath);
+        Assert.False(settings.IsRestartRequired);
+    }
+
+    [Fact]
+    public void Opening_WhenSettingsCannotBeSaved_StillOpens()
+    {
+        _config = _config with { Language = "en-US" };
+        _settings
+            .When(settings => settings.Update(Arg.Any<Func<ConfigurationOptions, ConfigurationOptions>>()))
+            .Do(_ => throw new UnauthorizedAccessException("denied"));
+
+        Assert.Equal("en-GB", CreateSettings().SelectedLanguage?.Key);
     }
 
     [Fact]

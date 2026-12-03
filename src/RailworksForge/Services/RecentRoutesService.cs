@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
 using RailworksForge.Core.Config;
+
+using Serilog;
 
 namespace RailworksForge.Services;
 
@@ -14,7 +17,20 @@ public class RecentRoutesService(ISettingsService settings) : IRecentRoutesServi
         return settings.Current.RecentRoutes;
     }
 
+    // Opening a route matters more than remembering it, so a failed save is only logged.
     public void Record(string routeId)
+    {
+        try
+        {
+            Save(routeId);
+        }
+        catch (Exception exception)
+        {
+            Log.Warning(exception, "Could not save the recent routes");
+        }
+    }
+
+    private void Save(string routeId)
     {
         settings.Update(current =>
         {

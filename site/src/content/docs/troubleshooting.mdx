@@ -1,11 +1,31 @@
 ## Railworks Forge opens Settings instead of Routes
 
-The RailWorks folder is not set or is not valid. Select a folder that contains both `Assets` and `Content`, then select **Restart Now**. See [First run](/docs/first-run).
+The RailWorks folder is not set or is not valid. Select a folder that contains both `Assets` and `Content`. See [First run](/docs/first-run).
 
 Related messages:
 
-- "No game directory has been set."
+- "Train Simulator was not found. Select Browse… and choose the folder it is installed in."
 - "This folder does not look like a RailWorks installation."
+
+## "Some of the files Railworks Forge needs are missing"
+
+`RailworksForge.exe` was run from inside the zip archive, or without the files beside it. Extract the whole archive to a folder, then run it from there.
+
+## "Access to a file or folder was denied"
+
+Windows did not allow Railworks Forge to read or write the file named in the message.
+
+- Check that the folder is not read-only and that your Windows account can change files in it.
+- If **Controlled folder access** is on in Windows Security, allow `RailworksForge.exe` through it.
+- Check whether your antivirus has blocked the app.
+
+## "A file is being used by another program"
+
+Close Train Simulator and any other editor that has the file open, then try again.
+
+## "The game’s file converter, serz64.exe, is missing"
+
+Saving edits uses the game's own file converter. In Steam, open the game's **Properties**, then **Installed Files**, and verify the game files to restore it.
 
 ## "The scenario was changed on disk after you started editing"
 
@@ -29,4 +49,6 @@ Railworks Forge deletes the game's vehicle caches when it saves a scenario, and 
 
 ## Reporting a problem
 
-[Open an issue](https://github.com/JoelCrosby/Railworks-Forge/issues) with the steps that cause the problem and the latest log file. See [File locations](/docs/file-locations) for where logs are kept.
+If Railworks Forge stops unexpectedly, a window shows the error. For other errors, select **View Details**. **Report on GitHub** copies the report and opens a new issue to paste it into. Nothing is sent until you submit the issue. The report replaces your user folder with `~`, but check it for anything else you do not want to share.
+
+You can also [open an issue](https://github.com/JoelCrosby/Railworks-Forge/issues) yourself with the steps that cause the problem and the latest log file. See [File locations](/docs/file-locations) for where logs are kept.

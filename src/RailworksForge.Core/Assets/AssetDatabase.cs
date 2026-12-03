@@ -31,7 +31,7 @@ public class AssetDatabase
     public static AssetDatabase Load()
     {
         var assetsDirectory = Paths.GetAssetsDirectory();
-        var providerDirectories = Directory.EnumerateDirectories(assetsDirectory, "*", SearchOption.TopDirectoryOnly).ToList();
+        var providerDirectories = Directory.EnumerateDirectories(assetsDirectory, "*", Paths.AccessibleEntries).ToList();
 
         var providers = providerDirectories
             .Order()
@@ -52,12 +52,12 @@ public class AssetDatabase
     private static List<ProductDirectory> GetProductDirectories(string e)
     {
         var products = new List<ProductDirectory>();
-        var productDirectories = Directory.EnumerateDirectories(e, "*", SearchOption.TopDirectoryOnly);
+        var productDirectories = Directory.EnumerateDirectories(e, "*", Paths.AccessibleEntries);
 
         foreach (var productDirectory in productDirectories)
         {
             var children = Directory
-                .EnumerateFileSystemEntries(productDirectory, "*", SearchOption.TopDirectoryOnly)
+                .EnumerateFileSystemEntries(productDirectory, "*", Paths.AccessibleEntries)
                 .ToList();
 
             var childNames = children.Select(Path.GetFileName).ToList();

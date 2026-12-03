@@ -16,6 +16,13 @@ internal sealed class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (CrashHandler.GetReportPath(args) is {} reportPath)
+        {
+            CrashHandler.ShowReport(reportPath, Configure<CrashReportApp>());
+
+            return;
+        }
+
         try
         {
             Log.Logger = new LoggerConfiguration()
@@ -26,11 +33,12 @@ internal sealed class Program
             TaskScheduler.UnobservedTaskException += HandleUnobservedTaskExceptions;
             AppDomain.CurrentDomain.UnhandledException += CurrentDomainOnUnhandledException;
 
-            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            Configure<App>().StartWithClassicDesktopLifetime(args);
         }
         catch (Exception e)
         {
-            Log.Fatal(e, "Something very bad happened");
+            Log.Fatal(e, "Railworks Forge stopped unexpectedly");
+            CrashHandler.Report(e);
         }
         finally
         {
@@ -38,8 +46,11 @@ internal sealed class Program
         }
     }
 
-    private static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+    // Used by the XAML previewer, which looks it up by name.
+    private static AppBuilder BuildAvaloniaApp() => Configure<App>();
+
+    private static AppBuilder Configure<TApp>() where TApp : Application, new()
+        => AppBuilder.Configure<TApp>()
             .WithInterFont()
             .With(new X11PlatformOptions
             {
@@ -66,7 +77,8 @@ internal sealed class Program
     {
         if (e.ExceptionObject is Exception ex)
         {
-            Log.Error(ex, "Unhandled exception");
+            Log.Fatal(ex, "Unhandled exception");
+            CrashHandler.Report(ex);
         }
         else
         {

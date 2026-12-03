@@ -6,13 +6,18 @@ public enum GameDirectoryChange
 {
     Invalid,
     Saved,
+    Applied,
     RestartRequired,
 }
 
-// The directory is resolved once at startup and read by services for the rest of the session,
-// so saving a different one only takes effect after a restart.
+// Services read the directory for the whole session, so replacing a valid one only takes effect after a restart.
+// The first valid one of a session is used straight away, since nothing has been read from the game yet.
 public class GameDirectoryService(ISettingsService settings) : IGameDirectoryService
 {
+    private bool _hasUsedDirectory;
+
+    public event Action? Applied;
+
     public string Current => Paths.GetGameDirectory();
 
     public bool IsCurrentValid => IsValid(Current);
@@ -22,9 +27,15 @@ public class GameDirectoryService(ISettingsService settings) : IGameDirectorySer
         return Paths.IsValidGameDirectory(path);
     }
 
+    public string? Locate(string path)
+    {
+        return Paths.LocateGameDirectory(path);
+    }
+
     public void Resolve()
     {
-        Paths.SetGameDirectory();
+        Paths.SetGameDirectory(settings.Current.GameDirectoryPath);
+        _hasUsedDirectory = _hasUsedDirectory || IsCurrentValid;
     }
 
     public GameDirectoryChange Change(string path)
@@ -34,12 +45,28 @@ public class GameDirectoryService(ISettingsService settings) : IGameDirectorySer
             return GameDirectoryChange.Invalid;
         }
 
-        settings.Update(config => config with { GameDirectoryPath = path });
+        var isFirstDirectory = !_hasUsedDirectory;
 
-        var hasCurrent = !string.IsNullOrWhiteSpace(Current);
-        var isCurrent = hasCurrent && IsSamePath(path, Current);
+        try
+        {
+            settings.Update(config => config with { GameDirectoryPath = path });
+        }
+        finally
+        {
+            // Applied even when saving fails, so the app can be used while the failure is shown.
+            if (isFirstDirectory)
+            {
+                Resolve();
+                Applied?.Invoke();
+            }
+        }
 
-        return isCurrent ? GameDirectoryChange.Saved : GameDirectoryChange.RestartRequired;
+        if (isFirstDirectory)
+        {
+            return GameDirectoryChange.Applied;
+        }
+
+        return IsSamePath(path, Current) ? GameDirectoryChange.Saved : GameDirectoryChange.RestartRequired;
     }
 
     private static bool IsSamePath(string first, string second)
@@ -47,6 +74,8 @@ public class GameDirectoryService(ISettingsService settings) : IGameDirectorySer
         var normalisedFirst = Path.TrimEndingDirectorySeparator(Path.GetFullPath(first));
         var normalisedSecond = Path.TrimEndingDirectorySeparator(Path.GetFullPath(second));
 
-        return normalisedFirst == normalisedSecond;
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        return string.Equals(normalisedFirst, normalisedSecond, comparison);
     }
 }

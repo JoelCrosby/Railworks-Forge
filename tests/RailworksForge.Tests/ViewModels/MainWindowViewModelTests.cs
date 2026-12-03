@@ -1,6 +1,7 @@
 using NSubstitute;
 
 using RailworksForge.Core.Config;
+using RailworksForge.Core.Diagnostics;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Core.Serialization;
@@ -16,6 +17,7 @@ public class MainWindowViewModelTests
     private readonly INavigationService _navigation = Substitute.For<INavigationService>();
     private readonly IGameDirectoryService _gameDirectory = Substitute.For<IGameDirectoryService>();
     private readonly IScenarioDatabaseService _scenarioDatabase = Substitute.For<IScenarioDatabaseService>();
+    private readonly IDialogService _dialogs = Substitute.For<IDialogService>();
     private readonly ToolsActivity _tools = new();
     private readonly MainWindowViewModel _mainWindow;
 
@@ -28,7 +30,7 @@ public class MainWindowViewModelTests
         var navigationBar = new NavigationBarViewModel(_navigation, toolsMenu, Substitute.For<IDialogService>());
         var statusBar = new StatusBarViewModel(_navigation);
 
-        _mainWindow = new MainWindowViewModel(_navigation, navigationBar, statusBar, _tools, _gameDirectory, _scenarioDatabase);
+        _mainWindow = new MainWindowViewModel(_navigation, navigationBar, statusBar, _tools, _gameDirectory, _scenarioDatabase, _dialogs);
     }
 
     [Fact]
@@ -56,6 +58,31 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
+    public void ChoosingTheFirstGameDirectory_ShowsRoutesWithoutARestart()
+    {
+        _gameDirectory.IsCurrentValid.Returns(false);
+        _mainWindow.Start();
+        _gameDirectory.IsCurrentValid.Returns(true);
+
+        _gameDirectory.Applied += Raise.Event<Action>();
+
+        _navigation.Received(1).ShowRoutes();
+    }
+
+    [Fact]
+    public async Task ViewingDetails_OfAFailure_OpensItsReport()
+    {
+        _gameDirectory.IsCurrentValid.Returns(true);
+        _scenarioDatabase.Start(Arg.Any<CancellationToken>()).Returns(Task.FromException(new IOException("Database locked")));
+        _mainWindow.Start();
+        await Wait.Until(() => _mainWindow.Loading.HasDetails, "the failure to show");
+
+        _mainWindow.Loading.ShowDetailsCommand.Execute(null);
+
+        _dialogs.Received(1).Create<ErrorReportViewModel>(Arg.Is<object[]>(arguments => arguments[0] is CrashReport));
+    }
+
+    [Fact]
     public async Task Start_ScenarioDatabaseFailure_IsShownOnTheMainWindow()
     {
         _gameDirectory.IsCurrentValid.Returns(true);
@@ -73,7 +100,7 @@ public class MainWindowViewModelTests
         _gameDirectory.IsCurrentValid.Returns(false);
         _mainWindow.Start();
 
-        LoadingOperation.ReportUnobservedFailure("Saving: Disk full");
+        LoadingOperation.ReportUnobservedFailure(new LoadingFailure("Saving: Disk full"));
 
         Assert.Equal("Saving: Disk full", _mainWindow.Loading.ErrorMessage);
     }

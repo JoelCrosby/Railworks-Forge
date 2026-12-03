@@ -91,7 +91,17 @@ public class RouteService : IRouteService
 
     private static List<Route> ReadRoutes()
     {
+        Paths.ThrowIfNoGameDirectory();
+
         var baseDir = Paths.GetRoutesDirectory();
+
+        if (!Directory.Exists(baseDir))
+        {
+            Log.Warning("The game has no routes folder at {Path}", baseDir);
+
+            return [];
+        }
+
         var routeFiles = Directory
             .EnumerateFiles(baseDir, "*",  new EnumerationOptions
             {

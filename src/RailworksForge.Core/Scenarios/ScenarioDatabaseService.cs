@@ -95,9 +95,12 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
     {
         var databasePath = GetDatabasePath();
 
+        // The game writes the database the first time it runs, and the watcher picks it up then.
         if (!Paths.Exists(databasePath))
         {
-            throw new Exception($"failed to get find scenario database in expected path: {databasePath}");
+            Log.Information("no scenario database @ {Path}, so scenarios have no player progress", databasePath);
+
+            return;
         }
 
         var fingerprint = GetFingerprint(databasePath);
@@ -128,7 +131,14 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
             Scenarios = scenarios,
         };
 
-        await WriteCache(updatedCache, cancellationToken);
+        try
+        {
+            await WriteCache(updatedCache, cancellationToken);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(e, "failed to cache the scenario database");
+        }
     }
 
     private async Task ReloadAfterChange()
@@ -177,7 +187,7 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
 
             return JsonSerializer.Deserialize(json, SourceGenerationContext.Default.ScenarioDatabaseCache);
         }
-        catch (JsonException e)
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
             Log.Warning(e, "ignoring unreadable scenario database cache @ {Path}", cachePath);
 

@@ -1,0 +1,58 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+        xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:RailworksForge.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="520"
+        x:Class="RailworksForge.Views.Dialogs.ErrorReportDialog"
+        x:DataType="vm:ErrorReportViewModel"
+        Width="760"
+        Height="520"
+        MinWidth="560"
+        MinHeight="320"
+        WindowStartupLocation="CenterScreen"
+        Icon="/Assets/railworks-forge-icon.png"
+        Background="{DynamicResource SurfaceBrush}"
+        Title="{Binding Title}">
+
+    <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="24" RowSpacing="16">
+        <StackPanel Grid.Row="0" Spacing="8">
+            <TextBlock Text="{Binding Title}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <TextBox Grid.Row="1"
+                 IsReadOnly="True"
+                 AcceptsReturn="True"
+                 FontFamily="Cascadia Mono,Consolas,monospace"
+                 FontSize="{StaticResource CaptionFontSize}"
+                 Text="{Binding ReportText, Mode=OneWay}" />
+
+        <TextBlock Grid.Row="2"
+                   Classes="muted"
+                   TextWrapping="Wrap"
+                   Text="{echoes:Translate {x:Static translations:Strings.report_privacy}}" />
+
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
+            <WrapPanel Grid.Column="0" ItemSpacing="8" LineSpacing="8">
+                <Button Command="{Binding ReportProblemCommand}" Content="{echoes:Translate {x:Static translations:Strings.report_on_github}}" />
+                <Button Command="{Binding CopyReportCommand}" Content="{echoes:Translate {x:Static translations:Strings.copy_report}}" />
+                <Button Command="{Binding OpenLogsFolderCommand}" Content="{echoes:Translate {x:Static translations:Strings.open_logs_folder}}" />
+                <TextBlock VerticalAlignment="Center"
+                           Foreground="{DynamicResource SuccessBrush}"
+                           IsVisible="{Binding IsCopied}"
+                           Text="{echoes:Translate {x:Static translations:Strings.report_copied}}" />
+            </WrapPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                <Button Command="{Binding DismissCommand}" Content="{echoes:Translate {x:Static translations:Strings.close}}" />
+                <Button Classes="primary"
+                        IsVisible="{Binding IsCrash}"
+                        Command="{Binding RestartCommand}"
+                        Content="{echoes:Translate {x:Static translations:Strings.restart_now}}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

@@ -276,6 +276,7 @@ public record Scenario
 
         Directory.CreateDirectory(DirectoryPath);
 
+        Paths.ClearReadOnly(destination);
         File.Copy(result.OutputPath, destination, overwrite: true);
 
         return destination;
@@ -346,7 +347,7 @@ public record Scenario
 
         var binaryDestination = Paths.GetWritePath(BinaryPath);
 
-        File.Move(result.OutputPath, binaryDestination, overwrite: true);
+        Paths.MoveIntoPlace(result.OutputPath, binaryDestination);
 
         await Paths.CreateMd5HashFile(binaryDestination);
 

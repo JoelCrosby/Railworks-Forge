@@ -26,6 +26,8 @@ public class Packager
     {
         _progress = progress;
 
+        Paths.ThrowIfNoGameDirectory();
+
         var packageName = Path.GetFileNameWithoutExtension(filename);
 
         _packageName = packageName;
@@ -317,6 +319,7 @@ public class Packager
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(entryGamePath)!);
+        Paths.ClearReadOnly(entryGamePath);
         entry.ExtractToFile(entryGamePath, true);
 
         return [entryGamePath];
@@ -349,19 +352,19 @@ public class Packager
     {
         var assets = Paths.GetAssetsDirectory();
 
-        foreach (var provider in Directory.GetDirectories(assets))
+        foreach (var provider in Directory.GetDirectories(assets, "*", Paths.AccessibleEntries))
         {
-            foreach (var product in Directory.GetDirectories(provider))
+            foreach (var product in Directory.GetDirectories(provider, "*", Paths.AccessibleEntries))
             {
                 var blueprintPaks = Directory
-                    .EnumerateFiles(product, "*.pak", SearchOption.TopDirectoryOnly)
+                    .EnumerateFiles(product, "*.pak", Paths.AccessibleEntries)
                     .Where(path => string.Equals(Path.GetFileName(path), "Blueprints.pak", StringComparison.OrdinalIgnoreCase));
 
                 foreach (var target in blueprintPaks)
                 {
                     try
                     {
-                        File.Delete(target);
+                        Paths.DeleteFile(target);
                     }
                     catch (Exception ex)
                     {

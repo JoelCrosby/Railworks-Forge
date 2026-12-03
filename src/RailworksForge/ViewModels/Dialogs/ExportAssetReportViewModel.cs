@@ -207,7 +207,7 @@ public partial class ExportAssetReportViewModel : DialogViewModel<string>
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            ErrorMessage = exception.Message;
+            ErrorMessage = ErrorMessages.Describe(exception);
         }
     }
 
