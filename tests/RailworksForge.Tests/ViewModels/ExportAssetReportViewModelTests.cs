@@ -172,7 +172,7 @@ public class ExportAssetReportViewModelTests
 
         await _dialog.SaveCommand.ExecuteAsync(null);
 
-        Assert.Equal("Access denied", _dialog.ErrorMessage);
+        Assert.Contains("Access denied", _dialog.ErrorMessage);
     }
 
     [Fact]

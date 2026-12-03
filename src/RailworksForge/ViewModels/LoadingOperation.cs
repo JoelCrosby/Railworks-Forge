@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using RailworksForge.Services;
+
 using Serilog;
 
 namespace RailworksForge.ViewModels;
@@ -13,14 +15,17 @@ public partial class LoadingOperation : ObservableObject
 {
     private CancellationTokenSource? _cancellation;
     private Func<Task>? _retry;
+    private Exception? _exception;
 
     // Raised for failures with nowhere else to be shown, such as work (as opposed to a load) that fails after its
     // page was left, so they aren't silently lost.
-    public static event Action<string>? UnobservedFailure;
+    public static event Action<LoadingFailure>? UnobservedFailure;
 
-    public static void ReportUnobservedFailure(string message)
+    public static event Action<Exception>? DetailsRequested;
+
+    public static void ReportUnobservedFailure(LoadingFailure failure)
     {
-        UnobservedFailure?.Invoke(message);
+        UnobservedFailure?.Invoke(failure);
     }
 
     [ObservableProperty]
@@ -35,6 +40,7 @@ public partial class LoadingOperation : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     [NotifyPropertyChangedFor(nameof(CanRetry))]
+    [NotifyPropertyChangedFor(nameof(HasDetails))]
     [NotifyPropertyChangedFor(nameof(IsVisible))]
     [NotifyPropertyChangedFor(nameof(CanDismiss))]
     public partial string? ErrorMessage { get; set; }
@@ -44,6 +50,8 @@ public partial class LoadingOperation : ObservableObject
     public bool HasError => ErrorMessage is not null;
 
     public bool IsVisible => IsLoading || HasError;
+
+    public bool HasDetails => HasError && _exception is not null;
 
     public bool CanRetry => HasError && _retry is not null;
 
@@ -85,11 +93,12 @@ public partial class LoadingOperation : ObservableObject
 
             if (_cancellation == cancellation)
             {
-                ErrorMessage = exception.Message;
+                _exception = exception;
+                ErrorMessage = ErrorMessages.Describe(exception);
             }
             else if (reportDetachedFailure)
             {
-                ReportUnobservedFailure($"{message}: {exception.Message}");
+                ReportUnobservedFailure(new LoadingFailure($"{message}: {ErrorMessages.Describe(exception)}", exception));
             }
         }
         finally
@@ -136,8 +145,26 @@ public partial class LoadingOperation : ObservableObject
     // Shows an error from outside this operation, so Retry must not re-run whatever this operation last ran.
     public void ShowError(string message)
     {
+        ShowFailure(new LoadingFailure(message));
+    }
+
+    public void ShowFailure(LoadingFailure failure)
+    {
         _retry = null;
-        ErrorMessage = message;
+        _exception = failure.Exception;
+        ErrorMessage = failure.Message;
+
+        // Raised even when the same message is already showing, since the error behind it may differ.
+        OnPropertyChanged(nameof(HasDetails));
+    }
+
+    [RelayCommand]
+    private void ShowDetails()
+    {
+        if (_exception is not null)
+        {
+            DetailsRequested?.Invoke(_exception);
+        }
     }
 
     [RelayCommand]

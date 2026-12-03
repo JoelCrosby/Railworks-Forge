@@ -142,6 +142,9 @@ public partial class RoutesViewModel : ViewModelBase
     public bool HasRouteSources => OtherCount < RouteCount;
 
     [ObservableProperty]
+    public partial bool HasNoRoutes { get; set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SearchPlaceholder))]
     [NotifyPropertyChangedFor(nameof(HasRouteSources))]
     public partial int RouteCount { get; set; }
@@ -259,6 +262,8 @@ public partial class RoutesViewModel : ViewModelBase
 
     private Task LoadRoutes()
     {
+        HasNoRoutes = false;
+
         return Loading.RunAsync(Strings.loading_routes.CurrentValue, async token =>
         {
             var routes = await _routeService.GetRoutes().WaitAsync(token);
@@ -269,6 +274,7 @@ public partial class RoutesViewModel : ViewModelBase
             ShowRoutes(models);
             CountSources(models);
             RouteCount = models.Count;
+            HasNoRoutes = models.Count is 0;
             ClearSourceWithoutSources();
             _hasLoadedRoutes = true;
             LoadImages(models);

@@ -20,39 +20,17 @@ public class Configuration
     // Typed metadata, rather than options alone, is what lets native AOT see every type a config file holds.
     internal static readonly SourceGenerationContext JsonContext = new(JsonSerializerOptions);
 
-    private static readonly Lock SettingsLock = new();
-    private static ConfigurationOptions? _settings;
+    private static readonly SettingsFile Settings = new(Path.Join(Paths.GetConfigurationFolder(), "settings.json"));
 
     // Kept in memory: settings are read on hot paths such as every Serz conversion, and only this app writes them.
     public static ConfigurationOptions Get()
     {
-        lock (SettingsLock)
-        {
-            if (_settings is not null)
-            {
-                return _settings;
-            }
-
-            var defaults = new ConfigurationOptions();
-
-            if (GetConfigFromPath("settings", defaults, JsonContext.ConfigurationOptions) is not {} options)
-            {
-                throw new Exception("Failed to read configuration settings.");
-            }
-
-            _settings = options;
-
-            return options;
-        }
+        return Settings.Get();
     }
 
     public static void Set(ConfigurationOptions options)
     {
-        lock (SettingsLock)
-        {
-            SaveConfig("settings", options, JsonContext.ConfigurationOptions);
-            _settings = options;
-        }
+        Settings.Set(options);
     }
 
     internal static TConfig GetConfigFromPath<TConfig>(
@@ -89,11 +67,7 @@ public class Configuration
             }
         }
 
-        var json = JsonSerializer.Serialize(defaultValue, typeInfo);
-        var directory = Path.GetDirectoryName(path) ?? throw new Exception($"failed to create config file {path}");
-
-        Directory.CreateDirectory(directory);
-        WriteAtomically(path, json);
+        WriteConfigFile(path, defaultValue, typeInfo);
 
         return defaultValue;
     }
@@ -118,20 +92,22 @@ public class Configuration
         try
         {
             var path = Path.Join(Paths.GetConfigurationFolder(), $"{filename}.json");
-            var json = JsonSerializer.Serialize(value, typeInfo);
 
-            if (Path.GetDirectoryName(path) is not {} directory)
-            {
-                throw new Exception($"failed to create config file {filename}");
-            }
-
-            Directory.CreateDirectory(directory);
-            WriteAtomically(path, json);
+            WriteConfigFile(path, value, typeInfo);
         }
         catch (Exception ex)
         {
             throw new Exception($"unable to save config for file {filename}", ex);
         }
+    }
+
+    internal static void WriteConfigFile<TValue>(string path, TValue value, JsonTypeInfo<TValue> typeInfo)
+    {
+        var json = JsonSerializer.Serialize(value, typeInfo);
+        var directory = Path.GetDirectoryName(path) ?? throw new Exception($"failed to create config file {path}");
+
+        Directory.CreateDirectory(directory);
+        WriteAtomically(path, json);
     }
 
     private static void WriteAtomically(string path, string content)

@@ -44,7 +44,7 @@ public class LoadingOperationTests
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var failures = new List<string>();
-        Action<string> onFailure = failures.Add;
+        Action<LoadingFailure> onFailure = failure => failures.Add(failure.Message);
 
         LoadingOperation.UnobservedFailure += onFailure;
 

@@ -84,7 +84,7 @@ public class RollingStockService : IRollingStockService
     private static List<string> GetStockBinFiles(ProductDirectory directory, CancellationToken cancellationToken)
     {
         var binFiles = Directory
-            .EnumerateFiles(directory.Path, "*.bin", SearchOption.AllDirectories)
+            .EnumerateFiles(directory.Path, "*.bin", Paths.AccessibleEntriesRecursive)
             .Where(path => !Path.GetFileName(path).Equals("MetaData.bin", StringComparison.OrdinalIgnoreCase))
             .ToList();
 

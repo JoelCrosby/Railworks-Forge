@@ -1,7 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -13,6 +13,8 @@ using RailworksForge.Core.Config;
 using RailworksForge.Services;
 using RailworksForge.Translations;
 using RailworksForge.Util;
+
+using Serilog;
 
 namespace RailworksForge.ViewModels;
 
@@ -50,13 +52,9 @@ public partial class SettingsViewModel : ViewModelBase
         new ("fr-FR", "Français"),
     ];
 
-    private const string SourceCodeUri = "https://github.com/JoelCrosby/Railworks-Forge";
-
     private const string WebsiteUri = "https://railworksforge.com";
 
-    private static readonly string AppVersion = GetAppVersion();
-
-    public string VersionDescription => string.Format(Strings.app_version_description.CurrentValue, AppVersion);
+    public string VersionDescription => string.Format(Strings.app_version_description.CurrentValue, AppInfo.Version);
 
     public bool IsGameDirectorySet => !string.IsNullOrWhiteSpace(GameDirectoryPath);
 
@@ -93,7 +91,7 @@ public partial class SettingsViewModel : ViewModelBase
 
         GameDirectoryPath = gameDirectory.Current;
         UseInternalSerz = config.UseInternalSerz;
-        SelectedLanguage = Languages.FirstOrDefault(language => language.Key == config.Language) ?? Languages[0];
+        SelectedLanguage = FindLanguage(config.Language);
 
         BuildThemes(config.Theme);
     }
@@ -114,24 +112,13 @@ public partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private void OpenSourceCode()
     {
-        _launcher.OpenUri(SourceCodeUri);
+        _launcher.OpenUri(AppInfo.SourceCodeUri);
     }
 
     [RelayCommand]
     private void OpenWebsite()
     {
         _launcher.OpenUri(WebsiteUri);
-    }
-
-    // The informational version carries the build's commit after a '+', which isn't useful to show.
-    private static string GetAppVersion()
-    {
-        var assembly = typeof(SettingsViewModel).Assembly;
-        var informationalVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        var version = informationalVersion ?? assembly.GetName().Version?.ToString() ?? string.Empty;
-        var metadataStart = version.IndexOf('+');
-
-        return metadataStart < 0 ? version : version[..metadataStart];
     }
 
     [RelayCommand]
@@ -181,7 +168,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
 
         _themeService.Apply(value!.Key);
-        _settings.Update(config => config with { Theme = value.Key });
+        Save(config => config with { Theme = value.Key });
     }
 
     partial void OnSelectedLanguageChanged(SettingsOption? value)
@@ -194,7 +181,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
 
         TranslationProvider.SetCulture(CultureInfo.GetCultureInfo(value!.Key));
-        _settings.Update(config => config with { Language = value.Key });
+        Save(config => config with { Language = value.Key });
 
         // The theme names come from translations, so rebuild them in the new language.
         BuildThemes(_settings.Current.Theme);
@@ -210,11 +197,40 @@ public partial class SettingsViewModel : ViewModelBase
             return;
         }
 
-        _settings.Update(config => config with { UseInternalSerz = value });
+        Save(config => config with { UseInternalSerz = value });
     }
 
-    private void SetGameDirectory(string path)
+    // These settings also change while the page is being created, where a failed save would stop the app.
+    private void Save(Func<ConfigurationOptions, ConfigurationOptions> change)
     {
+        try
+        {
+            _settings.Update(change);
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Could not save the settings");
+
+            var message = ErrorMessages.Describe(exception);
+
+            LoadingOperation.ReportUnobservedFailure(new LoadingFailure(message, exception));
+        }
+    }
+
+    // Windows may be set to a regional variant such as de-AT, which the app shows in German.
+    private SettingsOption FindLanguage(string? language)
+    {
+        var prefix = (language ?? string.Empty).Split('-')[0] + "-";
+        var exact = Languages.FirstOrDefault(option => option.Key == language);
+        var sameLanguage = Languages.FirstOrDefault(option => option.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+
+        return exact ?? sameLanguage ?? Languages[0];
+    }
+
+    private void SetGameDirectory(string selectedPath)
+    {
+        var path = _gameDirectory.Locate(selectedPath) ?? selectedPath;
+
         GameDirectoryPath = path;
 
         var change = _gameDirectory.Change(path);

@@ -4,6 +4,7 @@ using CliWrap;
 
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Config;
+using RailworksForge.Core.Exceptions;
 using RailworksForge.Core.Extensions;
 
 using Serilog;
@@ -132,6 +133,12 @@ public class Serz
     private static async Task RunSerz(string inputPath, string outputPath, CancellationToken token)
     {
         var exePath = Path.Join(Paths.GetGameDirectory(), "serz64.exe");
+
+        if (!File.Exists(exePath))
+        {
+            throw new SerzNotFoundException(exePath);
+        }
+
         var outputType = IsBinary(inputPath) ? "xml" : "bin";
         var inputArg = inputPath.ToWindowsPath();
         var outputArg = @$"\{outputType}: {outputPath.ToWindowsPath()}";

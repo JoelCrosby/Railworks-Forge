@@ -23,7 +23,7 @@ public class PreloadConsistService : IPreloadConsistService
 
         var consists = new List<PreloadConsist>();
 
-        foreach (var binFile in Directory.EnumerateFiles(preloadDirectory, "*.bin", SearchOption.AllDirectories))
+        foreach (var binFile in Directory.EnumerateFiles(preloadDirectory, "*.bin", Paths.AccessibleEntriesRecursive))
         {
             cancellationToken.ThrowIfCancellationRequested();
 

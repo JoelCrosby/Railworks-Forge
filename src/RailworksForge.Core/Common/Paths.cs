@@ -1,9 +1,6 @@
-using System.Runtime.Versioning;
 using System.Security.Cryptography;
 
 using AngleSharp.Text;
-
-using Microsoft.Win32;
 
 using RailworksForge.Core.Config;
 using RailworksForge.Core.Exceptions;
@@ -97,40 +94,72 @@ public static class Paths
     }
 
     private static string _gameDirectory = string.Empty;
-    private static readonly Lock RegLock = new();
 
     public static string GetGameDirectory()
     {
         return _gameDirectory;
     }
 
-    public static void SetGameDirectory()
+    public static void SetGameDirectory(string configuredPath)
     {
-        var configuredPath = Configuration.Get().GameDirectoryPath;
         var hasConfiguredPath = IsValidGameDirectory(configuredPath);
+        var detectedPath = hasConfiguredPath ? null : DetectGameDirectory();
 
-        if (hasConfiguredPath)
+        OverrideGameDirectory(detectedPath ?? configuredPath);
+    }
+
+    internal static void OverrideGameDirectory(string path)
+    {
+        _gameDirectory = path;
+        _assetsDirectory = null;
+        _routesDirectory = null;
+    }
+
+    public static void ThrowIfNoGameDirectory()
+    {
+        if (!IsValidGameDirectory(_gameDirectory))
         {
-            _gameDirectory = configuredPath;
+            throw new GameDirectoryException(_gameDirectory);
+        }
+    }
 
-            return;
+    private static string? DetectGameDirectory()
+    {
+        var registeredPath = OperatingSystem.IsWindows()
+            ? SteamLibraries.ReadRegistryPath(InstallPathRegKey, InstallPathRegKeyValueName)
+            : null;
+
+        var detectedPath = SteamLibraries
+            .GetGameDirectoryCandidates()
+            .Prepend(registeredPath)
+            .FirstOrDefault(IsValidGameDirectory);
+
+        if (detectedPath is null)
+        {
+            return null;
         }
 
-        if (OperatingSystem.IsWindows())
-        {
-            lock (RegLock)
-            {
+        // Steam records its own folder as "c:/program files (x86)/steam", which wouldn't match the same path elsewhere.
+        var fullPath = Path.GetFullPath(detectedPath);
 
-                if (GetGameDirectoryWindows() is {} windowsPath)
-                {
-                    _gameDirectory = windowsPath;
+        return GetActualPathFromInsensitive(fullPath) ?? fullPath;
+    }
 
-                    return;
-                }
-            }
-        }
+    // People also pick the Assets or Content folder, or the Steam library that holds the game.
+    public static string? LocateGameDirectory(string path)
+    {
+        var trimmed = Path.TrimEndingDirectorySeparator(path);
 
-        _gameDirectory = configuredPath;
+        string?[] candidates =
+        [
+            path,
+            Path.GetDirectoryName(trimmed),
+            Path.Join(trimmed, "RailWorks"),
+            Path.Join(trimmed, "common", "RailWorks"),
+            Path.Join(trimmed, "steamapps", "common", "RailWorks"),
+        ];
+
+        return candidates.FirstOrDefault(IsValidGameDirectory);
     }
 
     public static bool IsValidGameDirectory(string? path)
@@ -145,16 +174,6 @@ public static class Paths
         var hasContent = Exists(Path.Join(path, "Content"), path);
 
         return hasAssets && hasContent;
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static string? GetGameDirectoryWindows()
-    {
-         var entry = Registry.GetValue(InstallPathRegKey, InstallPathRegKeyValueName, null);
-
-         if (entry is not string path) return null;
-
-         return Exists(path) ? path : null;
     }
 
     private static string? _assetsDirectory;
@@ -352,6 +371,44 @@ public static class Paths
         return entries.FirstOrDefault(entry => string.Equals(Path.GetFileName(entry), name, StringComparison.OrdinalIgnoreCase));
     }
 
+    // Some packages install read-only files, which Windows refuses to overwrite or delete.
+    public static void ClearReadOnly(string path)
+    {
+        var file = new FileInfo(path);
+
+        if (file is { Exists: true, IsReadOnly: true })
+        {
+            file.IsReadOnly = false;
+        }
+    }
+
+    public static void DeleteFile(string path)
+    {
+        ClearReadOnly(path);
+        File.Delete(path);
+    }
+
+    public static void MoveIntoPlace(string source, string destination)
+    {
+        ClearReadOnly(destination);
+        File.Move(source, destination, overwrite: true);
+    }
+
+    // One folder without read access shouldn't hide everything beside it.
+    public static readonly EnumerationOptions AccessibleEntries = new()
+    {
+        IgnoreInaccessible = true,
+        AttributesToSkip = 0,
+    };
+
+    public static readonly EnumerationOptions AccessibleEntriesRecursive = new()
+    {
+        RecurseSubdirectories = true,
+        IgnoreInaccessible = true,
+        AttributesToSkip = 0,
+        MatchCasing = MatchCasing.CaseInsensitive,
+    };
+
     private static byte[] CalculateMd5Hash(string path)
     {
         using var md5 = MD5.Create();
@@ -374,7 +431,7 @@ public static class Paths
 
         var output = Path.Join(directory, filename);
 
-        File.Delete(output);
+        DeleteFile(output);
 
         await File.WriteAllBytesAsync(output, hash);
     }
@@ -471,7 +528,7 @@ public static class Paths
     public static List<DirectoryInfo> GetAssetProviders()
     {
         return Directory
-            .EnumerateDirectories(GetAssetsDirectory(), "*", SearchOption.TopDirectoryOnly)
+            .EnumerateDirectories(GetAssetsDirectory(), "*", AccessibleEntries)
             .ToDirectoryInfoList();
 
     }
@@ -485,7 +542,7 @@ public static class Paths
             throw new DirectoryNotFoundException($"Directory {directory} not found");
         }
 
-        return Directory.EnumerateDirectories(directory, "*", SearchOption.TopDirectoryOnly)
+        return Directory.EnumerateDirectories(directory, "*", AccessibleEntries)
             .ToDirectoryInfoList();
     }
 }

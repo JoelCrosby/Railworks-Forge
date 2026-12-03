@@ -40,3 +40,24 @@ jobs:
 
     - name: Execute unit tests
       run: dotnet test ${{ env.Solution }} --no-build -c ${{ matrix.configuration }}
+
+  # Publishes the same native build that a release ships and opens it, so a startup failure shows up before a tag.
+  windows-launch:
+
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Install .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        global-json-file: global.json
+
+    - name: Publish
+      run: dotnet publish src/RailworksForge -c Release -r win-x64 -o publish/railworks-forge
+
+    - name: Check the app launches
+      shell: pwsh
+      run: ./build/smoke-test.ps1 -AppDirectory publish/railworks-forge

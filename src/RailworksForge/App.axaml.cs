@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -29,7 +27,7 @@ public class App : Application
 
         var config = new SettingsService().Current;
 
-        TranslationProvider.SetCulture(CultureInfo.GetCultureInfo(config.Language));
+        TranslationProvider.SetCulture(CrashHandler.GetCulture(config.Language));
 
         new ThemeService().ApplyAtStartup(config.Theme);
     }
@@ -65,7 +63,7 @@ public class App : Application
 
         e.Handled = true;
 
-        LoadingOperation.ReportUnobservedFailure(e.Exception.Message);
+        LoadingOperation.ReportUnobservedFailure(new LoadingFailure(ErrorMessages.Describe(e.Exception), e.Exception));
     }
 
     public static void RegisterServices(IServiceCollection services)
@@ -104,6 +102,7 @@ public class App : Application
 
         ViewLocator.Register<CheckAssetsViewModel, CheckAssetsDialog>();
         ViewLocator.Register<ExportAssetReportViewModel, ExportAssetReportDialog>();
+        ViewLocator.Register<ErrorReportViewModel, ErrorReportDialog>();
         ViewLocator.Register<ConfirmationDialogViewModel, ConfirmationDialog>();
         ViewLocator.Register<VehicleIndexDialogViewModel, VehicleIndexDialog>();
         ViewLocator.Register<ReplaceConsistViewModel, ReplaceConsistDialog>();

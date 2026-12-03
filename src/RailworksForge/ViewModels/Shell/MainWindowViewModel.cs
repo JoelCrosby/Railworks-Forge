@@ -1,6 +1,8 @@
+using System;
 using System.Threading.Tasks;
 
 using RailworksForge.Core.Config;
+using RailworksForge.Core.Diagnostics;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Services;
 using RailworksForge.Translations;
@@ -13,7 +15,8 @@ public class MainWindowViewModel(
     StatusBarViewModel statusBar,
     ToolsActivity tools,
     IGameDirectoryService gameDirectory,
-    IScenarioDatabaseService scenarioDatabase) : ViewModelBase
+    IScenarioDatabaseService scenarioDatabase,
+    IDialogService dialogs) : ViewModelBase
 {
     public INavigationService Navigation { get; } = navigation;
 
@@ -27,10 +30,20 @@ public class MainWindowViewModel(
 
     public void Start()
     {
-        LoadingOperation.UnobservedFailure += Loading.ShowError;
+        LoadingOperation.UnobservedFailure += Loading.ShowFailure;
+        LoadingOperation.DetailsRequested += ShowErrorDetails;
+        gameDirectory.Applied += StartNavigation;
         StatusBar.BackgroundTask = Loading;
 
         StartNavigation();
+    }
+
+    private void ShowErrorDetails(Exception exception)
+    {
+        var report = CrashReports.Create(exception, AppInfo.Version);
+        var dialog = dialogs.Create<ErrorReportViewModel>(report);
+
+        _ = dialogs.Show(dialog);
     }
 
     private void StartNavigation()

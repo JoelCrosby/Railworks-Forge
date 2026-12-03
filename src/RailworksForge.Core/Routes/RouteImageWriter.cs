@@ -1,3 +1,5 @@
+using RailworksForge.Core.Common;
+
 namespace RailworksForge.Core.Routes;
 
 // The game shows a loose RouteInformation/Image.png ahead of the one packed in the route's archive, so a new image is
@@ -57,7 +59,7 @@ public static class RouteImageWriter
 
         if (File.Exists(noOriginalImagePath))
         {
-            File.Delete(route.LooseImagePath);
+            Paths.DeleteFile(route.LooseImagePath);
             File.Delete(noOriginalImagePath);
         }
     }
@@ -95,7 +97,7 @@ public static class RouteImageWriter
         {
             await File.WriteAllBytesAsync(stagingPath, image, cancellationToken);
 
-            File.Move(stagingPath, destination, overwrite: true);
+            Paths.MoveIntoPlace(stagingPath, destination);
         }
         finally
         {

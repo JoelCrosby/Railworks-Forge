@@ -125,6 +125,7 @@ public class TrackService : ITrackService
 
         Directory.CreateDirectory(destinationDirectory);
 
+        Paths.ClearReadOnly(binaryDestination);
         File.Copy(output.OutputPath, binaryDestination, true);
     }
 

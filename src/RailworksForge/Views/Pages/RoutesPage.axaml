@@ -107,6 +107,10 @@
         <Panel>
             <views:RoutesGrid IsVisible="{Binding IsGridLayout}" />
             <views:RoutesList IsVisible="{Binding IsListLayout}" />
+            <components:EmptyState Icon="FolderOpen"
+                                   Title="{echoes:Translate {x:Static translations:Strings.no_routes}}"
+                                   Hint="{echoes:Translate {x:Static translations:Strings.no_routes_hint}}"
+                                   IsVisible="{Binding HasNoRoutes}" />
         </Panel>
     </DockPanel>
 

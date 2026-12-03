@@ -24,7 +24,7 @@ public static class ScenarioWriter
 
             var converted = await Serz.Convert(stagingXmlPath, force: true);
 
-            File.Move(converted.OutputPath, binDestination, overwrite: true);
+            Paths.MoveIntoPlace(converted.OutputPath, binDestination);
         }
         finally
         {
@@ -45,7 +45,7 @@ public static class ScenarioWriter
 
         await document.ToXmlAsync(stagingPath);
 
-        File.Move(stagingPath, destination, overwrite: true);
+        Paths.MoveIntoPlace(stagingPath, destination);
 
         await Paths.CreateMd5HashFile(destination);
     }

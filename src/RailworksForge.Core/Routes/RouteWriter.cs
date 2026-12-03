@@ -17,6 +17,6 @@ public static class RouteWriter
 
         await document.ToXmlAsync(stagingPath);
 
-        File.Move(stagingPath, destination, overwrite: true);
+        Paths.MoveIntoPlace(stagingPath, destination);
     }
 }
