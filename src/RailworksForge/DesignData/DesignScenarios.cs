@@ -30,8 +30,8 @@ public static partial class DesignData
             PlayerInfo = new ()
             {
                 Completion = "CompletedSuccessfully",
-                Score = 200,
-                MedalsAwarded = 2,
+                Score = 1000,
+                MedalsAwarded = 3,
                 ScenarioId = string.Empty,
             },
         },
@@ -55,7 +55,7 @@ public static partial class DesignData
             PlayerInfo = new ()
             {
                 Completion = "CompletedSuccessfully",
-                Score = 200,
+                Score = 820,
                 MedalsAwarded = 2,
                 ScenarioId = string.Empty,
             },
@@ -79,8 +79,8 @@ public static partial class DesignData
             PlayerInfo = new ()
             {
                 Completion = "CompletedSuccessfully",
-                Score = 200,
-                MedalsAwarded = 2,
+                Score = 0,
+                MedalsAwarded = 0,
                 ScenarioId = string.Empty,
             },
         },
@@ -103,9 +103,9 @@ public static partial class DesignData
             Rating = 2,
             PlayerInfo = new ()
             {
-                Completion = "CompletedSuccessfully",
-                Score = 200,
-                MedalsAwarded = 2,
+                Completion = "CompletedFailed",
+                Score = 0,
+                MedalsAwarded = 0,
                 ScenarioId = string.Empty,
             },
         },
@@ -129,8 +129,8 @@ public static partial class DesignData
             PlayerInfo = new ()
             {
                 Completion = "CompletedSuccessfully",
-                Score = 200,
-                MedalsAwarded = 2,
+                Score = 690,
+                MedalsAwarded = 1,
                 ScenarioId = string.Empty,
             },
         },
@@ -154,8 +154,8 @@ public static partial class DesignData
             PlayerInfo = new ()
             {
                 Completion = "NotCompleted",
-                Score = 200,
-                MedalsAwarded = 2,
+                Score = 0,
+                MedalsAwarded = 0,
                 ScenarioId = string.Empty,
             },
         },
@@ -179,8 +179,8 @@ public static partial class DesignData
             PlayerInfo = new ()
             {
                 Completion = "CompletedSuccessfully",
-                Score = 200,
-                MedalsAwarded = 2,
+                Score = 0,
+                MedalsAwarded = 0,
                 ScenarioId = string.Empty,
             },
         },
@@ -204,8 +204,8 @@ public static partial class DesignData
             PlayerInfo = new ()
             {
                 Completion = "NotCompleted",
-                Score = 200,
-                MedalsAwarded = 2,
+                Score = 0,
+                MedalsAwarded = 0,
                 ScenarioId = string.Empty,
             },
         },

@@ -32,6 +32,9 @@
 
             <SolidColorBrush x:Key="SuccessBrush">DarkGreen</SolidColorBrush>
             <SolidColorBrush x:Key="WarningTextBrush">#FF9D5D00</SolidColorBrush>
+            <SolidColorBrush x:Key="BronzeMedalBrush">#FF9A4F1F</SolidColorBrush>
+            <SolidColorBrush x:Key="SilverMedalBrush">#FF71788A</SolidColorBrush>
+            <SolidColorBrush x:Key="GoldMedalBrush">#FFB07900</SolidColorBrush>
 
             <SolidColorBrush x:Key="HeaderTrayBrush">#0A000000</SolidColorBrush>
             <SolidColorBrush x:Key="HeaderHoverBrush">#0F000000</SolidColorBrush>
@@ -102,6 +105,9 @@
 
             <SolidColorBrush x:Key="SuccessBrush">LightGreen</SolidColorBrush>
             <SolidColorBrush x:Key="WarningTextBrush">#FFFCE100</SolidColorBrush>
+            <SolidColorBrush x:Key="BronzeMedalBrush">#FFD98B55</SolidColorBrush>
+            <SolidColorBrush x:Key="SilverMedalBrush">#FFC3CAD6</SolidColorBrush>
+            <SolidColorBrush x:Key="GoldMedalBrush">#FFF5C542</SolidColorBrush>
 
             <SolidColorBrush x:Key="HeaderTrayBrush">#0AFFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="HeaderHoverBrush">#0FFFFFFF</SolidColorBrush>

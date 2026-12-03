@@ -144,4 +144,20 @@
         <Setter Property="StrokeBrush" Value="{DynamicResource SuccessBrush}" />
     </Style>
 
+    <Style Selector="DataGridCell Viewbox.inline-icon.danger > lucideAvalonia|Lucide">
+        <Setter Property="StrokeBrush" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
+    <Style Selector="DataGridCell Viewbox.inline-icon.bronze > lucideAvalonia|Lucide">
+        <Setter Property="StrokeBrush" Value="{DynamicResource BronzeMedalBrush}" />
+    </Style>
+
+    <Style Selector="DataGridCell Viewbox.inline-icon.silver > lucideAvalonia|Lucide">
+        <Setter Property="StrokeBrush" Value="{DynamicResource SilverMedalBrush}" />
+    </Style>
+
+    <Style Selector="DataGridCell Viewbox.inline-icon.gold > lucideAvalonia|Lucide">
+        <Setter Property="StrokeBrush" Value="{DynamicResource GoldMedalBrush}" />
+    </Style>
+
 </Styles>

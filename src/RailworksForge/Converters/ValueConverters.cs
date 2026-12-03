@@ -9,6 +9,7 @@ using RailworksForge.Core.Content;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Translations;
+using RailworksForge.ViewModels;
 
 namespace RailworksForge.Converters;
 
@@ -110,6 +111,36 @@ public static class ValueConverters
             ScenarioClass.Template => LucideIconNames.LayoutTemplate,
             _ => LucideIconNames.CircleQuestionMark,
         };
+    });
+
+    public static FuncValueConverter<ScenarioResult, LucideIconNames> ScenarioResultIconConverter { get; } = new (value =>
+    {
+        return value is ScenarioResult.Failed ? LucideIconNames.CircleX : LucideIconNames.CircleCheckBig;
+    });
+
+    public static FuncValueConverter<ScenarioResult, string?> ScenarioResultConverter { get; } = new (value =>
+    {
+        var label = value switch
+        {
+            ScenarioResult.Completed => Strings.completed,
+            ScenarioResult.Failed => Strings.scenario_failed,
+            _ => null,
+        };
+
+        return label?.CurrentValue;
+    });
+
+    public static FuncValueConverter<ScenarioMedal, string?> ScenarioMedalConverter { get; } = new (value =>
+    {
+        var label = value switch
+        {
+            ScenarioMedal.Bronze => Strings.medal_bronze,
+            ScenarioMedal.Silver => Strings.medal_silver,
+            ScenarioMedal.Gold => Strings.medal_gold,
+            _ => null,
+        };
+
+        return label?.CurrentValue;
     });
 
     public static FuncValueConverter<string?, LucideIconNames> SeasonIconConverter { get; } = new (value =>

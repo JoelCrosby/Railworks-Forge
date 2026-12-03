@@ -203,10 +203,12 @@
                                     <DataTemplate DataType="vm:ScenarioRowViewModel">
                                         <StackPanel Orientation="Horizontal" Spacing="10" Margin="12,0">
                                             <Panel Width="14" VerticalAlignment="Center">
-                                                <Viewbox Classes="inline-icon success"
-                                                         IsVisible="{Binding IsCompleted}"
-                                                         ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.completed}}">
-                                                    <components:LucideIcon Icon="CircleCheckBig" />
+                                                <Viewbox Classes="inline-icon"
+                                                         Classes.success="{Binding IsCompleted}"
+                                                         Classes.danger="{Binding IsFailed}"
+                                                         IsVisible="{Binding Result, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static vm:ScenarioResult.None}}"
+                                                         ToolTip.Tip="{Binding Result, Converter={x:Static converters:ValueConverters.ScenarioResultConverter}}">
+                                                    <components:LucideIcon Icon="{Binding Result, Converter={x:Static converters:ValueConverters.ScenarioResultIconConverter}}" />
                                                 </Viewbox>
                                                 <Viewbox Classes="inline-icon"
                                                          IsVisible="{Binding $parent[UserControl].((vm:RouteDetailViewModel)DataContext).Progress.IsCompletionUnknown}"
@@ -215,6 +217,28 @@
                                                 </Viewbox>
                                             </Panel>
                                             <TextBlock VerticalAlignment="Center" Text="{Binding Scenario.Name}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <!-- The game only scores career scenarios, so most rows leave this empty. -->
+                            <DataGridTemplateColumn Header="{echoes:Translate {x:Static translations:Strings.score}}" SortMemberPath="PlayerInfo.Score">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate DataType="vm:ScenarioRowViewModel">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="12,0"
+                                                    IsVisible="{Binding HasScore}"
+                                                    Background="Transparent"
+                                                    ToolTip.Tip="{Binding Medal, Converter={x:Static converters:ValueConverters.ScenarioMedalConverter}}">
+                                            <Panel Width="14" VerticalAlignment="Center">
+                                                <Viewbox Classes="inline-icon"
+                                                         Classes.bronze="{Binding Medal, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ScenarioMedal.Bronze}}"
+                                                         Classes.silver="{Binding Medal, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ScenarioMedal.Silver}}"
+                                                         Classes.gold="{Binding Medal, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ScenarioMedal.Gold}}"
+                                                         IsVisible="{Binding Medal, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static vm:ScenarioMedal.None}}">
+                                                    <components:LucideIcon Icon="Medal" />
+                                                </Viewbox>
+                                            </Panel>
+                                            <TextBlock VerticalAlignment="Center" Text="{Binding PlayerInfo.Score}" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
