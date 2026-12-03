@@ -66,7 +66,7 @@ public class MainWindowViewModelTests
         _mainWindow.Start();
 
         _navigation.Received(1).ShowRoutes();
-        await Wait.Until(() => _scenarioDatabase.ReceivedCalls().Any(), "the scenario database to start");
+        await Wait.Until(HasLoadedScenarioDatabase, "the scenario database to load");
         await _scenarioDatabase.Received(1).Load(Arg.Any<CancellationToken>());
     }
 
@@ -135,5 +135,12 @@ public class MainWindowViewModelTests
     {
         Assert.Same(_tools.Loading, _mainWindow.ToolsLoading);
         Assert.Same(_tools.Progress, _mainWindow.ProgressIndicator);
+    }
+
+    private bool HasLoadedScenarioDatabase()
+    {
+        var calls = _scenarioDatabase.ReceivedCalls();
+
+        return calls.Any(call => call.GetMethodInfo().Name is nameof(IScenarioDatabaseService.Load));
     }
 }
