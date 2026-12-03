@@ -18,6 +18,7 @@ public class MainWindowViewModelTests
     private readonly IGameDirectoryService _gameDirectory = Substitute.For<IGameDirectoryService>();
     private readonly IScenarioDatabaseService _scenarioDatabase = Substitute.For<IScenarioDatabaseService>();
     private readonly IDialogService _dialogs = Substitute.For<IDialogService>();
+    private readonly IUpdateService _updates = Substitute.For<IUpdateService>();
     private readonly ToolsActivity _tools = new();
     private readonly MainWindowViewModel _mainWindow;
 
@@ -30,7 +31,19 @@ public class MainWindowViewModelTests
         var navigationBar = new NavigationBarViewModel(_navigation, toolsMenu, Substitute.For<IDialogService>());
         var statusBar = new StatusBarViewModel(_navigation);
 
-        _mainWindow = new MainWindowViewModel(_navigation, navigationBar, statusBar, _tools, _gameDirectory, _scenarioDatabase, _dialogs);
+        var lifetime = Substitute.For<IAppLifetimeService>();
+        var work = Substitute.For<IBackgroundWork>();
+        var update = new UpdateViewModel(_updates, lifetime, _navigation, work, _dialogs);
+
+        _mainWindow = new MainWindowViewModel(
+            _navigation,
+            navigationBar,
+            statusBar,
+            update,
+            _tools,
+            _gameDirectory,
+            _scenarioDatabase,
+            _dialogs);
     }
 
     [Fact]
@@ -103,6 +116,14 @@ public class MainWindowViewModelTests
         LoadingOperation.ReportUnobservedFailure(new LoadingFailure("Saving: Disk full"));
 
         Assert.Equal("Saving: Disk full", _mainWindow.Loading.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Start_ChecksForUpdates()
+    {
+        _mainWindow.Start();
+
+        await Wait.Until(() => _updates.ReceivedCalls().Any(), "the update check to start");
     }
 
     [Fact]

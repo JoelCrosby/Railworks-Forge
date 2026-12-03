@@ -1,7 +1,8 @@
 name: Release
 
 # Pushing a tag such as v0.1.0 builds native Windows and Linux downloads and attaches them to a draft GitHub
-# release, which is published by hand once the notes are written.
+# release, which is published by hand once the notes are written. Publishing it also offers the update to installed
+# copies of the app.
 on:
   push:
     tags: [ "v*" ]
@@ -18,10 +19,8 @@ jobs:
         include:
           - os: windows-latest
             rid: win-x64
-            archive: zip
           - os: ubuntu-latest
             rid: linux-x64
-            archive: tar.gz
 
     runs-on: ${{ matrix.os }}
 
@@ -76,21 +75,46 @@ jobs:
         rm -f publish/railworks-forge/*.pdb publish/railworks-forge/*.dbg
         cp LICENSE README.md railworks-forge-icon.png publish/railworks-forge/
 
-    - name: Package (zip)
-      if: matrix.archive == 'zip'
-      shell: pwsh
-      run: Compress-Archive -Path publish/railworks-forge -DestinationPath "railworks-forge-${{ steps.version.outputs.value }}-${{ matrix.rid }}.zip"
-
-    - name: Package (tar.gz)
-      if: matrix.archive == 'tar.gz'
+    - name: Download the previous version to build a smaller update from
+      if: runner.os == 'Windows'
       shell: bash
-      run: tar -czf "railworks-forge-${{ steps.version.outputs.value }}-${{ matrix.rid }}.tar.gz" -C publish railworks-forge
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ steps.version.outputs.value }}
+      run: |
+        latest=$(gh release view --json tagName --jq '.tagName | ltrimstr("v")')
+        has_package=$(gh release view --json assets --jq 'any(.assets[]; .name | endswith("-full.nupkg"))')
+        newest=$(printf '%s\n' "$latest" "$VERSION" | sort -V | tail -n 1)
 
-    - name: Upload package
+        # vpk refuses to package a version that isn't newer, such as a fix for an older release.
+        if [ "$has_package" = true ] && [ "$latest" != "$VERSION" ] && [ "$newest" = "$VERSION" ]; then
+          gh release download --pattern '*-full.nupkg' --dir packages
+        fi
+
+    - name: Package (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        dotnet tool restore
+        ./build/package-windows.ps1 -AppDirectory publish/railworks-forge -Version "${{ steps.version.outputs.value }}" -OutputDirectory packages
+
+    - name: Check the installed app launches
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: ./build/test-installer.ps1 -PackageDirectory packages
+
+    - name: Package (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        mkdir packages
+        tar -czf "packages/railworks-forge-${{ steps.version.outputs.value }}-${{ matrix.rid }}.tar.gz" -C publish railworks-forge
+
+    - name: Upload packages
       uses: actions/upload-artifact@v4
       with:
         name: railworks-forge-${{ matrix.rid }}
-        path: railworks-forge-${{ steps.version.outputs.value }}-${{ matrix.rid }}.${{ matrix.archive }}
+        path: packages/*
         if-no-files-found: error
 
   # One job creates the release, since parallel jobs each creating a draft can't see each other's drafts and would

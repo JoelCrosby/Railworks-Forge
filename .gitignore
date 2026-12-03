@@ -44,7 +44,9 @@ msbuild.wrn
 build/*
 !build/PKGBUILD
 !build/install.sh
+!build/package-windows.ps1
 !build/smoke-test.ps1
+!build/test-installer.ps1
 
 # .NET artifacts output (UseArtifactsOutput)
 artifacts/

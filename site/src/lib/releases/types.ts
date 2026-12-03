@@ -1,6 +1,6 @@
 export type Platform = 'windows' | 'linux';
 export type Architecture = 'x64' | 'arm64';
-export type ArchiveFormat = 'zip' | 'tar.gz';
+export type PackageFormat = 'exe' | 'zip' | 'tar.gz';
 
 export interface ReleaseAsset {
   name: string;
@@ -8,7 +8,7 @@ export interface ReleaseAsset {
   size: number;
   platform: Platform;
   architecture: Architecture;
-  format: ArchiveFormat;
+  format: PackageFormat;
   sha256?: string;
 }
 

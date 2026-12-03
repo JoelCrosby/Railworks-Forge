@@ -10,7 +10,7 @@ import {
 import { formatBytes, formatDate } from '../src/lib/format';
 import { type DetectedPlatform, detectPlatform, type PlatformSignals } from '../src/lib/platform';
 import { releaseTitle } from '../src/lib/releases/select';
-import type { Release } from '../src/lib/releases/types';
+import type { Release, ReleaseAsset } from '../src/lib/releases/types';
 
 const [latest, previous] = JSON.parse(
   readFileSync(new URL('fixtures/releases.json', import.meta.url), 'utf8'),
@@ -58,6 +58,14 @@ describe('download helpers', () => {
     const platforms = availableBuilds(latest).map((build) => build.guide.platform);
 
     expect(platforms).toEqual(['windows', 'linux']);
+  });
+
+  it('offers the Windows installer ahead of the archive', () => {
+    const [archive] = latest.assets;
+    const installer: ReleaseAsset = { ...archive, name: 'setup.exe', format: 'exe' };
+    const [windows] = availableBuilds({ ...latest, assets: [archive, installer] });
+
+    expect(windows.asset).toBe(installer);
   });
 
   it('omits platforms a release has no archive for', () => {

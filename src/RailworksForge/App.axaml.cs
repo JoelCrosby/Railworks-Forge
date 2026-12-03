@@ -78,6 +78,8 @@ public class App : Application
         services.AddSingleton<IStoragePickerService, StoragePickerService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<IAppLifetimeService, AppLifetimeService>();
+        services.AddSingleton<IUpdateService, UpdateService>();
+        services.AddSingleton<IBackgroundWork, BackgroundWork>();
         services.AddSingleton<ToolsActivity>();
         services.AddSingleton<IImageService, ImageService>();
         services.AddSingleton<IRouteImageEncoder, RouteImageEncoder>();
@@ -88,6 +90,7 @@ public class App : Application
         services.AddSingleton<ToolsMenuViewModel>();
         services.AddSingleton<NavigationBarViewModel>();
         services.AddSingleton<StatusBarViewModel>();
+        services.AddSingleton<UpdateViewModel>();
         services.AddSingleton<RoutesViewModel>();
         services.AddTransient<SettingsViewModel>();
     }

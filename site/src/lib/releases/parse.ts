@@ -1,8 +1,8 @@
 import type {
   Architecture,
-  ArchiveFormat,
   GitHubRelease,
   GitHubReleaseAsset,
+  PackageFormat,
   Platform,
   Release,
   ReleaseAsset,
@@ -11,7 +11,7 @@ import type {
 export const checksumsAssetName = 'SHA256SUMS';
 
 const packagePattern =
-  /^railworks-forge-.+-(?<platform>win|linux)-(?<architecture>x64|arm64)\.(?<format>zip|tar\.gz)$/;
+  /^railworks-forge-.+-(?<platform>win|linux)-(?<architecture>x64|arm64)(?:-setup)?\.(?<format>exe|zip|tar\.gz)$/;
 
 const checksumLinePattern = /^(?<hash>[a-f\d]{64}) [ *](?<name>.+)$/i;
 
@@ -87,7 +87,7 @@ function toReleaseAsset(asset: GitHubReleaseAsset): ReleaseAsset[] {
       size: asset.size,
       platform: platforms[groups.platform],
       architecture: groups.architecture as Architecture,
-      format: groups.format as ArchiveFormat,
+      format: groups.format as PackageFormat,
     },
   ];
 }
