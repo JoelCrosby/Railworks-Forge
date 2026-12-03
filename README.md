@@ -2,14 +2,18 @@
 
 # Railworks Forge
 
-A Windows app for managing Train Simulator (RailWorks) routes, scenarios, consists and assets.
+A Windows app for Train Simulator (RailWorks). It finds missing route assets and scenario vehicles, replaces vehicles in scenarios and replaces track across a route.
 
 ## Features
 
+- Find the assets a route is missing and the vehicles a scenario is missing.
+- Replace vehicles in scenarios with any installed vehicle.
+- Replace track across a whole route.
+
+It can also:
+
 - Browse routes and scenarios, with your completion, score and medals.
-- Edit scenario consists: replace, swap or delete vehicles, and delete services.
-- Save consist presets and replace track rules across a route.
-- Find missing assets and search installed vehicles.
+- Move, flip, add and delete vehicles, delete services and save consist presets.
 - Install `.rwp` and `.rpk` packages and convert between `.bin` and `.xml`.
 
 Scenario and track edits are backed up first.

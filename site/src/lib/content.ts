@@ -1,3 +1,5 @@
+import type { SiteLink } from './links';
+
 export interface ImageSource {
   src: string;
   srcset?: string;
@@ -8,17 +10,25 @@ export interface ImageSource {
   height: number;
 }
 
-export type FeatureIcon = 'route' | 'scenario' | 'train' | 'checks';
+export type FeatureIcon = 'route' | 'train' | 'checks';
 
 export type TileTone = 'route' | 'scenario' | 'consist' | 'settings';
 
 export interface Feature {
+  id: string;
   title: string;
   icon: FeatureIcon;
   tile: TileTone;
   description: string;
-  image: ImageSource;
-  size: 'wide' | 'narrow';
+  points: string[];
+  links: SiteLink[];
+  images: ImageSource[];
+}
+
+export interface FeatureSummary {
+  title: string;
+  description: string;
+  href: string;
 }
 
 export interface SectionCopy {

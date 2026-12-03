@@ -1,14 +1,20 @@
 import { ArrowRightIcon, DownloadIcon } from '~/components/icons';
 import { Hero } from '~/components/layout';
 import { PageMeta } from '~/components/PageMeta';
-import { CallToAction, FeatureGrid, InlineList, SectionHeader } from '~/components/sections';
+import {
+  CallToAction,
+  FeatureCards,
+  FeatureLinks,
+  FeatureSections,
+  SectionHeader,
+} from '~/components/sections';
 import { Button, ButtonGroup, Container, Screenshot, Section } from '~/components/ui';
 import {
-  additionalFeatures,
   closingSection,
-  features,
-  featuresSection,
   heroScreenshot,
+  mainFeatures,
+  otherFeatures,
+  otherFeaturesSection,
 } from '~/lib/home';
 import { site } from '~/lib/site';
 
@@ -20,13 +26,18 @@ export default function HomePage() {
         title={site.name}
         description={site.description}
         actions={<DownloadActions />}
-        media={<Screenshot image={heroScreenshot} priority />}
+        media={
+          <>
+            <FeatureLinks label="Main features" features={mainFeatures} />
+            <Screenshot image={heroScreenshot} priority />
+          </>
+        }
       />
       <Container>
+        <FeatureSections features={mainFeatures} />
         <Section spacing="large" divided>
-          <SectionHeader {...featuresSection} />
-          <FeatureGrid features={features} />
-          <InlineList label="Additional features" items={additionalFeatures} />
+          <SectionHeader {...otherFeaturesSection} />
+          <FeatureCards features={otherFeatures} />
         </Section>
         <Section spacing="large">
           <CallToAction {...closingSection} actions={<DownloadActions />} />

@@ -1,4 +1,5 @@
 export { CallToAction } from './CallToAction';
-export { FeatureGrid } from './FeatureGrid';
-export { InlineList } from './InlineList';
+export { FeatureCards } from './FeatureCards';
+export { FeatureLinks } from './FeatureLinks';
+export { FeatureSections } from './FeatureSections';
 export { SectionHeader } from './SectionHeader';

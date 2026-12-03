@@ -56,6 +56,12 @@ export const docGroups: DocGroup[] = [
         description: "View a route's scenarios with their completion, and change route details.",
       },
       {
+        slug: 'asset-checks',
+        title: 'Asset checks',
+        description:
+          'Find the blueprints a route uses that are not installed, and export a report.',
+      },
+      {
         slug: 'scenarios',
         title: 'Scenarios and services',
         description:
@@ -70,12 +76,6 @@ export const docGroups: DocGroup[] = [
         slug: 'replacing-track',
         title: 'Replacing track',
         description: 'Replace track blueprints across a route.',
-      },
-      {
-        slug: 'asset-checks',
-        title: 'Asset checks',
-        description:
-          'Find the blueprints a route uses that are not installed, and export a report.',
       },
       {
         slug: 'installing-packages',

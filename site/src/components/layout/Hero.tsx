@@ -12,7 +12,7 @@ export function Hero(props: HeroProps) {
   const media = children(() => props.media);
 
   return (
-    <section class="pt-16">
+    <section class="pt-16 pb-14">
       <Container>
         <h1 class="text-display font-bold">{props.title}</h1>
         <p class="mt-4 mb-6 max-w-[54ch] text-[17px] text-text-muted">{props.description}</p>

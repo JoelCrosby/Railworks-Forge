@@ -20,11 +20,11 @@ function definitionWithWidth(width: number): ScreenshotDefinition {
 
 describe('outputWidths', () => {
   it('stops at the full width of a narrow crop', () => {
-    expect(outputWidths(screenshots.consist)).toEqual([640, 960, 1280, 1850]);
+    expect(outputWidths(screenshots.trainEditor)).toEqual([640, 960, 1280, 1820]);
   });
 
   it('caps a wide crop at the largest standard width', () => {
-    expect(outputWidths(screenshots.routes)).toEqual([640, 960, 1280, 1920, 2560]);
+    expect(outputWidths(definitionWithWidth(3360))).toEqual([640, 960, 1280, 1920, 2560]);
   });
 
   it('does not repeat a crop that matches a standard width', () => {
@@ -42,29 +42,28 @@ describe('outputFileName', () => {
   });
 
   it('marks the light capture', () => {
-    expect(outputFileName('consist', 'light', 640)).toBe('consist-light-640.webp');
+    expect(outputFileName('trainEditor', 'light', 640)).toBe('train-editor-light-640.webp');
   });
 });
 
 describe('screenshotImage', () => {
   it('describes the largest image and lists every width', () => {
-    expect(screenshotImage('consist')).toEqual({
-      src: '/screenshots/consist-1280.webp',
+    expect(screenshotImage('trainEditor')).toEqual({
+      src: '/screenshots/train-editor-1280.webp',
       srcset:
-        '/screenshots/consist-640.webp 640w, /screenshots/consist-960.webp 960w, /screenshots/consist-1280.webp 1280w, /screenshots/consist-1850.webp 1850w',
+        '/screenshots/train-editor-640.webp 640w, /screenshots/train-editor-960.webp 960w, /screenshots/train-editor-1280.webp 1280w, /screenshots/train-editor-1820.webp 1820w',
       lightSrcset:
-        '/screenshots/consist-light-640.webp 640w, /screenshots/consist-light-960.webp 960w, /screenshots/consist-light-1280.webp 1280w, /screenshots/consist-light-1850.webp 1850w',
-      alt: screenshots.consist.alt,
-      width: 1850,
-      height: 658,
+        '/screenshots/train-editor-light-640.webp 640w, /screenshots/train-editor-light-960.webp 960w, /screenshots/train-editor-light-1280.webp 1280w, /screenshots/train-editor-light-1820.webp 1820w',
+      alt: screenshots.trainEditor.alt,
+      width: 1820,
+      height: 890,
     });
   });
+});
 
+describe('outputHeight', () => {
   it('keeps the crop aspect ratio when the image is scaled down', () => {
-    const image = screenshotImage('routes');
-
-    expect(image.width).toBe(2560);
-    expect(image.height).toBe(1493);
+    expect(outputHeight(definitionWithWidth(3360), 1680)).toBe(50);
   });
 });
 

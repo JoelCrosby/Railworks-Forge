@@ -26,33 +26,33 @@ export const screenshotDirectory = '/screenshots';
 export const screenshots = {
   routes: {
     source: 'routes.webp',
-    crop: { left: 0, top: 0, width: 3360, height: 1960 },
+    crop: { left: 0, top: 0, width: 2240, height: 1400 },
     alt: 'The Routes page of Railworks Forge, showing a grid of installed routes with their images',
-  },
-  vehicleLibrary: {
-    source: 'vehicle-library.webp',
-    crop: { left: 0, top: 73, width: 3360, height: 994 },
-    alt: 'A train being edited, with the vehicle library open to replace the selected vehicle',
-  },
-  routeDetail: {
-    source: 'route-detail.webp',
-    crop: { left: 0, top: 73, width: 1850, height: 974 },
-    alt: "A route's scenarios with locomotive, type, duration and season",
-  },
-  scenario: {
-    source: 'scenario.webp',
-    crop: { left: 0, top: 73, width: 2800, height: 894 },
-    alt: "A scenario's services with locomotive, length and blueprint",
-  },
-  consist: {
-    source: 'consist.webp',
-    crop: { left: 0, top: 73, width: 1850, height: 658 },
-    alt: "A train's vehicles in order, with one vehicle selected",
   },
   checkAssets: {
     source: 'check-assets.webp',
-    crop: { left: 0, top: 0, width: 1792, height: 1064 },
-    alt: 'A route asset check listing two missing blueprints',
+    crop: { left: 0, top: 316, width: 1658, height: 1004 },
+    alt: 'A route asset check listing missing blueprints, some not installed and some with a missing file',
+  },
+  scenario: {
+    source: 'scenario.webp',
+    crop: { left: 50, top: 386, width: 1350, height: 800 },
+    alt: "A scenario's services, with those that have some or all of their vehicles missing highlighted",
+  },
+  trainEditor: {
+    source: 'train-editor.webp',
+    crop: { left: 50, top: 216, width: 1820, height: 890 },
+    alt: 'A train with its two missing vehicles selected, ready to be replaced',
+  },
+  vehicleLibrary: {
+    source: 'vehicle-library.webp',
+    crop: { left: 1234, top: 218, width: 1116, height: 806 },
+    alt: 'The vehicle library, with a search result chosen to replace the two selected vehicles',
+  },
+  replaceTrack: {
+    source: 'replace-track.webp',
+    crop: { left: 762, top: 152, width: 1538, height: 1028 },
+    alt: 'A route track with its replacement chosen from the track blueprints of another product',
   },
 } satisfies Record<string, ScreenshotDefinition>;
 

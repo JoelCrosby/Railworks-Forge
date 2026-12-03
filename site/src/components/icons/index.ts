@@ -7,7 +7,6 @@ export { GitHubIcon } from './GitHubIcon';
 export type { IconProps } from './IconProps';
 export { InfoIcon } from './InfoIcon';
 export { ListChecksIcon } from './ListChecksIcon';
-export { ListEndIcon } from './ListEndIcon';
 export { LogoMark } from './LogoMark';
 export { PackageIcon } from './PackageIcon';
 export { RouteIcon } from './RouteIcon';
