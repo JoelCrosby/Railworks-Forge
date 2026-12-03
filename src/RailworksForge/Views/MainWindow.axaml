@@ -28,6 +28,7 @@
                 <controls:LoadingState DataContext="{Binding Loading}" Margin="0" />
             </Panel>
             <controls:LoadingState DataContext="{Binding ToolsLoading}" Margin="0" />
+            <controls:UpdateNotice DataContext="{Binding Update}" />
         </StackPanel>
 
         <StackPanel Grid.Row="2">

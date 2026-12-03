@@ -18,7 +18,7 @@ The [documentation](https://railworksforge.com/docs) covers first-run setup, eac
 
 ## Download
 
-Builds are attached to each [GitHub release](https://github.com/JoelCrosby/Railworks-Forge/releases). Extract the archive and run `RailworksForge.exe`. A Linux build is also available.
+Builds are attached to each [GitHub release](https://github.com/JoelCrosby/Railworks-Forge/releases). On Windows, run the `-setup.exe` installer, or extract the `.zip` to use the app without installing it. Both update themselves from later releases. A Linux build is also available.
 
 You need a RailWorks installation with its `Assets` and `Content` folders.
 
@@ -30,7 +30,7 @@ The app uses .NET 11 and Avalonia.
 dotnet run --project src/RailworksForge
 ```
 
-To release, set `<Version>` in `Directory.Build.props` and push a matching `v` tag. The release workflow attaches the builds to a draft GitHub release.
+To release, set `<Version>` in `Directory.Build.props` and push a matching `v` tag. The release workflow attaches the builds to a draft GitHub release. Publishing the draft also offers the update to installed copies.
 
 On Arch Linux, `build/install.sh` builds and installs the `railworks-forge-git` package.
 

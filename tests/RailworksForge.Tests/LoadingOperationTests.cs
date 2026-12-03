@@ -38,6 +38,44 @@ public class LoadingOperationTests
     }
 
     [Fact]
+    public async Task CancelledWork_CountsAsRunningUntilItFinishes()
+    {
+        var operation = new LoadingOperation();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var changes = 0;
+        Action onChanged = () => changes++;
+
+        LoadingOperation.RunningChanged += onChanged;
+
+        try
+        {
+            var work = operation.RunAsync("Saving", _ =>
+            {
+                entered.SetResult();
+
+                return release.Task;
+            });
+
+            await entered.Task;
+            operation.Cancel();
+
+            Assert.False(operation.IsLoading);
+            Assert.True(LoadingOperation.IsAnyRunning);
+            Assert.Equal(1, changes);
+
+            release.SetResult();
+            await work;
+
+            Assert.Equal(2, changes);
+        }
+        finally
+        {
+            LoadingOperation.RunningChanged -= onChanged;
+        }
+    }
+
+    [Fact]
     public async Task WorkFailingAfterCancel_IsReportedAsUnobservedFailure()
     {
         var operation = new LoadingOperation();

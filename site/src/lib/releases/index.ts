@@ -4,7 +4,7 @@ import type { PublishedRelease } from './types';
 export { findAsset, releaseTitle } from './select';
 export type {
   Architecture,
-  ArchiveFormat,
+  PackageFormat,
   Platform,
   PublishedRelease,
   Release,

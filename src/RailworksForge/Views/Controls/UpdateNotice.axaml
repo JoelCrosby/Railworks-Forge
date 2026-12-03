@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:design="using:RailworksForge.DesignData"
+             xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+             xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
+             xmlns:vm="using:RailworksForge.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="160"
+             x:Class="RailworksForge.Views.Controls.UpdateNotice"
+             x:DataType="vm:UpdateViewModel"
+             IsVisible="{Binding IsReady}"
+             HorizontalAlignment="Right">
+
+    <Design.DataContext>
+        <x:Static Member="design:DesignViewModels.Update" />
+    </Design.DataContext>
+
+    <Border Padding="16,12"
+            CornerRadius="8"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource DividerBrush}"
+            Background="{DynamicResource SurfaceRaisedBrush}"
+            BoxShadow="0 4 16 0 #40000000">
+        <StackPanel Spacing="8" MaxWidth="360">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{echoes:Translate {x:Static translations:Strings.update_ready}}" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Version}" />
+            </Grid>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{echoes:Translate {x:Static translations:Strings.update_ready_description}}" />
+            <TextBlock Foreground="{DynamicResource WarningTextBrush}"
+                       TextWrapping="Wrap"
+                       Text="{echoes:Translate {x:Static translations:Strings.update_close_other_copies}}"
+                       IsVisible="{Binding IsBlockedByAnotherCopy}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button Content="{echoes:Translate {x:Static translations:Strings.update_later}}" Command="{Binding DismissCommand}" />
+                <Button Classes="primary" Content="{echoes:Translate {x:Static translations:Strings.restart_now}}" Command="{Binding RestartCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

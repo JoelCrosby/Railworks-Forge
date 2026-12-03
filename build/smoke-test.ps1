@@ -4,6 +4,8 @@ param([Parameter(Mandatory)] [string] $AppDirectory)
 
 $ErrorActionPreference = 'Stop'
 
+$env:RAILWORKS_FORGE_DISABLE_UPDATES = '1'
+
 $executable = Join-Path (Resolve-Path $AppDirectory) 'RailworksForge.exe'
 $configuration = Join-Path $HOME '.config\RailworksForge'
 $logs = Join-Path $configuration 'logs'

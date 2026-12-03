@@ -9,14 +9,14 @@ Related messages:
 
 ## "Some of the files Railworks Forge needs are missing"
 
-`RailworksForge.exe` was run from inside the zip archive, or without the files beside it. Extract the whole archive to a folder, then run it from there.
+The application was run from inside the zip archive, or without the files it came with. Extract the whole archive to a folder, then run `Railworks Forge.exe` from there. If you used the installer, run it again.
 
 ## "Access to a file or folder was denied"
 
 Windows did not allow Railworks Forge to read or write the file named in the message.
 
 - Check that the folder is not read-only and that your Windows account can change files in it.
-- If **Controlled folder access** is on in Windows Security, allow `RailworksForge.exe` through it.
+- If **Controlled folder access** is on in Windows Security, allow `RailworksForge.exe` through it. The installer puts it in `%LOCALAPPDATA%\RailworksForge\current`; in the portable version it is in the `current` folder.
 - Check whether your antivirus has blocked the app.
 
 ## "A file is being used by another program"

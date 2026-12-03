@@ -23,6 +23,13 @@ public partial class LoadingOperation : ObservableObject
 
     public static event Action<Exception>? DetailsRequested;
 
+    private static int _runningCount;
+
+    public static event Action? RunningChanged;
+
+    // Unlike IsLoading, this stays true for work that carries on after its page was left or its operation cancelled.
+    public static bool IsAnyRunning => Volatile.Read(ref _runningCount) > 0;
+
     public static void ReportUnobservedFailure(LoadingFailure failure)
     {
         UnobservedFailure?.Invoke(failure);
@@ -72,6 +79,7 @@ public partial class LoadingOperation : ObservableObject
         Message = message;
         ErrorMessage = null;
         IsLoading = true;
+        ChangeRunningCount(1);
 
         try
         {
@@ -103,6 +111,7 @@ public partial class LoadingOperation : ObservableObject
         }
         finally
         {
+            ChangeRunningCount(-1);
 
             if (_cancellation == cancellation)
             {
@@ -110,6 +119,12 @@ public partial class LoadingOperation : ObservableObject
                 IsLoading = false;
             }
         }
+    }
+
+    private static void ChangeRunningCount(int change)
+    {
+        Interlocked.Add(ref _runningCount, change);
+        RunningChanged?.Invoke();
     }
 
     // Null when the load failed or was cancelled; the failure is shown like any other.

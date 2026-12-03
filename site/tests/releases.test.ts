@@ -45,6 +45,27 @@ describe('parseReleases', () => {
     ]);
   });
 
+  it('includes the Windows installer but not the files the app updates from', () => {
+    const names = [
+      'RailworksForge-0.3.0-full.nupkg',
+      'railworks-forge-0.3.0-win-x64-setup.exe',
+      'releases.win.json',
+    ];
+    const assets = names.map((name) => ({ name, browser_download_url: name, size: 1 }));
+    const [release] = parseReleases([{ ...githubReleases[1], assets }]);
+
+    expect(release.assets).toEqual([
+      {
+        name: 'railworks-forge-0.3.0-win-x64-setup.exe',
+        url: 'railworks-forge-0.3.0-win-x64-setup.exe',
+        size: 1,
+        platform: 'windows',
+        architecture: 'x64',
+        format: 'exe',
+      },
+    ]);
+  });
+
   it('falls back to the tag when a release has no name', () => {
     const unnamed = { ...githubReleases[1], name: null };
 

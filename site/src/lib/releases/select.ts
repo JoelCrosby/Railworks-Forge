@@ -5,9 +5,12 @@ export function findAsset(
   platform: Platform,
   architecture: Architecture = 'x64',
 ): ReleaseAsset | undefined {
-  return release.assets.find((asset) => {
+  const builds = release.assets.filter((asset) => {
     return asset.platform === platform && asset.architecture === architecture;
   });
+  const installer = builds.find((asset) => asset.format === 'exe');
+
+  return installer ?? builds[0];
 }
 
 export function releaseTitle(release: ReleaseSummary): string {

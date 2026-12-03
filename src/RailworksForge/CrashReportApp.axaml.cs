@@ -37,7 +37,7 @@ public class CrashReportApp : Application
             var viewModel = new ErrorReportViewModel(
                 new ClipboardService(),
                 new LauncherService(),
-                new AppLifetimeService(),
+                new AppLifetimeService(new UpdateService()),
                 new AppDirectories(),
                 Report)
             {

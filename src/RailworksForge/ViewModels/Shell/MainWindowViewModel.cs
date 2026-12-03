@@ -13,6 +13,7 @@ public class MainWindowViewModel(
     INavigationService navigation,
     NavigationBarViewModel navigationBar,
     StatusBarViewModel statusBar,
+    UpdateViewModel update,
     ToolsActivity tools,
     IGameDirectoryService gameDirectory,
     IScenarioDatabaseService scenarioDatabase,
@@ -23,6 +24,8 @@ public class MainWindowViewModel(
     public NavigationBarViewModel NavigationBar { get; } = navigationBar;
 
     public StatusBarViewModel StatusBar { get; } = statusBar;
+
+    public UpdateViewModel Update { get; } = update;
 
     public LoadingOperation ToolsLoading => tools.Loading;
 
@@ -36,6 +39,8 @@ public class MainWindowViewModel(
         StatusBar.BackgroundTask = Loading;
 
         StartNavigation();
+
+        _ = Update.Check();
     }
 
     private void ShowErrorDetails(Exception exception)

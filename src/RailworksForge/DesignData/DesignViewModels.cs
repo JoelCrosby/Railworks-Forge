@@ -39,6 +39,18 @@ public static class DesignViewModels
         }
     }
 
+    public static UpdateViewModel Update
+    {
+        get
+        {
+            var update = DesignServices.Create<UpdateViewModel>();
+
+            update.Version = "1.2.0";
+
+            return update;
+        }
+    }
+
     public static ProgressIndicatorViewModel ProgressIndicator => new()
     {
         IsLoading = true,

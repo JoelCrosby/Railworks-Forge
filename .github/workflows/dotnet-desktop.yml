@@ -61,3 +61,14 @@ jobs:
     - name: Check the app launches
       shell: pwsh
       run: ./build/smoke-test.ps1 -AppDirectory publish/railworks-forge
+
+    - name: Package
+      shell: pwsh
+      run: |
+        $version = dotnet msbuild src/RailworksForge -getProperty:Version
+        dotnet tool restore
+        ./build/package-windows.ps1 -AppDirectory publish/railworks-forge -Version $version -OutputDirectory packages
+
+    - name: Check the installed app launches
+      shell: pwsh
+      run: ./build/test-installer.ps1 -PackageDirectory packages

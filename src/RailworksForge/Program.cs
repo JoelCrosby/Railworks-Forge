@@ -3,8 +3,11 @@ using System;
 using System.Threading.Tasks;
 
 using RailworksForge.Core.Config;
+using RailworksForge.Services;
 
 using Serilog;
+
+using Velopack;
 
 namespace RailworksForge;
 
@@ -16,7 +19,15 @@ internal sealed class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        if (CrashHandler.GetReportPath(args) is {} reportPath)
+        var reportPath = CrashHandler.GetReportPath(args);
+
+        // Applying an update closes every running copy of the app, which would lose unsaved edits in another window.
+        var canApplyUpdate = reportPath is null && !RunningCopies.IsAnotherRunning();
+
+        // Must come before anything else: the installer runs the app with arguments that make this call exit.
+        var updateFailure = TryRunVelopack(canApplyUpdate);
+
+        if (reportPath is not null)
         {
             CrashHandler.ShowReport(reportPath, Configure<CrashReportApp>());
 
@@ -29,6 +40,11 @@ internal sealed class Program
                 .WriteTo.Console()
                 .WriteTo.File($"{new AppDirectories().Logs}/railworks-forge-.log", rollingInterval: RollingInterval.Day)
                 .CreateLogger();
+
+            if (updateFailure is not null)
+            {
+                Log.Warning(updateFailure, "Could not install the downloaded update");
+            }
 
             TaskScheduler.UnobservedTaskException += HandleUnobservedTaskExceptions;
             AppDomain.CurrentDomain.UnhandledException += CurrentDomainOnUnhandledException;
@@ -43,6 +59,21 @@ internal sealed class Program
         finally
         {
             Log.CloseAndFlush();
+        }
+    }
+
+    // Antivirus can stop the updater from starting. The installed version still works, so the app carries on with it.
+    private static Exception? TryRunVelopack(bool canApplyUpdate)
+    {
+        try
+        {
+            VelopackApp.Build().SetAutoApplyOnStartup(canApplyUpdate).Run();
+
+            return null;
+        }
+        catch (Exception exception)
+        {
+            return exception;
         }
     }
 
