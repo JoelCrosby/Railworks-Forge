@@ -1,11 +1,8 @@
 using System;
-using System.Threading.Tasks;
 
 using RailworksForge.Core.Config;
 using RailworksForge.Core.Diagnostics;
-using RailworksForge.Core.Scenarios;
 using RailworksForge.Services;
-using RailworksForge.Translations;
 
 namespace RailworksForge.ViewModels;
 
@@ -16,7 +13,6 @@ public class MainWindowViewModel(
     UpdateViewModel update,
     ToolsActivity tools,
     IGameDirectoryService gameDirectory,
-    IScenarioDatabaseService scenarioDatabase,
     IDialogService dialogs) : ViewModelBase
 {
     public INavigationService Navigation { get; } = navigation;
@@ -36,7 +32,6 @@ public class MainWindowViewModel(
         LoadingOperation.UnobservedFailure += Loading.ShowFailure;
         LoadingOperation.DetailsRequested += ShowErrorDetails;
         gameDirectory.Applied += StartNavigation;
-        StatusBar.BackgroundTask = Loading;
 
         StartNavigation();
 
@@ -62,11 +57,6 @@ public class MainWindowViewModel(
 
         Navigation.ShowRoutes();
 
-        _ = Loading.RunAsync(Strings.loading_scenario_information.CurrentValue, async token =>
-        {
-            await scenarioDatabase.Start(token);
-
-            return true;
-        }, _ => { });
+        _ = StatusBar.ScenarioProgress.Load();
     }
 }

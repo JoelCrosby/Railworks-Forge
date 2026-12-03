@@ -16,65 +16,75 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
     // The game rewrites the database and its MD5 file in several steps, so wait for writes to settle.
     private static readonly TimeSpan ChangeSettleDelay = TimeSpan.FromSeconds(2);
 
+    private const int MaxReadAttempts = 4;
+
+    private readonly Func<string> _getContentDirectory;
+    private readonly Func<string> _getCacheDirectory;
     private readonly SemaphoreSlim _loadLock = new (1, 1);
     private readonly Subject<Unit> _databaseChanges = new ();
+    private readonly IDisposable _changeSubscription;
 
     private Dictionary<string, ScenarioPlayerInfo> _scenarios = new (StringComparer.OrdinalIgnoreCase);
     private bool _hasScenarios;
+    private DateTime? _recordedAt;
     private FileSystemWatcher? _watcher;
-    private IDisposable? _changeSubscription;
 
-    public event Action? Updated;
-
-    public async Task Start(CancellationToken cancellationToken = default)
+    public ScenarioDatabaseService() : this(Paths.GetContentDirectory, Paths.GetCacheFolder)
     {
-        await LoadScenarioDatabase(cancellationToken);
-
-        WatchForChanges();
     }
 
-    public async Task LoadScenarioDatabase(CancellationToken cancellationToken = default)
+    internal ScenarioDatabaseService(Func<string> getContentDirectory, Func<string> getCacheDirectory)
     {
-        await _loadLock.WaitAsync(cancellationToken);
-
-        try
-        {
-            await LoadLatestScenarios(cancellationToken);
-        }
-        finally
-        {
-            _loadLock.Release();
-        }
-    }
-
-    public void WatchForChanges()
-    {
-
-        if (_watcher is not null)
-        {
-            return;
-        }
-
-        var databasePath = GetDatabasePath();
-
-        _watcher = new FileSystemWatcher(Path.GetDirectoryName(databasePath)!, Path.GetFileName(databasePath))
-        {
-            NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
-        };
-
-        _watcher.Changed += (_, _) => _databaseChanges.OnNext(Unit.Default);
-        _watcher.Created += (_, _) => _databaseChanges.OnNext(Unit.Default);
-        _watcher.Renamed += (_, _) => _databaseChanges.OnNext(Unit.Default);
+        _getContentDirectory = getContentDirectory;
+        _getCacheDirectory = getCacheDirectory;
 
         _changeSubscription = _databaseChanges
             .Throttle(ChangeSettleDelay)
             .Select(_ => Observable.FromAsync(ReloadAfterChange))
             .Concat()
             .Subscribe();
+    }
 
-        _watcher.EnableRaisingEvents = true;
+    public event Action? Updated;
 
-        Log.Information("watching scenario database for changes @ {Path}", databasePath);
+    public event Action? StatusChanged;
+
+    public ScenarioProgressStatus Status { get; private set; } = ScenarioProgressStatus.Initial;
+
+    internal TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(1);
+
+    public async Task Load(CancellationToken cancellationToken = default)
+    {
+        await _loadLock.WaitAsync(cancellationToken);
+
+        var previousStatus = Status;
+
+        try
+        {
+            SetStatus(ScenarioProgressState.Loading);
+
+            // Watching first means progress still updates after a failed load, and no write is missed during one.
+            WatchForChanges();
+
+            var state = await ReadWithRetries(cancellationToken);
+
+            SetStatus(state);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            SetStatus(previousStatus.State, previousStatus.Exception);
+
+            throw;
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "failed to load the scenario database");
+            SetStatus(ScenarioProgressState.Failed, e);
+        }
+        finally
+        {
+            _loadLock.Release();
+        }
     }
 
     public ScenarioPlayerInfo GetScenario(string id)
@@ -84,37 +94,112 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
 
     public void Dispose()
     {
-        _changeSubscription?.Dispose();
+        _changeSubscription.Dispose();
         _watcher?.Dispose();
         _databaseChanges.Dispose();
         _loadLock.Dispose();
         GC.SuppressFinalize(this);
     }
 
-    private async Task LoadLatestScenarios(CancellationToken cancellationToken)
+    private void WatchForChanges()
+    {
+        if (_watcher is not null)
+        {
+            return;
+        }
+
+        var databasePath = GetDatabasePath();
+
+        try
+        {
+            _watcher = CreateWatcher(databasePath);
+
+            Log.Information("watching scenario database for changes @ {Path}", databasePath);
+        }
+        catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            Log.Warning(e, "cannot watch the scenario database for changes @ {Path}", databasePath);
+        }
+    }
+
+    private FileSystemWatcher CreateWatcher(string databasePath)
+    {
+        var watcher = new FileSystemWatcher(Path.GetDirectoryName(databasePath)!, Path.GetFileName(databasePath))
+        {
+            NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
+        };
+
+        watcher.Changed += (_, _) => _databaseChanges.OnNext(Unit.Default);
+        watcher.Created += (_, _) => _databaseChanges.OnNext(Unit.Default);
+        watcher.Renamed += (_, _) => _databaseChanges.OnNext(Unit.Default);
+
+        try
+        {
+            watcher.EnableRaisingEvents = true;
+        }
+        catch
+        {
+            watcher.Dispose();
+
+            throw;
+        }
+
+        return watcher;
+    }
+
+    // The game can hold the file open or be part way through writing it.
+    private async Task<ScenarioProgressState> ReadWithRetries(CancellationToken cancellationToken)
+    {
+        for (var attempt = 1;; attempt++)
+        {
+            try
+            {
+                return await ReadLatestScenarios(cancellationToken);
+            }
+            catch (Exception e) when (attempt < MaxReadAttempts && e is (IOException or InvalidDataException))
+            {
+                Log.Warning(e, "failed to read the scenario database on attempt {Attempt}, retrying", attempt);
+            }
+
+            await Task.Delay(RetryDelay, cancellationToken);
+        }
+    }
+
+    private async Task<ScenarioProgressState> ReadLatestScenarios(CancellationToken cancellationToken)
     {
         var databasePath = GetDatabasePath();
 
         // The game writes the database the first time it runs, and the watcher picks it up then.
         if (!Paths.Exists(databasePath))
         {
+            // The game may be replacing the file, or its drive may be disconnected, so keep the progress already read.
+            if (_hasScenarios)
+            {
+                throw new FileNotFoundException("The scenario database is missing.", databasePath);
+            }
+
             Log.Information("no scenario database @ {Path}, so scenarios have no player progress", databasePath);
 
-            return;
+            return ScenarioProgressState.NoDatabase;
         }
 
         var fingerprint = GetFingerprint(databasePath);
+        var recordedAt = File.GetLastWriteTimeUtc(databasePath);
 
         if (!_hasScenarios && ReadCache() is {} cache)
         {
-            SetScenarios(cache.Scenarios);
+            var isCurrent = cache.Fingerprint == fingerprint;
 
-            if (cache.Fingerprint == fingerprint)
+            SetScenarios(cache.Scenarios, isCurrent ? recordedAt : cache.RecordedAt);
+
+            if (isCurrent)
             {
                 Log.Information("using cached scenario database");
 
-                return;
+                return ScenarioProgressState.Loaded;
             }
+
+            SetStatus(ScenarioProgressState.Loading);
         }
 
         var sw = Stopwatch.StartNew();
@@ -123,11 +208,12 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
 
         Log.Information("read {Count} scenarios from scenario database in {Elapsed}ms", scenarios.Count, sw.ElapsedMilliseconds);
 
-        SetScenarios(scenarios);
+        SetScenarios(scenarios, recordedAt);
 
         var updatedCache = new ScenarioDatabaseCache
         {
             Fingerprint = fingerprint,
+            RecordedAt = recordedAt,
             Scenarios = scenarios,
         };
 
@@ -139,6 +225,8 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
         {
             Log.Warning(e, "failed to cache the scenario database");
         }
+
+        return ScenarioProgressState.Loaded;
     }
 
     private async Task ReloadAfterChange()
@@ -146,7 +234,7 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
         try
         {
             Log.Information("scenario database changed, reloading");
-            await LoadScenarioDatabase();
+            await Load();
         }
         catch (Exception e)
         {
@@ -154,12 +242,32 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
         }
     }
 
-    private void SetScenarios(Dictionary<string, ScenarioPlayerInfo> scenarios)
+    private void SetScenarios(Dictionary<string, ScenarioPlayerInfo> scenarios, DateTime? recordedAt)
     {
         _scenarios = new Dictionary<string, ScenarioPlayerInfo>(scenarios, StringComparer.OrdinalIgnoreCase);
+        _recordedAt = recordedAt;
         _hasScenarios = true;
 
         Updated?.Invoke();
+    }
+
+    private void SetStatus(ScenarioProgressState state, Exception? exception = null)
+    {
+        var isLoaded = state is ScenarioProgressState.Loaded;
+        var isLoading = state is ScenarioProgressState.Loading;
+        var hasFailedSinceLoad = Status.State is ScenarioProgressState.Failed || Status.IsRetry;
+
+        Status = new ScenarioProgressStatus
+        {
+            State = state,
+            HasProgress = _hasScenarios,
+            IsRetry = isLoading && hasFailedSinceLoad,
+            RecordedAt = _recordedAt,
+            LoadedAt = isLoaded ? DateTime.UtcNow : Status.LoadedAt,
+            Exception = exception,
+        };
+
+        StatusChanged?.Invoke();
     }
 
     // Size and modified time catch almost every rewrite; the game's own MD5 also catches a restored file with an old timestamp.
@@ -172,7 +280,7 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
         return $"{hash}:{info.Length}:{info.LastWriteTimeUtc.Ticks}";
     }
 
-    private static ScenarioDatabaseCache? ReadCache()
+    private ScenarioDatabaseCache? ReadCache()
     {
         var cachePath = GetCachePath();
 
@@ -195,7 +303,7 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
         }
     }
 
-    private static async Task WriteCache(ScenarioDatabaseCache cache, CancellationToken cancellationToken)
+    private async Task WriteCache(ScenarioDatabaseCache cache, CancellationToken cancellationToken)
     {
         var cachePath = GetCachePath();
         var temporaryPath = cachePath + ".tmp";
@@ -208,15 +316,17 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
         File.Move(temporaryPath, cachePath, true);
     }
 
-    private static string GetDatabasePath()
+    private string GetDatabasePath()
     {
-        return Path.Join(Paths.GetContentDirectory(), "SDBCache.bin");
+        return Path.Join(_getContentDirectory(), "SDBCache.bin");
     }
 
-    private static string GetCachePath()
+    private string GetCachePath()
     {
-        Directory.CreateDirectory(Paths.GetCacheFolder());
+        var cacheDirectory = _getCacheDirectory();
 
-        return Path.Join(Paths.GetCacheFolder(), "ScenarioDatabase.json");
+        Directory.CreateDirectory(cacheDirectory);
+
+        return Path.Join(cacheDirectory, "ScenarioDatabase.json");
     }
 }

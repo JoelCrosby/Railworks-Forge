@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:RailworksForge.DesignData"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:RailworksForge.ViewModels"
+             xmlns:components="using:RailworksForge.Views.Components"
+             xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+             xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="30"
+             x:Class="RailworksForge.Views.Controls.ScenarioProgressStatusItem"
+             x:DataType="vm:ScenarioProgressViewModel">
+
+    <Design.DataContext>
+        <x:Static Member="design:DesignViewModels.ScenarioProgress" />
+    </Design.DataContext>
+
+    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Panel VerticalAlignment="Center">
+            <components:TaskIndicator Foreground="{DynamicResource TextMutedBrush}"
+                                      Label="{echoes:Translate {x:Static translations:Strings.loading_scenario_progress}}"
+                                      IsVisible="{Binding IsLoading}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsJustUpdated}">
+                <components:LucideIcon Icon="CircleCheckBig" Width="14" Height="14" StrokeThickness="2" VerticalAlignment="Center" StrokeBrush="{DynamicResource SuccessForegroundBrush}" />
+                <TextBlock Classes="caption" VerticalAlignment="Center" Foreground="{DynamicResource SuccessForegroundBrush}" Text="{Binding UpdatedText}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowsEmptyNotice}">
+                <components:LucideIcon Icon="Info" Width="14" Height="14" StrokeThickness="2" VerticalAlignment="Center" StrokeBrush="{DynamicResource TextMutedBrush}" />
+                <TextBlock Classes="caption" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" Text="{echoes:Translate {x:Static translations:Strings.scenario_progress_empty}}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowsUnavailableNotice}">
+                <components:LucideIcon Icon="CircleAlert" Width="14" Height="14" StrokeThickness="2" VerticalAlignment="Center" StrokeBrush="{DynamicResource DangerBrush}" />
+                <TextBlock Classes="caption" VerticalAlignment="Center" Foreground="{DynamicResource DangerBrush}" Text="{echoes:Translate {x:Static translations:Strings.scenario_progress_failed}}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowsOutOfDateNotice}">
+                <components:LucideIcon Icon="TriangleAlert" Width="14" Height="14" StrokeThickness="2" VerticalAlignment="Center" StrokeBrush="{DynamicResource WarningForegroundBrush}" />
+                <TextBlock Classes="caption" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundBrush}" Text="{echoes:Translate {x:Static translations:Strings.scenario_progress_out_of_date}}" />
+            </StackPanel>
+        </Panel>
+        <Button Classes="ghost"
+                Height="22"
+                Padding="8,0"
+                FontSize="{StaticResource CaptionFontSize}"
+                VerticalAlignment="Center"
+                VerticalContentAlignment="Center"
+                Command="{Binding LoadCommand}"
+                Content="{echoes:Translate {x:Static translations:Strings.retry}}"
+                IsVisible="{Binding ShowsFailureNotice}" />
+        <Button Classes="ghost dismiss" Height="22" IsVisible="{Binding ShowsNotice}" Command="{Binding DismissCommand}">
+            <components:LucideIcon Icon="X" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
+        </Button>
+    </StackPanel>
+</UserControl>

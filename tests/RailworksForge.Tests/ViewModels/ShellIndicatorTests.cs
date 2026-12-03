@@ -81,7 +81,7 @@ public class ShellIndicatorTests
     public void StatusBar_ShowsTheCurrentPagesStatus()
     {
         var navigation = Substitute.For<INavigationService>();
-        var statusBar = new StatusBarViewModel(navigation);
+        var statusBar = new StatusBarViewModel(navigation, new ScenarioProgressViewModel(Fakes.ScenarioDatabase(), Fakes.ImmediateDispatcher()));
         var page = new StatusPage("12 services");
 
         navigation.CurrentPage.Returns(page);
@@ -94,7 +94,7 @@ public class ShellIndicatorTests
     public void StatusBar_FollowsTheStatusOfThePageItShows()
     {
         var navigation = Substitute.For<INavigationService>();
-        var statusBar = new StatusBarViewModel(navigation);
+        var statusBar = new StatusBarViewModel(navigation, new ScenarioProgressViewModel(Fakes.ScenarioDatabase(), Fakes.ImmediateDispatcher()));
         var page = new StatusPage("12 services");
         var changed = new List<string?>();
 

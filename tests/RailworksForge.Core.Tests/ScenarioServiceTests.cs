@@ -185,7 +185,15 @@ public sealed class ScenarioServiceTests : IDisposable
             remove { }
         }
 
-        public Task Start(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public event Action? StatusChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public ScenarioProgressStatus Status => ScenarioProgressStatus.Initial;
+
+        public Task Load(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public ScenarioPlayerInfo GetScenario(string id) => ScenarioPlayerInfo.Empty;
     }

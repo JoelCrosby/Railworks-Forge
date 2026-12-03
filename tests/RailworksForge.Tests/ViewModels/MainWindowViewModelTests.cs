@@ -16,7 +16,7 @@ public class MainWindowViewModelTests
 {
     private readonly INavigationService _navigation = Substitute.For<INavigationService>();
     private readonly IGameDirectoryService _gameDirectory = Substitute.For<IGameDirectoryService>();
-    private readonly IScenarioDatabaseService _scenarioDatabase = Substitute.For<IScenarioDatabaseService>();
+    private readonly IScenarioDatabaseService _scenarioDatabase = Fakes.ScenarioDatabase();
     private readonly IDialogService _dialogs = Substitute.For<IDialogService>();
     private readonly IUpdateService _updates = Substitute.For<IUpdateService>();
     private readonly ToolsActivity _tools = new();
@@ -29,7 +29,8 @@ public class MainWindowViewModelTests
         var packages = Substitute.For<IPackageInstallService>();
         var toolsMenu = new ToolsMenuViewModel(_tools, picker, serz, packages);
         var navigationBar = new NavigationBarViewModel(_navigation, toolsMenu, Substitute.For<IDialogService>());
-        var statusBar = new StatusBarViewModel(_navigation);
+        var progress = new ScenarioProgressViewModel(_scenarioDatabase, Fakes.ImmediateDispatcher());
+        var statusBar = new StatusBarViewModel(_navigation, progress);
 
         var lifetime = Substitute.For<IAppLifetimeService>();
         var work = Substitute.For<IBackgroundWork>();
@@ -42,7 +43,6 @@ public class MainWindowViewModelTests
             update,
             _tools,
             _gameDirectory,
-            _scenarioDatabase,
             _dialogs);
     }
 
@@ -55,7 +55,7 @@ public class MainWindowViewModelTests
 
         _navigation.Received(1).ShowSettings();
         _navigation.DidNotReceive().ShowRoutes();
-        _scenarioDatabase.DidNotReceive().Start(Arg.Any<CancellationToken>());
+        _scenarioDatabase.DidNotReceive().Load(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class MainWindowViewModelTests
 
         _navigation.Received(1).ShowRoutes();
         await Wait.Until(() => _scenarioDatabase.ReceivedCalls().Any(), "the scenario database to start");
-        await _scenarioDatabase.Received(1).Start(Arg.Any<CancellationToken>());
+        await _scenarioDatabase.Received(1).Load(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -83,28 +83,32 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task ViewingDetails_OfAFailure_OpensItsReport()
+    public void ViewingDetails_OfAScenarioProgressFailure_OpensItsReport()
     {
-        _gameDirectory.IsCurrentValid.Returns(true);
-        _scenarioDatabase.Start(Arg.Any<CancellationToken>()).Returns(Task.FromException(new IOException("Database locked")));
+        _gameDirectory.IsCurrentValid.Returns(false);
         _mainWindow.Start();
-        await Wait.Until(() => _mainWindow.Loading.HasDetails, "the failure to show");
+        Fakes.SetStatus(_scenarioDatabase, new ScenarioProgressStatus
+        {
+            State = ScenarioProgressState.Failed,
+            Exception = new IOException("Database locked"),
+        });
+
+        _mainWindow.StatusBar.ScenarioProgress.ShowDetailsCommand.Execute(null);
+
+        _dialogs.Received(1).Create<ErrorReportViewModel>(Arg.Is<object[]>(arguments => arguments[0] is CrashReport));
+        Assert.False(_mainWindow.Loading.HasError);
+    }
+
+    [Fact]
+    public void ViewingDetails_OfAnUnobservedFailure_OpensItsReport()
+    {
+        _gameDirectory.IsCurrentValid.Returns(false);
+        _mainWindow.Start();
+        LoadingOperation.ReportUnobservedFailure(new LoadingFailure("Saving: Disk full", new IOException("Disk full")));
 
         _mainWindow.Loading.ShowDetailsCommand.Execute(null);
 
         _dialogs.Received(1).Create<ErrorReportViewModel>(Arg.Is<object[]>(arguments => arguments[0] is CrashReport));
-    }
-
-    [Fact]
-    public async Task Start_ScenarioDatabaseFailure_IsShownOnTheMainWindow()
-    {
-        _gameDirectory.IsCurrentValid.Returns(true);
-        _scenarioDatabase.Start(Arg.Any<CancellationToken>()).Returns(Task.FromException(new IOException("Database locked")));
-
-        _mainWindow.Start();
-
-        await Wait.Until(() => _mainWindow.Loading.HasError, "the failure to show");
-        Assert.Equal("Database locked", _mainWindow.Loading.ErrorMessage);
     }
 
     [Fact]

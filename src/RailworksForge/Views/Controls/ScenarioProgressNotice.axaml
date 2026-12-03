@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:RailworksForge.DesignData"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:RailworksForge.ViewModels"
+             xmlns:components="using:RailworksForge.Views.Components"
+             xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+             xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="80"
+             x:Class="RailworksForge.Views.Controls.ScenarioProgressNotice"
+             x:DataType="vm:ScenarioProgressViewModel"
+             IsVisible="{Binding ShowsNotice}">
+
+    <Design.DataContext>
+        <x:Static Member="design:DesignViewModels.ScenarioProgress" />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.progress-notice">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+
+        <Style Selector="Border.progress-notice.failed">
+            <Setter Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.progress-notice.out-of-date">
+            <Setter Property="Background" Value="{DynamicResource WarningSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.progress-notice.failed TextBlock.notice-title">
+            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+        </Style>
+
+        <Style Selector="Border.progress-notice.out-of-date TextBlock.notice-title">
+            <Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Classes="progress-notice"
+            Classes.failed="{Binding IsUnavailable}"
+            Classes.out-of-date="{Binding IsOutOfDate}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Panel VerticalAlignment="Center">
+                <components:LucideIcon Icon="Info" Width="18" Height="18" StrokeThickness="2" StrokeBrush="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding IsEmpty}" />
+                <components:LucideIcon Icon="CircleAlert" Width="18" Height="18" StrokeThickness="2" StrokeBrush="{DynamicResource DangerBrush}" IsVisible="{Binding IsUnavailable}" />
+                <components:LucideIcon Icon="TriangleAlert" Width="18" Height="18" StrokeThickness="2" StrokeBrush="{DynamicResource WarningForegroundBrush}" IsVisible="{Binding IsOutOfDate}" />
+            </Panel>
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Classes="notice-title" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding NoticeTitle}" />
+                <TextBlock TextWrapping="Wrap" Text="{Binding NoticeDescription}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="small"
+                        Command="{Binding LoadCommand}"
+                        Content="{echoes:Translate {x:Static translations:Strings.retry}}"
+                        IsVisible="{Binding ShowsFailureNotice}" />
+                <Button Classes="small"
+                        Command="{Binding ShowDetailsCommand}"
+                        Content="{echoes:Translate {x:Static translations:Strings.view_details}}"
+                        IsVisible="{Binding ShowsFailureNotice}" />
+                <Button Classes="ghost dismiss" Command="{Binding DismissCommand}">
+                    <components:LucideIcon Icon="X" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

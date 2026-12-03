@@ -18,6 +18,7 @@
             <SolidColorBrush x:Key="AccentSubtleForegroundBrush">#FF1E3A8A</SolidColorBrush>
             <SolidColorBrush x:Key="DangerBrush">#FFB42318</SolidColorBrush>
             <SolidColorBrush x:Key="DangerSubtleBrush">#FFFDECEA</SolidColorBrush>
+            <SolidColorBrush x:Key="DangerBorderBrush">#FFF3B8B1</SolidColorBrush>
             <SolidColorBrush x:Key="WarningSubtleBrush">#FFFEF3C7</SolidColorBrush>
             <SolidColorBrush x:Key="WarningBorderBrush">#FFF2C94C</SolidColorBrush>
             <SolidColorBrush x:Key="WarningForegroundBrush">#FF7A4B00</SolidColorBrush>
@@ -87,6 +88,7 @@
             <SolidColorBrush x:Key="AccentSubtleForegroundBrush">#FFBFDBFE</SolidColorBrush>
             <SolidColorBrush x:Key="DangerBrush">#FFFCA5A5</SolidColorBrush>
             <SolidColorBrush x:Key="DangerSubtleBrush">#FF2A1D1F</SolidColorBrush>
+            <SolidColorBrush x:Key="DangerBorderBrush">#FF5B2B2F</SolidColorBrush>
             <SolidColorBrush x:Key="WarningSubtleBrush">#FF2B2412</SolidColorBrush>
             <SolidColorBrush x:Key="WarningBorderBrush">#FF5A4A1C</SolidColorBrush>
             <SolidColorBrush x:Key="WarningForegroundBrush">#FFFDE68A</SolidColorBrush>

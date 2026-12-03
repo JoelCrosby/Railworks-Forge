@@ -1,5 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+        xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia">
     <Design.PreviewWith>
         <StackPanel Margin="16" Spacing="12">
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -58,6 +60,17 @@
     <Style Selector="Button.ghost">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="Button.dismiss">
+        <Setter Property="Width" Value="{Binding $self.Height}" />
+        <Setter Property="Height" Value="{StaticResource SmallControlHeight}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="AutomationProperties.Name" Value="{echoes:Translate {x:Static translations:Strings.dismiss}}" />
+        <Setter Property="ToolTip.Tip" Value="{echoes:Translate {x:Static translations:Strings.dismiss}}" />
     </Style>
 
     <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">

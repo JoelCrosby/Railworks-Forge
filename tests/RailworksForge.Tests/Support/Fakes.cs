@@ -23,6 +23,21 @@ public static class Fakes
         return dispatcher;
     }
 
+    public static IScenarioDatabaseService ScenarioDatabase(ScenarioProgressStatus? status = null)
+    {
+        var database = Substitute.For<IScenarioDatabaseService>();
+
+        database.Status.Returns(status ?? ScenarioProgressStatus.Initial);
+
+        return database;
+    }
+
+    public static void SetStatus(IScenarioDatabaseService database, ScenarioProgressStatus status)
+    {
+        database.Status.Returns(status);
+        database.StatusChanged += Raise.Event<Action>();
+    }
+
     public static IContentOriginService ContentOrigins()
     {
         var origins = Substitute.For<IContentOriginService>();

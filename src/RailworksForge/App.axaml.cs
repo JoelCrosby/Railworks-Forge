@@ -89,6 +89,7 @@ public class App : Application
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<ToolsMenuViewModel>();
         services.AddSingleton<NavigationBarViewModel>();
+        services.AddSingleton<ScenarioProgressViewModel>();
         services.AddSingleton<StatusBarViewModel>();
         services.AddSingleton<UpdateViewModel>();
         services.AddSingleton<RoutesViewModel>();

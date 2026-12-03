@@ -4,7 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:RailworksForge.ViewModels"
-             xmlns:components="using:RailworksForge.Views.Components"
+             xmlns:controls="using:RailworksForge.Views.Controls"
              mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="32"
              x:Class="RailworksForge.Views.Controls.StatusBar"
              x:DataType="vm:StatusBarViewModel">
@@ -19,10 +19,7 @@
             BorderThickness="0,1,0,0"
             BorderBrush="{DynamicResource DividerBrush}">
         <Grid ColumnDefinitions="*,Auto">
-            <components:TaskIndicator Grid.Column="0"
-                                      Foreground="{DynamicResource TextMutedBrush}"
-                                      Label="{Binding BackgroundTask.Message}"
-                                      IsVisible="{Binding BackgroundTask.IsLoading, FallbackValue=False}" />
+            <controls:ScenarioProgressStatusItem DataContext="{Binding ScenarioProgress}" />
             <TextBlock Grid.Column="1"
                        Classes="caption muted"
                        VerticalAlignment="Center"

@@ -24,6 +24,16 @@
         <KeyBinding Gesture="Enter" Command="{Binding OpenScenarioCommand}" />
     </UserControl.KeyBindings>
 
+    <UserControl.Styles>
+        <Style Selector="Button.badge-button">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+    </UserControl.Styles>
+
     <DockPanel>
         <components:PageHeader DockPanel.Dock="Top"
                                Image="{Binding Route.ImageBitmap}"
@@ -37,7 +47,45 @@
                                             Text="{Binding Route.Origin, Converter={x:Static converters:ValueConverters.ContentOriginConverter}}"
                                             ToolTip.Tip="{Binding Route.Origin, Converter={x:Static converters:ValueConverters.ContentOriginTooltipConverter}}" />
                     <components:Badge Content="{Binding ScenarioCountText}" />
-                    <components:Badge Classes="success" Content="{Binding CompletedText}" />
+                    <Panel>
+                        <components:Badge Classes="success" IsVisible="{Binding Progress.IsUpToDate}" Content="{Binding CompletedText}" />
+                        <components:Badge IsVisible="{Binding Progress.IsAwaitingProgress}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <components:LoadingSpinner Width="12" Height="12" VerticalAlignment="Center" />
+                                <TextBlock Text="{echoes:Translate {x:Static translations:Strings.loading_progress}}" />
+                            </StackPanel>
+                        </components:Badge>
+                        <Button Classes="badge-button"
+                                IsVisible="{Binding Progress.IsEmpty}"
+                                Command="{Binding Progress.ShowNoticeCommand}"
+                                ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.show_progress_message}}">
+                            <components:Badge>
+                                <TextBlock Text="{echoes:Translate {x:Static translations:Strings.no_progress_yet}}" />
+                            </components:Badge>
+                        </Button>
+                        <Button Classes="badge-button"
+                                IsVisible="{Binding Progress.IsUnavailable}"
+                                Command="{Binding Progress.ShowNoticeCommand}"
+                                ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.show_progress_message}}">
+                            <components:Badge Classes="danger">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <components:LucideIcon Icon="CircleAlert" Width="12" Height="12" StrokeThickness="2" VerticalAlignment="Center" StrokeBrush="{DynamicResource DangerBrush}" />
+                                    <TextBlock Text="{echoes:Translate {x:Static translations:Strings.progress_unavailable}}" />
+                                </StackPanel>
+                            </components:Badge>
+                        </Button>
+                        <Button Classes="badge-button"
+                                IsVisible="{Binding Progress.IsOutOfDate}"
+                                Command="{Binding Progress.ShowNoticeCommand}"
+                                ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.show_progress_message}}">
+                            <components:Badge Classes="warning">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <components:LucideIcon Icon="TriangleAlert" Width="12" Height="12" StrokeThickness="2" VerticalAlignment="Center" StrokeBrush="{DynamicResource WarningForegroundBrush}" />
+                                    <TextBlock Text="{Binding OutOfDateCompletedText}" />
+                                </StackPanel>
+                            </components:Badge>
+                        </Button>
+                    </Panel>
                     <components:Badge Content="{Binding Route.PackagingType, Converter={x:Static converters:ValueConverters.PackagingTypeConverter}}" />
                 </WrapPanel>
             </components:PageHeader.Badges>
@@ -125,6 +173,8 @@
                                           Text="{Binding SearchTerm}" />
                 </components:SectionHeader>
 
+                <loading:ScenarioProgressNotice DockPanel.Dock="Top" Margin="16,0,16,12" DataContext="{Binding Progress}" />
+
                 <Panel>
                     <DataGrid
                         Name="ScenariosDataGrid"
@@ -157,6 +207,11 @@
                                                          IsVisible="{Binding IsCompleted}"
                                                          ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.completed}}">
                                                     <components:LucideIcon Icon="CircleCheckBig" />
+                                                </Viewbox>
+                                                <Viewbox Classes="inline-icon"
+                                                         IsVisible="{Binding $parent[UserControl].((vm:RouteDetailViewModel)DataContext).Progress.IsCompletionUnknown}"
+                                                         ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.completion_unknown}}">
+                                                    <components:LucideIcon Icon="CircleDashed" />
                                                 </Viewbox>
                                             </Panel>
                                             <TextBlock VerticalAlignment="Center" Text="{Binding Scenario.Name}" />

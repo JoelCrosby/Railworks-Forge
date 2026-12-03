@@ -23,5 +23,8 @@ public class ScenarioDatabaseCache
 {
     public required string Fingerprint { get; init; }
 
+    // Missing from caches written by older versions.
+    public DateTime? RecordedAt { get; init; }
+
     public required Dictionary<string, ScenarioPlayerInfo> Scenarios { get; init; }
 }

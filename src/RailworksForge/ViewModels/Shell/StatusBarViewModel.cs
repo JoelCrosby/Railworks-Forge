@@ -6,20 +6,20 @@ using RailworksForge.Services;
 
 namespace RailworksForge.ViewModels;
 
-public partial class StatusBarViewModel : ObservableObject
+public class StatusBarViewModel : ObservableObject
 {
     private readonly INavigationService _navigation;
     private ViewModelBase? _trackedPage;
 
-    [ObservableProperty]
-    public partial LoadingOperation? BackgroundTask { get; set; }
-
-    public StatusBarViewModel(INavigationService navigation)
+    public StatusBarViewModel(INavigationService navigation, ScenarioProgressViewModel scenarioProgress)
     {
         _navigation = navigation;
+        ScenarioProgress = scenarioProgress;
 
         navigation.PropertyChanged += OnNavigationChanged;
     }
+
+    public ScenarioProgressViewModel ScenarioProgress { get; }
 
     public string? StatusText => _trackedPage?.StatusText;
 

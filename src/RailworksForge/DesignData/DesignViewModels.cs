@@ -33,9 +33,21 @@ public static class DesignViewModels
         {
             var statusBar = DesignServices.Create<StatusBarViewModel>();
 
-            statusBar.BackgroundTask = new LoadingOperation { IsLoading = true, Message = "Loading scenario information" };
+            statusBar.ScenarioProgress.Status = new ScenarioProgressStatus { State = ScenarioProgressState.Loading };
 
             return statusBar;
+        }
+    }
+
+    public static ScenarioProgressViewModel ScenarioProgress
+    {
+        get
+        {
+            var progress = DesignServices.Create<ScenarioProgressViewModel>();
+
+            progress.Status = new ScenarioProgressStatus { State = ScenarioProgressState.Failed };
+
+            return progress;
         }
     }
 

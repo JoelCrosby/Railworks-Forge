@@ -12,6 +12,12 @@ namespace RailworksForge.Tests.ViewModels;
 
 public class RouteDetailViewModelTests
 {
+    private static readonly ScenarioProgressStatus Loaded = new()
+    {
+        State = ScenarioProgressState.Loaded,
+        HasProgress = true,
+    };
+
     private readonly RouteViewModel _route = new(TestData.Route());
     private readonly IScenarioService _scenarios = Substitute.For<IScenarioService>();
     private readonly IRouteActionsService _actions = Substitute.For<IRouteActionsService>();
@@ -22,6 +28,7 @@ public class RouteDetailViewModelTests
     private readonly IImageService _images = Substitute.For<IImageService>();
     private readonly Scenario _first = TestData.Scenario("1A01 Euston - Glasgow");
     private readonly Scenario _second = TestData.Scenario("1S96 Willesden - Shieldmuir");
+    private readonly IScenarioDatabaseService _database = Fakes.ScenarioDatabase(Loaded);
     private readonly RouteDetailViewModel _page;
 
     public RouteDetailViewModelTests()
@@ -37,7 +44,8 @@ public class RouteDetailViewModelTests
             _navigation,
             _launcher,
             _clipboard,
-            Fakes.ImmediateDispatcher());
+            Fakes.ImmediateDispatcher(),
+            new ScenarioProgressViewModel(_database, Fakes.ImmediateDispatcher()));
     }
 
     [Fact]
@@ -70,6 +78,36 @@ public class RouteDetailViewModelTests
         _page.ShowCompletionCommand.Execute(CompletionFilter.NotCompleted);
 
         Assert.Same(_second, Assert.Single(_page.Scenarios).Scenario);
+    }
+
+    [Fact]
+    public async Task CompletionFilters_NeedScenarioProgress()
+    {
+        await _page.Activate();
+        _page.ShowCompletionCommand.Execute(CompletionFilter.Completed);
+
+        Fakes.SetStatus(_database, new ScenarioProgressStatus { State = ScenarioProgressState.Failed });
+
+        Assert.Equal(CompletionFilter.All, _page.Completion);
+        Assert.Equal(2, _page.Scenarios.Count);
+        Assert.True(_page.ShowCompletionCommand.CanExecute(CompletionFilter.All));
+        Assert.False(_page.ShowCompletionCommand.CanExecute(CompletionFilter.Completed));
+        Assert.False(_page.ShowCompletionCommand.CanExecute(CompletionFilter.NotCompleted));
+
+        Fakes.SetStatus(_database, Loaded);
+
+        Assert.True(_page.ShowCompletionCommand.CanExecute(CompletionFilter.Completed));
+    }
+
+    [Fact]
+    public async Task CompletionFilter_IsKeptWhenAnUpdateFailsButEarlierProgressRemains()
+    {
+        await _page.Activate();
+        _page.ShowCompletionCommand.Execute(CompletionFilter.NotCompleted);
+
+        Fakes.SetStatus(_database, Loaded with { State = ScenarioProgressState.Failed });
+
+        Assert.Equal(CompletionFilter.NotCompleted, _page.Completion);
     }
 
     [Fact]
@@ -131,7 +169,8 @@ public class RouteDetailViewModelTests
             _navigation,
             _launcher,
             _clipboard,
-            Fakes.ImmediateDispatcher());
+            Fakes.ImmediateDispatcher(),
+            new ScenarioProgressViewModel(_database, Fakes.ImmediateDispatcher()));
 
         page.ViewOnSteamCommand.Execute(null);
 

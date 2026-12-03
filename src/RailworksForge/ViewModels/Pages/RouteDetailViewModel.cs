@@ -29,11 +29,14 @@ public partial class RouteDetailViewModel(
     INavigationService navigation,
     ILauncherService launcher,
     IClipboardService clipboard,
-    IDispatcher dispatcher) : ViewModelBase
+    IDispatcher dispatcher,
+    ScenarioProgressViewModel progress) : ViewModelBase
 {
     private readonly BackgroundImageLoader _imageLoader = new();
 
     public RouteViewModel Route { get; } = route;
+
+    public ScenarioProgressViewModel Progress { get; } = progress;
 
     public SearchableCollection<ScenarioRowViewModel> Scenarios { get; } = new(row => row.Scenario.SearchIndex);
 
@@ -52,6 +55,7 @@ public partial class RouteDetailViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CompletedText))]
+    [NotifyPropertyChangedFor(nameof(OutOfDateCompletedText))]
     public partial int CompletedCount { get; set; }
 
     [ObservableProperty]
@@ -75,6 +79,8 @@ public partial class RouteDetailViewModel(
 
     public string CompletedText => string.Format(Strings.completed_count.CurrentValue, CompletedCount);
 
+    public string OutOfDateCompletedText => string.Format(Strings.completed_count_out_of_date.CurrentValue, CompletedCount);
+
     public bool IsShowingAll => Completion is CompletionFilter.All;
 
     public bool IsShowingNotCompleted => Completion is CompletionFilter.NotCompleted;
@@ -93,6 +99,9 @@ public partial class RouteDetailViewModel(
     {
         scenarioService.PlayerInfoUpdated -= OnPlayerInfoUpdated;
         scenarioService.PlayerInfoUpdated += OnPlayerInfoUpdated;
+        Progress.PropertyChanged -= OnProgressChanged;
+        Progress.PropertyChanged += OnProgressChanged;
+        ApplyProgress();
         TranslationProvider.OnCultureChanged -= OnCultureChanged;
         TranslationProvider.OnCultureChanged += OnCultureChanged;
         Loading.PropertyChanged -= OnLoadingChanged;
@@ -108,6 +117,7 @@ public partial class RouteDetailViewModel(
     {
         _imageLoader.Cancel();
         scenarioService.PlayerInfoUpdated -= OnPlayerInfoUpdated;
+        Progress.PropertyChanged -= OnProgressChanged;
         TranslationProvider.OnCultureChanged -= OnCultureChanged;
         Loading.PropertyChanged -= OnLoadingChanged;
     }
@@ -120,11 +130,27 @@ public partial class RouteDetailViewModel(
         }
     }
 
+    private void OnProgressChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        ApplyProgress();
+    }
+
+    private void ApplyProgress()
+    {
+        ShowCompletionCommand.NotifyCanExecuteChanged();
+
+        if (!Progress.HasProgress)
+        {
+            Completion = CompletionFilter.All;
+        }
+    }
+
     private void OnCultureChanged(object? sender, CultureInfo culture)
     {
         OnPropertyChanged(nameof(SearchPlaceholder));
         OnPropertyChanged(nameof(ScenarioCountText));
         OnPropertyChanged(nameof(CompletedText));
+        OnPropertyChanged(nameof(OutOfDateCompletedText));
         OnPropertyChanged(nameof(StatusText));
     }
 
@@ -164,7 +190,12 @@ public partial class RouteDetailViewModel(
         }
     }
 
-    [RelayCommand]
+    private bool CanShowCompletion(CompletionFilter filter)
+    {
+        return filter is CompletionFilter.All || Progress.HasProgress;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanShowCompletion))]
     private void ShowCompletion(CompletionFilter filter)
     {
         Completion = filter;

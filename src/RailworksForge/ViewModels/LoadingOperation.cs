@@ -23,6 +23,11 @@ public partial class LoadingOperation : ObservableObject
 
     public static event Action<Exception>? DetailsRequested;
 
+    public static void RequestDetails(Exception exception)
+    {
+        DetailsRequested?.Invoke(exception);
+    }
+
     private static int _runningCount;
 
     public static event Action? RunningChanged;
@@ -178,7 +183,7 @@ public partial class LoadingOperation : ObservableObject
     {
         if (_exception is not null)
         {
-            DetailsRequested?.Invoke(_exception);
+            RequestDetails(_exception);
         }
     }
 
