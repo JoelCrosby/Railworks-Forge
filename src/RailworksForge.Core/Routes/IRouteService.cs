@@ -1,3 +1,5 @@
+using RailworksForge.Core.Backups;
+
 namespace RailworksForge.Core.Routes;
 
 public interface IRouteService
@@ -17,4 +19,8 @@ public interface IRouteService
     Task UpdateImage(Route route, byte[] image, CancellationToken cancellationToken = default);
 
     Task RestoreOriginalImage(Route route, CancellationToken cancellationToken = default);
+
+    List<BackupArchive> GetBackups(Route route);
+
+    Task<Route> RestoreBackup(Route route, BackupArchive backup, CancellationToken cancellationToken);
 }

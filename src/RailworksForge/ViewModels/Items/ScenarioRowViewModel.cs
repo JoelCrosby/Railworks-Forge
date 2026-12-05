@@ -45,6 +45,15 @@ public partial class ScenarioRowViewModel(Scenario scenario, ContentOrigin? orig
     [ObservableProperty]
     public partial Bitmap? LocomotiveImage { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMissingContent))]
+    [NotifyPropertyChangedFor(nameof(HasContentError))]
+    public partial ScenarioContentStatus? ContentStatus { get; set; }
+
+    public bool HasMissingContent => ContentStatus is { HasMissingContent: true };
+
+    public bool HasContentError => ContentStatus is { Error: not null };
+
     public void RefreshPlayerInfo()
     {
         PlayerInfo = Scenario.PlayerInfo;

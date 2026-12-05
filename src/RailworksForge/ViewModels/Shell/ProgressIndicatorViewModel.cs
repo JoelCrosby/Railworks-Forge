@@ -39,6 +39,15 @@ public partial class ProgressIndicatorViewModel : ObservableObject
 
     private static string GetFileProgressText(InstallProgress model)
     {
+        if (model.UninstallResult is {} result)
+        {
+            return string.Format(
+                Strings.uninstall_result.CurrentValue,
+                result.DeletedFiles,
+                result.RestoredFiles,
+                result.SharedFiles);
+        }
+
         var hasFileProgress = model.FileCount > 0;
 
         return hasFileProgress
@@ -54,6 +63,9 @@ public partial class ProgressIndicatorViewModel : ObservableObject
             InstallStage.AlreadyInstalled => Strings.package_already_installed,
             InstallStage.Scanning => Strings.scanning_package_files,
             InstallStage.ClearingCache => Strings.clearing_pak_cache,
+            InstallStage.BackingUp => Strings.backing_up_replaced_files,
+            InstallStage.Uninstalling => Strings.uninstalling_package,
+            InstallStage.Uninstalled => Strings.package_uninstalled,
             _ => Strings.package_installed,
         };
 

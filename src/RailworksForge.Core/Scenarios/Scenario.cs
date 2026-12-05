@@ -4,6 +4,7 @@ using System.IO.Compression;
 using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
+using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Consists;
 using RailworksForge.Core.Exceptions;
@@ -47,12 +48,17 @@ public record Scenario
 
     public List<Consist> Consists { get; init; } = [];
 
+    public IReadOnlyList<ProductId> RequiredProducts { get; init; } = [];
+
     public PackagingType PackagingType { get; init; }
 
     public ulong WorkshopId { get; init; }
 
     // Also set on a loose copy that was extracted from, and still has its original in, the route's archives.
     public ScenarioArchive RouteArchive { get; init; }
+
+    // Kept when the scenario is read from loose files, so a backup can include the archived files they don't replace.
+    public ArchivedFolder? ArchivedFolder { get; init; }
 
     public ScenarioClass ScenarioClass { get; init; }
 
@@ -65,7 +71,7 @@ public record Scenario
     // A packed scenario only has its own folder once it has been edited or extracted.
     public string BrowsableDirectoryPath => Directory.Exists(DirectoryPath) ? DirectoryPath : Route.DirectoryPath;
 
-    public string BackupDirectory => Path.Join(Paths.GetConfigurationFolder(), "backups", "scenarios", Id);
+    public string BackupDirectory => BackupLocations.ForScenario(Id);
 
     // Identifies the saved version of the scenario, so buffered edits can tell whether it changed under them.
     public DateTime? SavedVersion => LooseBinaryPath is { } path ? File.GetLastWriteTimeUtc(path) : null;
@@ -98,6 +104,7 @@ public record Scenario
         var duration = doc.SelectInteger("DurationMins");
         var rating = doc.SelectInteger("Rating");
         var workshopId = doc.DocumentElement.ReadUnsignedLong("WorkshopId");
+        var requiredProducts = ReadRequiredProducts(doc);
 
         return new Scenario
         {
@@ -119,7 +126,9 @@ public record Scenario
             Season = season,
             SearchIndex = name.ToLowerInvariant(),
             WorkshopId = workshopId,
+            RequiredProducts = requiredProducts,
             RouteArchive = GetRouteArchive(assetPath),
+            ArchivedFolder = GetArchivedFolder(assetPath),
         };
     }
 
@@ -127,7 +136,27 @@ public record Scenario
     {
         var refreshed = New(Route, AssetPath);
 
-        return refreshed is null ? null : refreshed with { RouteArchive = RouteArchive };
+        return refreshed is null ? null : refreshed with { RouteArchive = RouteArchive, ArchivedFolder = ArchivedFolder };
+    }
+
+    private static List<ProductId> ReadRequiredProducts(IDocument document)
+    {
+        var products = new List<ProductId>();
+
+        foreach (var set in document.QuerySelectorAll("RequiredSet > iBlueprintLibrary-cBlueprintSetID"))
+        {
+            var provider = set.SelectTextContent("Provider").Trim();
+            var product = set.SelectTextContent("Product").Trim();
+            var isNamed = provider.Length > 0 && product.Length > 0;
+            var productId = new ProductId { Provider = provider, Product = product };
+
+            if (isNamed && !products.Contains(productId))
+            {
+                products.Add(productId);
+            }
+        }
+
+        return products;
     }
 
     private static ScenarioArchive GetRouteArchive(AssetPath assetPath)
@@ -143,18 +172,29 @@ public record Scenario
         return isMainContent ? ScenarioArchive.MainContent : ScenarioArchive.Other;
     }
 
-    public void CreateBackup()
+    public void CreateBackup(BackupReason reason)
     {
-        if (!Directory.Exists(DirectoryPath))
+        if (ArchivedFolder is {} archivedFolder && File.Exists(archivedFolder.ArchivePath))
         {
+            BackupFiles.CreateFromDirectory(BackupDirectory, DirectoryPath, archivedFolder, reason);
+
             return;
         }
 
-        Directory.CreateDirectory(BackupDirectory);
+        BackupFiles.CreateFromDirectory(BackupDirectory, DirectoryPath, reason);
+    }
 
-        var backupPath = Path.Join(BackupDirectory, Utilities.GetBackupArchiveName());
+    private static ArchivedFolder? GetArchivedFolder(AssetPath assetPath)
+    {
+        if (assetPath is not { IsArchivePath: true, ArchivePath: {} propertiesEntry })
+        {
+            return null;
+        }
 
-        ZipFile.CreateFromDirectory(DirectoryPath, backupPath);
+        var entryPath = propertiesEntry.Replace('\\', '/');
+        var entryPrefix = entryPath[..(entryPath.LastIndexOf('/') + 1)];
+
+        return new ArchivedFolder(assetPath.Path, entryPrefix);
     }
 
     // Edits to a packed scenario are written as loose files beside the archive, and the game prefers loose files.
@@ -340,7 +380,7 @@ public record Scenario
 
     public async Task<string> ConvertXmlToBin()
     {
-        CreateBackup();
+        CreateBackup(BackupReason.FileConversion);
 
         var path = Path.Join(DirectoryPath, "Scenario.bin.xml");
         var result = await Serz.Convert(path, force: true);

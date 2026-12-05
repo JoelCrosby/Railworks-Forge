@@ -1,6 +1,7 @@
 using AngleSharp.Dom;
 using AngleSharp.Xml;
 
+using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Consists.Commands;
 using RailworksForge.Core.Consists;
@@ -293,7 +294,7 @@ public sealed class ScenarioEditSession : IScenarioEditSession
         // Checked before anything is written, so a refused save doesn't leave Scenario.bin updated on its own.
         XmlParser.ThrowIfMalformed(state.ScenarioPropertiesDocument);
 
-        scenario.CreateBackup();
+        scenario.CreateBackup(BackupReason.ScenarioSave);
 
         if (document is not null)
         {

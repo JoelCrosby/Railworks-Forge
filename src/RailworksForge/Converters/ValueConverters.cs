@@ -130,6 +130,9 @@ public static class ValueConverters
         return label?.CurrentValue;
     });
 
+    public static FuncValueConverter<ScenarioContentStatus?, string?> ScenarioContentTooltipConverter { get; } =
+        new (ScenarioContentText.Describe);
+
     public static FuncValueConverter<ScenarioMedal, string?> ScenarioMedalConverter { get; } = new (value =>
     {
         var label = value switch

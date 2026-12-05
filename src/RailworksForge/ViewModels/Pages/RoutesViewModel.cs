@@ -75,6 +75,7 @@ public partial class RoutesViewModel : ViewModelBase
         ChangeRouteImageCommand.NotifyCanExecuteChanged();
         ReplaceTrackCommand.NotifyCanExecuteChanged();
         CheckAssetsCommand.NotifyCanExecuteChanged();
+        RestoreBackupCommand.NotifyCanExecuteChanged();
     }
 
     // Raised from whichever thread invalidated the routes, e.g. a package install.
@@ -409,5 +410,16 @@ public partial class RoutesViewModel : ViewModelBase
     private Task CheckAssets()
     {
         return _routeActions.CheckAssets(SelectedRoute!);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanActOnSelectedRoute))]
+    private async Task RestoreBackup()
+    {
+        var wasRestored = await _routeActions.RestoreBackup(SelectedRoute!, Loading);
+
+        if (wasRestored)
+        {
+            ShowRoutes(Routes.Source.ToList());
+        }
     }
 }

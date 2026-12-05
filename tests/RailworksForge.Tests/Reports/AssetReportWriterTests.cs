@@ -1,3 +1,4 @@
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Routes;
 using RailworksForge.Reports;
 using RailworksForge.Tests.Support;
@@ -120,6 +121,29 @@ public class AssetReportWriterTests
         Assert.Contains("\"products\": [", report);
         Assert.Contains("\"missingCount\": 1", report);
         Assert.DoesNotContain("blueprintId", report);
+    }
+
+    [Fact]
+    public void ByProduct_SteamPage_LinksTheStorePageOfEachProductTheDlcListNames()
+    {
+        var onSteam = TestData.MissingAsset(@"Scenery\Wall.xml", provider: "RSC", product: "SettleCarlisle") with
+        {
+            Origin = ContentOrigin.FromDlc(new SteamAddOn(222634, "Settle to Carlisle")),
+        };
+        var freeware = TestData.MissingAsset(@"Scenery\Oak.xml", provider: "AP", product: "Trees");
+        var items = MissingAssetItem.CreateAll([onSteam, freeware]);
+        var options = new AssetReportOptions
+        {
+            Format = AssetReportFormat.Csv,
+            Columns = AssetReportColumns.Product | AssetReportColumns.SteamPage,
+            IsByProduct = true,
+            IncludeSummary = false,
+            IncludeColumnHeaders = false,
+        };
+
+        var report = AssetReportWriter.Write(Summary, items, options);
+
+        Assert.Equal("SettleCarlisle,https://store.steampowered.com/app/222634/,1\nTrees,,1\n", report);
     }
 
     [Fact]

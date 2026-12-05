@@ -281,6 +281,54 @@ public class VehicleGeneratorTests
         Assert.Equal(numbers.Count, numbers.Distinct().Count());
     }
 
+    [Fact]
+    public async Task ReplaceConsist_WritesEachVehiclesReskinAndDirection()
+    {
+        var document = ParseScenario();
+        var context = CreateContext(document);
+        var consist = GetConsist(document, ServiceConsistId);
+        var reskin = new Blueprint
+        {
+            BlueprintSetIdProvider = "Repaints",
+            BlueprintSetIdProduct = "Livery",
+            BlueprintId = @"RailVehicles\TTA\Blue.xml",
+        };
+        var preload = CreatePreload(2);
+        var entries = preload.ConsistEntries.ConvertAll(entry => new ConsistEntry
+        {
+            Blueprint = entry.Blueprint,
+            Flipped = true,
+            Reskin = reskin,
+            Document = XmlParser.ParseDocument(WagonBlueprintXml),
+        });
+        var request = new ReplaceConsistRequest
+        {
+            Target = new TargetConsist(consist),
+            PreloadConsist = new PreloadConsist
+            {
+                LocomotiveName = preload.LocomotiveName,
+                DisplayName = preload.DisplayName,
+                Blueprint = preload.Blueprint,
+                ConsistEntries = entries,
+                IsReskin = false,
+            },
+        };
+
+        await new ReplaceConsist(request).Run(context);
+
+        var vehicles = GetServiceVehicles(document);
+        var reskinIds = vehicles.Select(
+            vehicle => vehicle.ChildElement("ReskinBlueprintID")!
+                .SelectTextContent("iBlueprintLibrary-cAbsoluteBlueprintID > BlueprintID"));
+        var reskinProviders = vehicles.Select(
+            vehicle => vehicle.ChildElement("ReskinBlueprintID")!.SelectTextContent("Provider"));
+        var flipped = vehicles.Select(vehicle => vehicle.SelectTextContent("Component Flipped"));
+
+        Assert.Equal([reskin.BlueprintId, reskin.BlueprintId], reskinIds);
+        Assert.Equal(["Repaints", "Repaints"], reskinProviders);
+        Assert.Equal(["1", "1"], flipped);
+    }
+
     [Theory]
     [InlineData("cEngine,cWagon,cWagon", 0)]
     [InlineData("cWagon,cWagon,cEngine", 2)]

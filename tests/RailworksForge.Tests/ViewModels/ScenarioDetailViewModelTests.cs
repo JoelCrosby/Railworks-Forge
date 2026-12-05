@@ -1,6 +1,7 @@
 using NSubstitute;
 
 using RailworksForge.Core.Assets;
+using RailworksForge.Core.Backups;
 using RailworksForge.Core.Consists;
 using RailworksForge.Core.Content;
 using RailworksForge.Core.Scenarios;
@@ -179,6 +180,37 @@ public class ScenarioDetailViewModelTests
     }
 
     [Fact]
+    public async Task ReplaceWithPreset_ReplacesTheSelectionWithThePresetsTrain()
+    {
+        var preset = TestData.PreloadConsist("Riviera Express");
+        var dialog = new ApplyPresetViewModel(_savedConsists, _dialogs);
+        _dialogs.Create<ApplyPresetViewModel>().Returns(dialog);
+        _dialogs.Show(dialog).Returns(preset);
+        await _page.Activate();
+        SelectServices(0, 1);
+
+        await _page.ReplaceWithPresetCommand.ExecuteAsync(null);
+
+        await _session.Received(1).ReplaceConsists(
+            Arg.Is<IEnumerable<Consist>>(targets => targets.Count() == 2),
+            preset);
+    }
+
+    [Fact]
+    public async Task ReplaceWithPreset_CancelledDialog_ReplacesNothing()
+    {
+        var dialog = new ApplyPresetViewModel(_savedConsists, _dialogs);
+        _dialogs.Create<ApplyPresetViewModel>().Returns(dialog);
+        _dialogs.Show(dialog).Returns((PreloadConsist?)null);
+        await _page.Activate();
+        SelectServices(0);
+
+        await _page.ReplaceWithPresetCommand.ExecuteAsync(null);
+
+        await _session.DidNotReceiveWithAnyArgs().ReplaceConsists(default!, default!);
+    }
+
+    [Fact]
     public async Task ReplaceConsist_CancelledDialog_ReplacesNothing()
     {
         var dialog = CreateReplaceConsistDialog();
@@ -307,6 +339,121 @@ public class ScenarioDetailViewModelTests
 
         Assert.True(_page.ApplyChangesCommand.CanExecute(null));
         Assert.True(_page.DiscardChangesCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task RestoreBackup_RestoresTheChosenBackupAndReloadsTheServices()
+    {
+        var backup = Backup();
+        var dialog = CreateRestoreBackupDialog(backup);
+        _scenarios.GetBackups(_scenario).Returns([backup]);
+        _dialogs.Create<RestoreBackupViewModel>(Arg.Any<object[]>()).Returns(dialog);
+        _dialogs.Show(dialog).Returns(backup);
+        await _page.Activate();
+
+        await _page.RestoreBackupCommand.ExecuteAsync(null);
+
+        await _scenarios.Received(1).RestoreBackup(_scenario, backup, Arg.Any<CancellationToken>());
+        _editor.Received(1).Discard();
+        _editor.Received(2).Update();
+    }
+
+    [Fact]
+    public async Task RestoreBackup_CancelledDialog_RestoresNothing()
+    {
+        var dialog = CreateRestoreBackupDialog(Backup());
+        _dialogs.Create<RestoreBackupViewModel>(Arg.Any<object[]>()).Returns(dialog);
+        _dialogs.Show(dialog).Returns((BackupArchive?)null);
+
+        await _page.RestoreBackupCommand.ExecuteAsync(null);
+
+        await _scenarios.DidNotReceiveWithAnyArgs().RestoreBackup(default!, default!, default);
+        _editor.DidNotReceive().Discard();
+    }
+
+    [Fact]
+    public async Task RestoreBackup_Failed_KeepsTheLoadedServicesAndShowsTheError()
+    {
+        var backup = Backup();
+        var dialog = CreateRestoreBackupDialog(backup);
+        _dialogs.Create<RestoreBackupViewModel>(Arg.Any<object[]>()).Returns(dialog);
+        _dialogs.Show(dialog).Returns(backup);
+        var failure = Task.FromException(new IOException("locked"));
+
+        _scenarios.RestoreBackup(_scenario, backup, Arg.Any<CancellationToken>()).Returns(failure);
+        await _page.Activate();
+
+        await _page.RestoreBackupCommand.ExecuteAsync(null);
+
+        Assert.True(_page.Loading.HasError);
+        _editor.DidNotReceive().Discard();
+    }
+
+    [Fact]
+    public void RestoreBackup_IsUnavailableWhileThereAreUnsavedChanges()
+    {
+        Assert.True(_page.RestoreBackupCommand.CanExecute(null));
+
+        Fakes.SetPendingChanges(_editor, true);
+
+        Assert.False(_page.RestoreBackupCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task DuplicateScenario_OpensTheCopy()
+    {
+        var copy = _scenario with { Id = "copy-id", Name = "Copy" };
+        _dialogs.Show(Arg.Any<DuplicateScenarioViewModel>()).Returns("Copy");
+        _scenarios.Duplicate(_scenario, "Copy", Arg.Any<CancellationToken>()).Returns(copy);
+
+        await _page.DuplicateScenarioCommand.ExecuteAsync(null);
+
+        _navigation.Received(1).ShowScenario(copy);
+    }
+
+    [Fact]
+    public async Task DuplicateScenario_Dismissed_CopiesNothing()
+    {
+        _dialogs.Show(Arg.Any<DuplicateScenarioViewModel>()).Returns((string?)null);
+
+        await _page.DuplicateScenarioCommand.ExecuteAsync(null);
+
+        await _scenarios.DidNotReceiveWithAnyArgs().Duplicate(default!, default!, default);
+        _navigation.DidNotReceiveWithAnyArgs().ShowScenario(default!);
+    }
+
+    [Fact]
+    public void DuplicateScenario_IsUnavailableWhileThereAreUnsavedChanges()
+    {
+        Assert.True(_page.DuplicateScenarioCommand.CanExecute(null));
+
+        Fakes.SetPendingChanges(_editor, true);
+
+        Assert.False(_page.DuplicateScenarioCommand.CanExecute(null));
+    }
+
+    private static BackupArchive Backup()
+    {
+        return new BackupArchive
+        {
+            Path = "backup-2026-12-05_09-12-44-1a2b3c.zip",
+            CreatedAt = new DateTimeOffset(2026, 12, 5, 9, 12, 44, TimeSpan.Zero),
+            Reason = BackupReason.ScenarioSave,
+            Files = ["Scenario.bin"],
+            Size = 2048,
+        };
+    }
+
+    private RestoreBackupViewModel CreateRestoreBackupDialog(BackupArchive backup)
+    {
+        var target = new BackupTarget
+        {
+            Name = _scenario.Name,
+            BackupDirectory = _scenario.BackupDirectory,
+            Backups = [backup],
+        };
+
+        return new RestoreBackupViewModel(target, _launcher);
     }
 
     [Fact]

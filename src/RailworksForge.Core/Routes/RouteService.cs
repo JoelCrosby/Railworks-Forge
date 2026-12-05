@@ -3,6 +3,7 @@ using System.Xml;
 using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
+using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Packaging;
@@ -58,7 +59,7 @@ public class RouteService : IRouteService
         XmlParser.ThrowIfMalformed(document);
 
         details.Write(document);
-        route.CreateBackup();
+        route.CreateBackup(BackupReason.RouteDetails);
 
         await RouteWriter.WritePropertiesDocument(route, document);
 
@@ -80,6 +81,27 @@ public class RouteService : IRouteService
     public Task RestoreOriginalImage(Route route, CancellationToken cancellationToken = default)
     {
         return RouteImageWriter.RestoreOriginalImage(route, cancellationToken);
+    }
+
+    public List<BackupArchive> GetBackups(Route route)
+    {
+        return BackupFiles.List(route.BackupDirectory);
+    }
+
+    // The files the backup will replace are backed up first, so a restore can itself be undone.
+    public async Task<Route> RestoreBackup(Route route, BackupArchive backup, CancellationToken cancellationToken)
+    {
+        var replacedFiles = BackupFiles.GetTargetPaths(backup, route.DirectoryPath);
+
+        BackupFiles.Create(route.BackupDirectory, route.DirectoryPath, replacedFiles, BackupReason.BeforeRestore);
+
+        await BackupFiles.Restore(backup, route.DirectoryPath, cancellationToken);
+
+        InvalidateRoutes();
+
+        var details = await GetDetails(route);
+
+        return route with { Name = details.Name.DisplayText };
     }
 
     private static async Task<IDocument> GetPropertiesDocument(Route route)

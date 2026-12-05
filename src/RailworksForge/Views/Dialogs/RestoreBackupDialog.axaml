@@ -1,0 +1,72 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+        xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
+        xmlns:components="using:RailworksForge.Views.Components"
+        xmlns:design="using:RailworksForge.DesignData"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:RailworksForge.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="480"
+        x:Class="RailworksForge.Views.Dialogs.RestoreBackupDialog"
+        x:DataType="vm:RestoreBackupViewModel"
+        Width="600"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Title="{echoes:Translate {x:Static translations:Strings.restore_backup_title}}">
+
+    <Design.DataContext>
+        <x:Static Member="design:DesignViewModels.RestoreBackup" />
+    </Design.DataContext>
+
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding DismissCommand}" />
+    </Window.KeyBindings>
+
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="24,20,24,12" Spacing="2">
+            <TextBlock Classes="heading" Text="{echoes:Translate {x:Static translations:Strings.restore_backup_heading}}" />
+            <TextBlock Classes="muted caption" Text="{Binding HintText}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="24,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding DismissCommand}" Content="{echoes:Translate {x:Static translations:Strings.cancel}}" />
+                    <Button Classes="primary" IsDefault="True" Command="{Binding RestoreCommand}"
+                            Content="{echoes:Translate {x:Static translations:Strings.restore}}" />
+                </StackPanel>
+                <Button HorizontalAlignment="Left" Command="{Binding OpenBackupsFolderCommand}">
+                    <components:IconLabel Icon="FolderOpen" Text="{echoes:Translate {x:Static translations:Strings.open_backups_folder}}" />
+                </Button>
+            </DockPanel>
+        </Border>
+
+        <StackPanel Margin="24,0,24,20" Spacing="14">
+            <Border Classes="warning-notice">
+                <TextBlock Text="{echoes:Translate {x:Static translations:Strings.restore_backup_notice}}" />
+            </Border>
+
+            <TextBlock Classes="muted" IsVisible="{Binding HasNoBackups}" TextWrapping="Wrap"
+                       Text="{echoes:Translate {x:Static translations:Strings.restore_backup_empty}}" />
+
+            <Border IsVisible="{Binding HasBackups}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1"
+                    CornerRadius="{StaticResource RadiusMedium}" ClipToBounds="True">
+                <ListBox ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" MaxHeight="320"
+                         SelectionMode="Single">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BackupItemViewModel">
+                            <StackPanel Spacing="2" ToolTip.Tip="{Binding FilesText}">
+                                <TextBlock FontWeight="SemiBold" Text="{Binding CreatedText}" />
+                                <TextBlock Text="{Binding ReasonText}" />
+                                <TextBlock Classes="muted caption" Text="{Binding DetailsText}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </StackPanel>
+    </DockPanel>
+
+</Window>

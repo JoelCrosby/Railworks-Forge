@@ -4,6 +4,7 @@ using System.Runtime.ExceptionServices;
 using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
+using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Routes;
@@ -55,16 +56,41 @@ public class ScenarioService : IScenarioService
         return new ScenarioEditor(scenario);
     }
 
+    public List<BackupArchive> GetBackups(Scenario scenario)
+    {
+        return BackupFiles.List(scenario.BackupDirectory);
+    }
+
+    // The current folder is backed up first, so a restore can itself be undone.
+    public async Task RestoreBackup(Scenario scenario, BackupArchive backup, CancellationToken cancellationToken)
+    {
+        using var scenarioLock = await ScenarioLocks.Acquire(scenario, cancellationToken);
+
+        scenario.CreateBackup(BackupReason.BeforeRestore);
+
+        await BackupFiles.Restore(backup, scenario.DirectoryPath, cancellationToken);
+
+        Cache.ClearScenarioCache(scenario);
+    }
+
+    public Task<Scenario> Duplicate(Scenario scenario, string name, CancellationToken cancellationToken)
+    {
+        return ScenarioDuplicator.Duplicate(scenario, name, cancellationToken);
+    }
+
     // Scenarios are parsed in parallel, as parsing their properties is most of the work. Loose scenarios are added
     // first, so an edited copy wins over the packed original it was extracted from.
     public List<Scenario> GetScenarios(Route route, CancellationToken cancellationToken = default)
     {
         var unpacked = ReadUnpackedScenarios(route, cancellationToken);
         var packed = ReadPackedScenarios(route, cancellationToken);
-        var packedArchives = packed
-            .GroupBy(scenario => scenario.Id)
-            .ToDictionary(group => group.Key, group => group.Min(scenario => scenario.RouteArchive));
-        var markedUnpacked = unpacked.Select(scenario => MarkIfPacked(scenario, packedArchives));
+        var packedOriginals = packed
+            .GroupBy(scenario => scenario.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => group.MinBy(scenario => scenario.RouteArchive)!,
+                StringComparer.OrdinalIgnoreCase);
+        var markedUnpacked = unpacked.Select(scenario => MarkIfPacked(scenario, packedOriginals));
         var scenarios = new HashSet<Scenario>();
 
         scenarios.UnionWith(markedUnpacked);
@@ -73,11 +99,14 @@ public class ScenarioService : IScenarioService
         return scenarios.OrderBy(scenario => scenario.Name).ToList();
     }
 
-    private static Scenario MarkIfPacked(Scenario scenario, Dictionary<string, ScenarioArchive> packedArchives)
+    private static Scenario MarkIfPacked(Scenario scenario, Dictionary<string, Scenario> packedOriginals)
     {
-        var hasPackedOriginal = packedArchives.TryGetValue(scenario.Id, out var archive);
+        if (!packedOriginals.TryGetValue(scenario.Id, out var original))
+        {
+            return scenario;
+        }
 
-        return hasPackedOriginal ? scenario with { RouteArchive = archive } : scenario;
+        return scenario with { RouteArchive = original.RouteArchive, ArchivedFolder = original.ArchivedFolder };
     }
 
     private List<Scenario> ReadPackedScenarios(Route route, CancellationToken cancellationToken)

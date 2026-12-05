@@ -111,9 +111,15 @@ public class App : Application
         ViewLocator.Register<VehicleIndexDialogViewModel, VehicleIndexDialog>();
         ViewLocator.Register<ReplaceConsistViewModel, ReplaceConsistDialog>();
         ViewLocator.Register<ReplaceTrackViewModel, ReplaceTrackDialog>();
+        ViewLocator.Register<ReplaceScenarioVehicleViewModel, ReplaceScenarioVehicleDialog>();
         ViewLocator.Register<SaveConsistViewModel, SaveConsistDialog>();
+        ViewLocator.Register<DuplicateScenarioViewModel, DuplicateScenarioDialog>();
         ViewLocator.Register<EditScenarioDetailsViewModel, EditScenarioDetailsDialog>();
         ViewLocator.Register<EditRouteDetailsViewModel, EditRouteDetailsDialog>();
         ViewLocator.Register<ChangeRouteImageViewModel, ChangeRouteImageDialog>();
+        ViewLocator.Register<RestoreBackupViewModel, RestoreBackupDialog>();
+        ViewLocator.Register<ApplyPresetViewModel, ApplyPresetDialog>();
+        ViewLocator.Register<InstallPackagesViewModel, InstallPackagesDialog>();
+        ViewLocator.Register<UninstallPackageViewModel, UninstallPackageDialog>();
     }
 }

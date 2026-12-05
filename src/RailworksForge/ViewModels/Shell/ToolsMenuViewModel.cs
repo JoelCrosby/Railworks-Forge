@@ -16,7 +16,8 @@ public partial class ToolsMenuViewModel(
     ToolsActivity tools,
     IStoragePickerService picker,
     ISerzFileService serz,
-    IPackageInstallService packages) : ObservableObject
+    IPackageInstallService packages,
+    IDialogService dialogs) : ObservableObject
 {
     private static FileTypeFilter BinaryFiles => new(Strings.serz_binary_files.CurrentValue, ["*.bin"]);
 
@@ -64,15 +65,88 @@ public partial class ToolsMenuViewModel(
             return;
         }
 
+        var previews = await Operations.LoadAsync(
+            Strings.reading_packages.CurrentValue,
+            token => packages.Preview(files, token));
+
+        if (previews is null)
+        {
+            return;
+        }
+
+        var dialog = new InstallPackagesViewModel(previews);
+        var choice = await dialogs.Show(dialog);
+
+        if (choice is null)
+        {
+            return;
+        }
+
         var progress = new Progress<InstallProgress>(tools.Progress.UpdateProgress);
 
         try
         {
-            await Operations.RunAsync(Strings.installing_packages.CurrentValue, _ => packages.Install(files, progress));
+            await Operations.RunAsync(
+                Strings.installing_packages.CurrentValue,
+                _ => packages.Install(files, choice.BackUpReplacedFiles, progress));
         }
         finally
         {
             tools.Progress.ClearProgress();
         }
+    }
+
+    [RelayCommand]
+    private async Task UninstallPackage()
+    {
+        if (Operations.IsLoading)
+        {
+            return;
+        }
+
+        var dialog = dialogs.Create<UninstallPackageViewModel>();
+        var package = await dialogs.Show(dialog);
+
+        if (package is null)
+        {
+            return;
+        }
+
+        var isConfirmed = await ConfirmUninstall(package);
+
+        if (!isConfirmed)
+        {
+            return;
+        }
+
+        var progress = new Progress<InstallProgress>(tools.Progress.UpdateProgress);
+
+        try
+        {
+            await Operations.RunAsync(
+                Strings.uninstalling_packages.CurrentValue,
+                token => packages.Uninstall(package, progress, token));
+        }
+        finally
+        {
+            tools.Progress.ClearProgress();
+        }
+    }
+
+    private Task<bool> ConfirmUninstall(InstalledPackage package)
+    {
+        var deletion = string.Format(Strings.confirm_uninstall_package.CurrentValue, package.Name, package.Files.Count);
+        var restoration = package.HasInstallBackup
+            ? Strings.uninstall_restores_replaced_files.CurrentValue
+            : Strings.uninstall_without_backup.CurrentValue;
+
+        var confirmation = new ConfirmationDialogViewModel
+        {
+            Title = Strings.uninstall_package.CurrentValue,
+            BodyText = $"{deletion}\n\n{restoration}",
+            AcceptLabel = Strings.uninstall.CurrentValue,
+        };
+
+        return dialogs.Show(confirmation);
     }
 }

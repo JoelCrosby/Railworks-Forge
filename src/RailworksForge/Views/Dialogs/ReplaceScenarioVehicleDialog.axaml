@@ -1,0 +1,205 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+        xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
+        xmlns:design="using:RailworksForge.DesignData"
+        xmlns:loading="using:RailworksForge.Views.Controls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:RailworksForge.ViewModels"
+        xmlns:vehicles="clr-namespace:RailworksForge.Core.Vehicles;assembly=RailworksForge.Core"
+        xmlns:converters="clr-namespace:RailworksForge.Converters"
+        xmlns:components="using:RailworksForge.Views.Components"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="760"
+        x:Class="RailworksForge.Views.Dialogs.ReplaceScenarioVehicleDialog"
+        x:DataType="vm:ReplaceScenarioVehicleViewModel"
+        Width="1280"
+        Height="760"
+        MinWidth="960"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Title="{echoes:Translate {x:Static translations:Strings.replace_vehicle_title}}">
+
+    <Design.DataContext>
+        <x:Static Member="design:DesignViewModels.ReplaceScenarioVehicle" />
+    </Design.DataContext>
+
+    <Window.Styles>
+        <!-- Route vehicles on the left: the selected one is tinted with the accent. -->
+        <Style Selector="Button.route-vehicle">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="Margin" Value="8,0,8,2" />
+        </Style>
+
+        <Style Selector="Button.route-vehicle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HeaderHoverBrush}" />
+        </Style>
+
+        <Style Selector="Button.route-vehicle.selected">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+        </Style>
+
+        <Style Selector="Button.route-vehicle.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+        </Style>
+
+        <Style Selector="Ellipse.state">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Fill" Value="{DynamicResource ControlBorderBrush}" />
+        </Style>
+
+        <Style Selector="Ellipse.state.missing">
+            <Setter Property="Fill" Value="{DynamicResource WarningForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.mono">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <Style Selector="ListBox.replacements ListBoxItem">
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border Grid.Row="0" Padding="24,16" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
+            <StackPanel Spacing="2">
+                <TextBlock FontWeight="SemiBold" FontSize="{StaticResource SubtitleFontSize}" Text="{echoes:Translate {x:Static translations:Strings.replace_vehicle}}" />
+                <TextBlock Classes="muted" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Border>
+
+        <loading:LoadingState Grid.Row="1" DataContext="{Binding Loading}" />
+
+        <components:EmptyState Grid.Row="1" Icon="TrainFront" IsVisible="{Binding HasNoVehicles}"
+                               Title="{echoes:Translate {x:Static translations:Strings.replace_vehicle_no_vehicles}}" />
+
+        <Grid Grid.Row="1" ColumnDefinitions="380,*" IsVisible="{Binding Loading.IsIdle}">
+
+            <!-- Rail vehicles used in the route's scenarios; ones that are not installed come first. -->
+            <Border Grid.Column="0" Background="{DynamicResource SurfaceSunkenBrush}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DividerBrush}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Padding="16,12" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
+                        <components:SearchBox Width="NaN" HorizontalAlignment="Stretch"
+                                              Placeholder="{echoes:Translate {x:Static translations:Strings.replace_vehicle_filter}}"
+                                              Text="{Binding SearchTerm}" />
+                    </Border>
+
+                    <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding Vehicles}" Margin="0,8,0,12">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:RouteVehicleItem">
+                                    <Button Classes="route-vehicle" Classes.selected="{Binding IsSelected}"
+                                            Command="{Binding $parent[Window].((vm:ReplaceScenarioVehicleViewModel)DataContext).SelectVehicleCommand, FallbackValue={x:Null}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip.Tip="{Binding BlueprintId}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                            <Ellipse Grid.Column="0" Classes="state" Classes.missing="{Binding IsMissing}" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock FontWeight="Medium" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="caption muted" Text="{Binding ProductText}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="caption muted" Text="{Binding UsageText}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- The selected vehicle, its replacement and the scenarios to change. -->
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto,200" IsVisible="{Binding HasSelectedVehicle}">
+                <Border Grid.Row="0" Padding="24,16" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}"
+                        DataContext="{Binding SelectedVehicle}" x:DataType="vm:RouteVehicleItem">
+                    <StackPanel Spacing="6">
+                        <DockPanel>
+                            <components:Badge DockPanel.Dock="Right" Classes="warning" VerticalAlignment="Center" IsVisible="{Binding IsMissing}"
+                                              Content="{echoes:Translate {x:Static translations:Strings.missing_asset_not_installed}}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="group-label" VerticalAlignment="Center" Text="{echoes:Translate {x:Static translations:Strings.replace_track_replacing}}" />
+                                <TextBlock Classes="heading" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding UsageText, StringFormat={}· {0}}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <components:BlueprintSummary Provider="{Binding Usage.Blueprint.BlueprintSetIdProvider}"
+                                                     Product="{Binding Usage.Blueprint.BlueprintSetIdProduct}"
+                                                     BlueprintId="{Binding Usage.Blueprint.BlueprintId}" />
+                    </StackPanel>
+                </Border>
+
+                <DockPanel Grid.Row="1" Margin="24,12,24,8">
+                    <TextBlock DockPanel.Dock="Right" Classes="muted" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding ReplacementText}" />
+                    <components:SearchBox Width="NaN" HorizontalAlignment="Stretch"
+                                          Placeholder="{echoes:Translate {x:Static translations:Strings.vehicle_search_hint}}"
+                                          Text="{Binding ReplacementSearchTerm}" />
+                </DockPanel>
+
+                <Panel Grid.Row="2">
+                    <ListBox Classes="replacements"
+                             Margin="16,0,16,8"
+                             ItemsSource="{Binding Replacements}"
+                             SelectedItem="{Binding SelectedReplacement, Mode=TwoWay}"
+                             SelectionMode="Single">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="vehicles:RollingStockEntry">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <components:LucideIcon Grid.Column="0" Width="16" Height="16" StrokeThickness="2" VerticalAlignment="Center"
+                                                           StrokeBrush="{DynamicResource TextMutedBrush}"
+                                                           Icon="{Binding BlueprintType, Converter={x:Static converters:ValueConverters.VehicleTypeIconConverter}}" />
+                                    <TextBlock Grid.Column="1" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <components:BlueprintSummary Grid.Column="2" MaxWidth="520"
+                                                                 Provider="{Binding Blueprint.BlueprintSetIdProvider}"
+                                                                 Product="{Binding Blueprint.BlueprintSetIdProduct}"
+                                                                 BlueprintId="{Binding Blueprint.BlueprintId}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <components:EmptyState Icon="SearchX" IsVisible="{Binding HasNoReplacements}"
+                                           Title="{echoes:Translate {x:Static translations:Strings.replace_vehicle_no_replacements}}" />
+                    <loading:LoadingState Classes="compact" VerticalAlignment="Top" Margin="24,8" DataContext="{Binding ReplacementLoading}" />
+                </Panel>
+
+                <DockPanel Grid.Row="3" Margin="24,8,24,6">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                        <Button Classes="small" Command="{Binding IncludeAllScenariosCommand}" CommandParameter="{x:True}"
+                                Content="{echoes:Translate {x:Static translations:Strings.replace_vehicle_select_all}}" />
+                        <Button Classes="small" Command="{Binding IncludeAllScenariosCommand}" CommandParameter="{x:False}"
+                                Content="{echoes:Translate {x:Static translations:Strings.replace_vehicle_select_none}}" />
+                    </StackPanel>
+                    <TextBlock Classes="group-label" VerticalAlignment="Center" Text="{echoes:Translate {x:Static translations:Strings.replace_vehicle_in_scenarios}}" />
+                </DockPanel>
+
+                <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}">
+                    <ScrollViewer Padding="24,6">
+                        <ItemsControl ItemsSource="{Binding ScenarioChoices}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:ScenarioChoiceViewModel">
+                                    <CheckBox IsChecked="{Binding IsIncluded}" Content="{Binding Scenario.Name}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="2" Height="64" Padding="24,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}" Background="{DynamicResource SurfaceRaisedBrush}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="muted" VerticalAlignment="Center" Margin="0,0,8,0" Text="{Binding SummaryText}" IsVisible="{Binding HasSelectedVehicle}" />
+                <Button Command="{Binding DismissCommand}" Content="{echoes:Translate {x:Static translations:Strings.cancel}}" />
+                <Button Classes="primary" Command="{Binding ReplaceCommand}" Content="{echoes:Translate {x:Static translations:Strings.replace_vehicle}}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

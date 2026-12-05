@@ -3,6 +3,7 @@ using NSubstitute;
 using RailworksForge.Core.Assets;
 
 using RailworksForge.Core.Routes;
+using RailworksForge.Services;
 using RailworksForge.Tests.Support;
 using RailworksForge.Translations;
 using RailworksForge.ViewModels;
@@ -12,11 +13,13 @@ namespace RailworksForge.Tests.ViewModels;
 public class ReplaceTrackViewModelTests
 {
     private readonly ITrackService _tracks = Substitute.For<ITrackService>();
+    private readonly IDialogService _dialogs = Substitute.For<IDialogService>();
     private readonly ReplaceTrackViewModel _dialog;
 
     public ReplaceTrackViewModelTests()
     {
-        _dialog = new ReplaceTrackViewModel(TestData.Route(), _tracks);
+        _dialogs.Show(Arg.Any<ConfirmationDialogViewModel>()).Returns(true);
+        _dialog = new ReplaceTrackViewModel(TestData.Route(), _tracks, _dialogs);
     }
 
     [Fact]
@@ -60,13 +63,69 @@ public class ReplaceTrackViewModelTests
         object? result = null;
         _dialog.CloseRequested += value => result = value;
 
-        _dialog.ReplaceTracksCommand.Execute(null);
+        await _dialog.ReplaceTracksCommand.ExecuteAsync(null);
 
         var request = Assert.IsType<ReplaceTracksRequest>(result);
         Assert.Equal(2, request.Replacements.Count);
         Assert.Same(replacement.Blueprint, request.Replacements[0].ReplacementBlueprint);
         Assert.Same(timber.Blueprint, request.Replacements[1].Blueprint);
         Assert.Null(request.Replacements[1].ReplacementBlueprint);
+    }
+
+    [Fact]
+    public async Task ReplaceTracks_AsksFirstWithEachReplacementAndTheBackup()
+    {
+        var questions = new List<ConfirmationDialogViewModel>();
+        var timber = new TrackBlueprint(TestData.Blueprint(@"RailNetwork\Track\Timber.xml"));
+        timber.Add();
+        GivenRouteTracks(new TrackBlueprint(TestData.Blueprint(@"RailNetwork\Track\Concrete.xml")), timber);
+        _dialogs.Show(Arg.Do<ConfirmationDialogViewModel>(questions.Add)).Returns(true);
+        await _dialog.Activate();
+        _dialog.RouteTracks[1].SelectedTrack = TestData.Track("Slab Track");
+
+        await _dialog.ReplaceTracksCommand.ExecuteAsync(null);
+
+        var body = Assert.Single(questions).BodyText;
+
+        Assert.Contains(string.Format(Strings.replace_track_confirm.CurrentValue, 1, 2, _dialog.Route.Name), body);
+        Assert.Contains($"{_dialog.RouteTracks[1].Name} → Slab Track", body);
+        Assert.DoesNotContain(_dialog.RouteTracks[0].Name, body);
+        Assert.Contains(Strings.replace_track_confirm_backup.CurrentValue, body);
+    }
+
+    [Fact]
+    public async Task ReplaceTracks_NotConfirmed_KeepsTheDialogOpen()
+    {
+        GivenRouteTracks(new TrackBlueprint(TestData.Blueprint()));
+        _dialogs.Show(Arg.Any<ConfirmationDialogViewModel>()).Returns(false);
+        await _dialog.Activate();
+        _dialog.RouteTracks[0].SelectedTrack = TestData.Track();
+        var isClosed = false;
+        _dialog.CloseRequested += _ => isClosed = true;
+
+        await _dialog.ReplaceTracksCommand.ExecuteAsync(null);
+
+        Assert.False(isClosed);
+    }
+
+    [Fact]
+    public async Task ReplaceTracks_ManyReplacements_ListsTheFirstAndCountsTheRest()
+    {
+        var questions = new List<ConfirmationDialogViewModel>();
+        var routeTracks = Enumerable.Range(0, 10).Select(
+            index => new TrackBlueprint(TestData.Blueprint($@"RailNetwork\Track\T{index}.xml")));
+        GivenRouteTracks(routeTracks.ToArray());
+        _dialogs.Show(Arg.Do<ConfirmationDialogViewModel>(questions.Add)).Returns(true);
+        await _dialog.Activate();
+
+        foreach (var track in _dialog.RouteTracks)
+        {
+            track.SelectedTrack = TestData.Track();
+        }
+
+        await _dialog.ReplaceTracksCommand.ExecuteAsync(null);
+
+        Assert.Contains(string.Format(Strings.and_more.CurrentValue, 2), Assert.Single(questions).BodyText);
     }
 
     [Fact]

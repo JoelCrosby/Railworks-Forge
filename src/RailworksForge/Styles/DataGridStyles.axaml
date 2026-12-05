@@ -148,6 +148,10 @@
         <Setter Property="StrokeBrush" Value="{DynamicResource DangerBrush}" />
     </Style>
 
+    <Style Selector="DataGridCell Viewbox.inline-icon.warning > lucideAvalonia|Lucide">
+        <Setter Property="StrokeBrush" Value="{DynamicResource WarningTextBrush}" />
+    </Style>
+
     <Style Selector="DataGridCell Viewbox.inline-icon.bronze > lucideAvalonia|Lucide">
         <Setter Property="StrokeBrush" Value="{DynamicResource BronzeMedalBrush}" />
     </Style>

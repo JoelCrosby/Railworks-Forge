@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
+using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Packaging;
@@ -47,7 +48,7 @@ public record Route
 
     public string BackupDirectory
     {
-        get => field ?? Path.Join(Paths.GetConfigurationFolder(), "backups", "routes", Id);
+        get => field ?? BackupLocations.ForRoute(Id);
         init;
     }
 
@@ -75,37 +76,14 @@ public record Route
     }
 
     // Only the files a track replacement rewrites; anything not loose is still intact inside the route archives.
-    public void CreateBackup()
+    public void CreateBackup(BackupReason reason)
     {
-        WriteBackup([TracksBinaryPath, LoosePropertiesPath]);
+        BackupFiles.Create(BackupDirectory, DirectoryPath, [TracksBinaryPath, LoosePropertiesPath], reason);
     }
 
     internal void CreateImageBackup()
     {
-        WriteBackup([LooseImagePath]);
-    }
-
-    private void WriteBackup(string[] candidatePaths)
-    {
-        var loosePaths = candidatePaths.Where(File.Exists).ToList();
-
-        if (loosePaths.Count is 0)
-        {
-            return;
-        }
-
-        Directory.CreateDirectory(BackupDirectory);
-
-        var backupPath = Path.Join(BackupDirectory, Utilities.GetBackupArchiveName());
-
-        using var archive = ZipFile.Open(backupPath, ZipArchiveMode.Create);
-
-        foreach (var path in loosePaths)
-        {
-            var entryName = Path.GetRelativePath(DirectoryPath, path).Replace('\\', '/');
-
-            archive.CreateEntryFromFile(path, entryName);
-        }
+        BackupFiles.Create(BackupDirectory, DirectoryPath, [LooseImagePath], BackupReason.RouteImage);
     }
 
     // Read straight from the binary rather than converting it to XML: a route's track network can be millions of

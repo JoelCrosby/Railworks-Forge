@@ -12,6 +12,8 @@ public class ConsistEntry
 
     public required bool Flipped { get; init; }
 
+    public Blueprint? Reskin { get; init; }
+
     private string BinaryXmlPath => BinaryPath.Replace(".bin", ".bin.xml");
 
     public string BlueprintIdPath => Blueprint.BlueprintId.Replace('\\', '/').Replace(".xml", ".bin");

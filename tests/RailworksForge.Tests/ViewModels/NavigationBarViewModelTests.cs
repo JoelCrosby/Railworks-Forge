@@ -26,7 +26,8 @@ public class NavigationBarViewModelTests
             new ToolsActivity(),
             Substitute.For<IStoragePickerService>(),
             Substitute.For<ISerzFileService>(),
-            Substitute.For<IPackageInstallService>());
+            Substitute.For<IPackageInstallService>(),
+            _dialogs);
 
         _navigationBar = new NavigationBarViewModel(_navigation, tools, _dialogs);
     }

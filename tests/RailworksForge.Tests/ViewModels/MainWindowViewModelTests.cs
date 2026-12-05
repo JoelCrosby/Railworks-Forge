@@ -27,7 +27,7 @@ public class MainWindowViewModelTests
         var picker = Substitute.For<IStoragePickerService>();
         var serz = Substitute.For<ISerzFileService>();
         var packages = Substitute.For<IPackageInstallService>();
-        var toolsMenu = new ToolsMenuViewModel(_tools, picker, serz, packages);
+        var toolsMenu = new ToolsMenuViewModel(_tools, picker, serz, packages, Substitute.For<IDialogService>());
         var navigationBar = new NavigationBarViewModel(_navigation, toolsMenu, Substitute.For<IDialogService>());
         var progress = new ScenarioProgressViewModel(_scenarioDatabase, Fakes.ImmediateDispatcher());
         var statusBar = new StatusBarViewModel(_navigation, progress);

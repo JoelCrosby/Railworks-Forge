@@ -182,6 +182,11 @@ public class ReplaceConsist : IConsistCommand
             foreach (var entry in preload.ConsistEntries)
             {
                 UpdateBlueprintElements(document, entry.Blueprint);
+
+                if (entry.Reskin is {} reskin)
+                {
+                    UpdateBlueprintElements(document, reskin);
+                }
             }
         }
     }
@@ -230,7 +235,10 @@ public class ReplaceConsist : IConsistCommand
         string? previousNumber)
     {
         var vehicleDocument = await consistVehicle.GetXmlDocument();
-        var scenarioConsist = ScenarioConsist.ParseConsist(vehicleDocument, consistVehicle.Blueprint);
+        var scenarioConsist = ScenarioConsist.ParseConsist(
+            vehicleDocument,
+            consistVehicle.Blueprint,
+            consistVehicle.Reskin);
 
         return await VehicleGenerator.GenerateVehicle(
             generation,

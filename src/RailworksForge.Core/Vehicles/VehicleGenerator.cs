@@ -314,7 +314,7 @@ public class VehicleGenerator
             .SetTextContent(vehicle.ReskinBlueprintSetIdProduct!);
 
         reskinAbsoluteBlueprintId
-            .QuerySelector("BlueprintID BlueprintID")?
+            .ChildElement("BlueprintID")?
             .SetTextContent(vehicle.ReskinBlueprintId!);
     }
 }

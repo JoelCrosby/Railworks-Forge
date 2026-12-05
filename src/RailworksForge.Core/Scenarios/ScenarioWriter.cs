@@ -34,13 +34,19 @@ public static class ScenarioWriter
         await Paths.CreateMd5HashFile(binDestination);
     }
 
-    public static async Task WritePropertiesDocument(Scenario scenario, IDocument document)
+    public static Task WritePropertiesDocument(Scenario scenario, IDocument document)
     {
-        XmlParser.ThrowIfMalformed(document);
-
         Directory.CreateDirectory(scenario.DirectoryPath);
 
         var destination = Paths.GetWritePath(Path.Join(scenario.DirectoryPath, "ScenarioProperties.xml"));
+
+        return WritePropertiesDocument(destination, document);
+    }
+
+    internal static async Task WritePropertiesDocument(string destination, IDocument document)
+    {
+        XmlParser.ThrowIfMalformed(document);
+
         var stagingPath = $"{destination}.forge-staging";
 
         await document.ToXmlAsync(stagingPath);

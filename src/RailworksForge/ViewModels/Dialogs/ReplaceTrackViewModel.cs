@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Routes;
+using RailworksForge.Services;
 using RailworksForge.Translations;
 
 namespace RailworksForge.ViewModels;
@@ -18,7 +19,11 @@ public partial class ReplaceTrackViewModel : DialogViewModel<ReplaceTracksReques
 {
     private const int MaxRecentProducts = 4;
 
+    private const int ListedReplacementLimit = 8;
+
     private readonly ITrackService _tracks;
+
+    private readonly IDialogService _dialogs;
 
     private TrackCatalog? _catalog;
 
@@ -39,10 +44,11 @@ public partial class ReplaceTrackViewModel : DialogViewModel<ReplaceTracksReques
     [ObservableProperty]
     public partial bool ApplyToMatching { get; set; } = true;
 
-    public ReplaceTrackViewModel(Route route, ITrackService tracks)
+    public ReplaceTrackViewModel(Route route, ITrackService tracks, IDialogService dialogs)
     {
         Route = route;
         _tracks = tracks;
+        _dialogs = dialogs;
 
         Loading.PropertyChanged += OnReplaceStateChanged;
         RecentProducts.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasRecentProducts));
@@ -234,8 +240,15 @@ public partial class ReplaceTrackViewModel : DialogViewModel<ReplaceTracksReques
     }
 
     [RelayCommand(CanExecute = nameof(CanReplaceTracks))]
-    private void ReplaceTracks()
+    private async Task ReplaceTracks()
     {
+        var isConfirmed = await _dialogs.Show(CreateConfirmation());
+
+        if (!isConfirmed)
+        {
+            return;
+        }
+
         var request = new ReplaceTracksRequest
         {
             Replacements = RouteTracks.ConvertAll(track => new TrackReplacement
@@ -246,6 +259,32 @@ public partial class ReplaceTrackViewModel : DialogViewModel<ReplaceTracksReques
         };
 
         Close(request);
+    }
+
+    private ConfirmationDialogViewModel CreateConfirmation()
+    {
+        var replaced = RouteTracks.FindAll(track => track.SelectedTrack is not null);
+        var sections = replaced.Sum(track => track.TrackCount);
+        var question = string.Format(Strings.replace_track_confirm.CurrentValue, replaced.Count, sections, Route.Name);
+        var lines = replaced
+            .Take(ListedReplacementLimit)
+            .Select(track => $"{track.Name} → {track.SelectedTrack}")
+            .ToList();
+        var unlistedCount = replaced.Count - lines.Count;
+
+        if (unlistedCount > 0)
+        {
+            lines.Add(string.Format(Strings.and_more.CurrentValue, unlistedCount));
+        }
+
+        var replacements = string.Join('\n', lines);
+
+        return new ConfirmationDialogViewModel
+        {
+            Title = Strings.replace_tracks.CurrentValue,
+            BodyText = $"{question}\n\n{replacements}\n\n{Strings.replace_track_confirm_backup.CurrentValue}",
+            AcceptLabel = Strings.replace_tracks.CurrentValue,
+        };
     }
 
     private void Remember(Blueprint blueprint)

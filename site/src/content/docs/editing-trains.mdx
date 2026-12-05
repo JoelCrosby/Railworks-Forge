@@ -40,4 +40,12 @@ Returning from the train editor to the scenario page keeps unsaved changes. Leav
 
 ## Presets
 
-**Save as preset** on the scenario page saves a train to `consists.json` in the [settings folder](/docs/file-locations). The application cannot yet apply saved presets.
+A preset is a saved train that can replace the trains of other services, in this scenario or any other.
+
+**Save as preset** on the [scenario page](/docs/scenarios) saves the selected service's train, including unsaved changes, under a name of your choice.
+
+**Replace with preset…** on the scenario page replaces the trains of the selected services with a preset. The window lists each preset with its locomotive and number of vehicles. A preset whose vehicles are not all installed is marked with the number missing, and cannot be applied. **Delete preset** removes a preset after a confirmation.
+
+A replacement keeps the preset's vehicles in the same order, facing the same way and with the same reskins. Vehicle numbers and loads are set the same way as with **Replace consist…**. The change is held until the scenario is saved.
+
+Presets are stored in `consists.json` in the [settings folder](/docs/file-locations).

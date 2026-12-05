@@ -30,6 +30,7 @@
     <MenuItem Header="{echoes:Translate {x:Static translations:Strings.changes_route_files}}" IsEnabled="False" />
     <MenuItem Header="{echoes:Translate {x:Static translations:Strings.edit_route_details}}" Command="{Binding EditRouteDetailsCommand}" />
     <MenuItem Header="{echoes:Translate {x:Static translations:Strings.change_route_image}}" Command="{Binding ChangeRouteImageCommand}" />
+    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.restore_backup}}" Command="{Binding RestoreBackupCommand}" />
     <MenuItem Header="{echoes:Translate {x:Static translations:Strings.replace_track_action}}"
               Foreground="{DynamicResource WarningTextBrush}"
               Command="{Binding ReplaceTrackCommand}" />

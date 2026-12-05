@@ -4,6 +4,7 @@ using System.IO.Compression;
 using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
+using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Serialization;
@@ -50,7 +51,7 @@ public class TrackService : ITrackService
         var updatedDocument = UpdateTracks(document, request);
         var updatedPropertiesDocument = UpdateProperties(propertiesDocument, request);
 
-        route.CreateBackup();
+        route.CreateBackup(BackupReason.TrackReplacement);
 
         await WriteTracksDocument(updatedDocument, route);
         await RouteWriter.WritePropertiesDocument(route, updatedPropertiesDocument);

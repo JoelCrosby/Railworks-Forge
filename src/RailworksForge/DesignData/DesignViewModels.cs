@@ -3,9 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 
 using RailworksForge.Core.Assets;
+using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
+using RailworksForge.Core.Consists;
+using RailworksForge.Core.Content;
+using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
+using RailworksForge.Core.Vehicles;
 using RailworksForge.Reports;
 using RailworksForge.Services;
 using RailworksForge.ViewModels;
@@ -81,6 +86,155 @@ public static class DesignViewModels
         }
     }
 
+    public static RestoreBackupViewModel RestoreBackup
+    {
+        get
+        {
+            var target = new BackupTarget
+            {
+                Name = DesignData.Scenario.Name,
+                BackupDirectory = DesignData.Scenario.BackupDirectory,
+                Backups =
+                [
+                    new BackupArchive
+                    {
+                        Path = "backup-2026-12-05_09-12-44-1a2b3c.zip",
+                        CreatedAt = new DateTimeOffset(2026, 12, 5, 9, 12, 44, TimeSpan.Zero),
+                        Reason = BackupReason.ScenarioSave,
+                        Files =
+                        [
+                            "Scenario.bin",
+                            "Scenario.bin.MD5",
+                            "ScenarioProperties.xml",
+                            "ScenarioProperties.xml.MD5",
+                        ],
+                        Size = 1_843_200,
+                    },
+                    new BackupArchive
+                    {
+                        Path = "backup-2026-11-28_18-40-02-4d5e6f.zip",
+                        CreatedAt = new DateTimeOffset(2026, 11, 28, 18, 40, 2, TimeSpan.Zero),
+                        Reason = BackupReason.Unknown,
+                        Files = ["Scenario.bin", "ScenarioProperties.xml"],
+                        Size = 1_790_000,
+                    },
+                ],
+            };
+
+            return DesignServices.Create<RestoreBackupViewModel>(target);
+        }
+    }
+
+    public static ApplyPresetViewModel ApplyPreset
+    {
+        get
+        {
+            var viewModel = DesignServices.Create<ApplyPresetViewModel>();
+            var rows = new List<PresetViewModel>
+            {
+                new(DesignPreset("Riviera Express", "Class 47", vehicles: 9, missing: 0)),
+                new(DesignPreset("Night Riviera sleepers", "Class 57/6", vehicles: 12, missing: 3)),
+            };
+
+            viewModel.Presets.ReplaceWith(rows);
+            viewModel.SelectedPreset = rows[0];
+
+            return viewModel;
+        }
+    }
+
+    public static DuplicateScenarioViewModel DuplicateScenario => new(DesignData.Scenario);
+
+    public static InstallPackagesViewModel InstallPackages
+    {
+        get
+        {
+            List<PackagePreview> previews =
+            [
+                new PackagePreview
+                {
+                    PackagePath = "Riviera Repaints.rwp",
+                    Name = "Riviera Repaints",
+                    Author = "GWR Painters",
+                    IsAlreadyInstalled = false,
+                    FileCount = 214,
+                    ReplacedFiles =
+                    [
+                        @"Assets\Kuju\RailSimulator\RailVehicles\Diesel\Class47\Default\Engine\Class47.bin",
+                        @"Assets\Kuju\RailSimulator\RailVehicles\Diesel\Class47\Default\Textures\Class47_body.TgPcDx",
+                    ],
+                    ReplacedSize = 6_420_000,
+                },
+                new PackagePreview
+                {
+                    PackagePath = "Night Riviera Scenarios.rwp",
+                    Name = "Night Riviera Scenarios",
+                    Author = "Sleeper Works",
+                    IsAlreadyInstalled = true,
+                    FileCount = 18,
+                    ReplacedFiles = [],
+                    ReplacedSize = 0,
+                },
+            ];
+
+            return new InstallPackagesViewModel(previews);
+        }
+    }
+
+    public static UninstallPackageViewModel UninstallPackage
+    {
+        get
+        {
+            var viewModel = DesignServices.Create<UninstallPackageViewModel>();
+            var rows = new List<InstalledPackageViewModel>
+            {
+                new(DesignInstalledPackage("Riviera Repaints", "GWR Painters", files: 214, hasBackup: true)),
+                new(DesignInstalledPackage("Night Riviera Scenarios", "Sleeper Works", files: 18, hasBackup: false)),
+            };
+
+            viewModel.Packages.Reset(rows);
+            viewModel.SelectedPackage = rows[0];
+
+            return viewModel;
+        }
+    }
+
+    private static InstalledPackage DesignInstalledPackage(string name, string author, int files, bool hasBackup)
+    {
+        return new InstalledPackage
+        {
+            Name = name,
+            Author = author,
+            Files = Enumerable.Range(0, files).Select(index => $@"Assets\{name}\File{index}.bin").ToList(),
+            HasInstallBackup = hasBackup,
+        };
+    }
+
+    private static PresetConsist DesignPreset(string name, string locomotiveName, int vehicles, int missing)
+    {
+        var blueprint = new Blueprint
+        {
+            BlueprintSetIdProvider = "DTG",
+            BlueprintSetIdProduct = "GWEC",
+            BlueprintId = @"RailVehicles\Diesel\Class47\Class47.xml",
+        };
+        var entries = Enumerable
+            .Range(0, vehicles)
+            .Select(_ => new ConsistEntry { Blueprint = blueprint, Flipped = false })
+            .ToList();
+        var preset = new SavedConsist { Name = name, LocomotiveName = locomotiveName, ConsistElement = string.Empty };
+        var consist = new PreloadConsist
+        {
+            LocomotiveName = locomotiveName,
+            DisplayName = name,
+            Blueprint = blueprint,
+            ConsistEntries = entries,
+            IsReskin = false,
+        };
+
+        return new PresetConsist { Preset = preset, Consist = consist, MissingVehicles = missing };
+    }
+
     public static RouteDetailViewModel RouteDetail
     {
         get
@@ -88,10 +242,83 @@ public static class DesignViewModels
             var route = new RouteViewModel(DesignData.Route);
             var viewModel = DesignServices.Create<RouteDetailViewModel>(route);
 
-            viewModel.Scenarios.Reset(DesignData.Scenarios.ConvertAll(scenario => new ScenarioRowViewModel(scenario)));
+            var rows = DesignData.Scenarios.ConvertAll(scenario => new ScenarioRowViewModel(scenario));
+            var missing = new ScenarioContentStatus
+            {
+                ScenarioId = rows[0].Scenario.Id,
+                Check = ScenarioContentCheck.Full,
+                MissingProducts =
+                [
+                    new MissingContentProduct(
+                        new ProductId { Provider = "JustTrains", Product = "Class20" },
+                        ContentOrigin.None),
+                ],
+            };
+
+            rows[0].ContentStatus = missing;
+            viewModel.Scenarios.Reset(rows);
+            viewModel.MissingContentCount = 1;
 
             return viewModel;
         }
+    }
+
+    public static ReplaceScenarioVehicleViewModel ReplaceScenarioVehicle
+    {
+        get
+        {
+            var scenarios = DesignData.Scenarios;
+            var viewModel = DesignServices.Create<ReplaceScenarioVehicleViewModel>(DesignData.Route, scenarios);
+            var hopperScenarios = scenarios.Take(4).ToList();
+            var vehicles = new List<RouteVehicleItem>
+            {
+                DesignRouteVehicle(
+                    "Class 47",
+                    @"RailVehicles\Diesel\Class47\Class47.xml",
+                    BlueprintType.Engine,
+                    12,
+                    scenarios,
+                    isInstalled: false),
+                DesignRouteVehicle(
+                    "HAA Hopper",
+                    @"RailVehicles\Freight\HAA\HAA.xml",
+                    BlueprintType.Wagon,
+                    240,
+                    hopperScenarios,
+                    isInstalled: true),
+            };
+
+            viewModel.Vehicles = vehicles;
+            viewModel.SelectedVehicle = vehicles[0];
+
+            return viewModel;
+        }
+    }
+
+    private static RouteVehicleItem DesignRouteVehicle(
+        string name,
+        string blueprintId,
+        BlueprintType type,
+        int count,
+        List<Scenario> scenarios,
+        bool isInstalled)
+    {
+        var usage = new RouteVehicleUsage
+        {
+            Blueprint = new Blueprint
+            {
+                BlueprintSetIdProvider = "Kuju",
+                BlueprintSetIdProduct = "RailSimulator",
+                BlueprintId = blueprintId,
+            },
+            Name = name,
+            BlueprintType = type,
+            VehicleCount = count,
+            Scenarios = scenarios,
+            IsInstalled = isInstalled,
+        };
+
+        return new RouteVehicleItem(usage);
     }
 
     public static ScenarioDetailViewModel ScenarioDetail => DesignServices.Create<ScenarioDetailViewModel>(DesignData.Scenario);
@@ -155,8 +382,16 @@ public static class DesignViewModels
         {
             var items = MissingAssetItem.CreateAll(
             [
-                DesignMissingAsset("RSC", "ECMLNorth", @"Scenery\Gantry.xml", MissingAssetReason.ProductNotInstalled),
-                DesignMissingAsset("RSC", "ECMLNorth", @"Scenery\Viaduct.xml", MissingAssetReason.ProductNotInstalled),
+                DesignMissingAsset(
+                    "RSC",
+                    "ECMLNorth",
+                    @"Scenery\Gantry.xml",
+                    MissingAssetReason.ProductNotInstalled) with { Origin = DesignSteamAddOn },
+                DesignMissingAsset(
+                    "RSC",
+                    "ECMLNorth",
+                    @"Scenery\Viaduct.xml",
+                    MissingAssetReason.ProductNotInstalled) with { Origin = DesignSteamAddOn },
                 DesignMissingAsset("AP", "EnhancementPack", @"Scenery\Oak.xml", MissingAssetReason.FileMissing),
             ]);
 
@@ -178,6 +413,9 @@ public static class DesignViewModels
             return DesignServices.Create<ExportAssetReportViewModel>(source);
         }
     }
+
+    private static ContentOrigin DesignSteamAddOn => ContentOrigin.FromDlc(
+        new SteamAddOn(222634, "East Coast Main Line North"));
 
     private static MissingAsset DesignMissingAsset(
         string provider,

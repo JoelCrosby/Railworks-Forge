@@ -1,3 +1,4 @@
+using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
 
 namespace RailworksForge.Core.Serialization;
@@ -20,6 +21,7 @@ public class SerzFileService : ISerzFileService
         var result = await Serz.Convert(path, cancellationToken, true);
         var destination = GetBinaryDestination(path);
 
+        BackupFiles.CreateBeforeOverwrite(destination, BackupReason.FileConversion);
         Paths.ClearReadOnly(destination);
         File.Copy(result.OutputPath, destination, true);
 

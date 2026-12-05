@@ -120,6 +120,7 @@
                                       Content="{echoes:Translate {x:Static translations:Strings.report_expected_path}}" />
                             <CheckBox IsChecked="{Binding IncludeRouteFileCount}" IsEnabled="{Binding CanChooseBlueprintColumns}"
                                       Content="{echoes:Translate {x:Static translations:Strings.report_route_files}}" />
+                            <CheckBox IsChecked="{Binding IncludeSteamPage}" Content="{echoes:Translate {x:Static translations:Strings.report_steam_page}}" />
                         </UniformGrid>
                     </StackPanel>
 

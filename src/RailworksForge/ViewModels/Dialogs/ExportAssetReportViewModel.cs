@@ -37,6 +37,7 @@ public partial class ExportAssetReportViewModel : DialogViewModel<string>
         nameof(IncludeBlueprintId),
         nameof(IncludeExpectedPath),
         nameof(IncludeRouteFileCount),
+        nameof(IncludeSteamPage),
         nameof(IncludeSummary),
     ];
 
@@ -88,6 +89,9 @@ public partial class ExportAssetReportViewModel : DialogViewModel<string>
 
     [ObservableProperty]
     public partial bool IncludeRouteFileCount { get; set; }
+
+    [ObservableProperty]
+    public partial bool IncludeSteamPage { get; set; }
 
     // Off for CSV, where the summary lines would land in the spreadsheet as data rows.
     [ObservableProperty]
@@ -244,6 +248,7 @@ public partial class ExportAssetReportViewModel : DialogViewModel<string>
         columns |= IncludeBlueprintId ? AssetReportColumns.BlueprintId : AssetReportColumns.None;
         columns |= IncludeExpectedPath ? AssetReportColumns.ExpectedPath : AssetReportColumns.None;
         columns |= IncludeRouteFileCount ? AssetReportColumns.RouteFileCount : AssetReportColumns.None;
+        columns |= IncludeSteamPage ? AssetReportColumns.SteamPage : AssetReportColumns.None;
 
         return columns;
     }

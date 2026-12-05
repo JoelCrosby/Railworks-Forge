@@ -3,6 +3,7 @@ using System.Text;
 
 using Serilog;
 
+using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
 
 namespace RailworksForge.Core.Packaging;
@@ -22,7 +23,33 @@ public class Packager
         ".cost",
     };
 
-    public async Task InstallPackage(string filename, IProgress<InstallProgress> progress)
+    public static async Task<PackagePreview> Preview(string filename, CancellationToken cancellationToken)
+    {
+        Paths.ThrowIfNoGameDirectory();
+
+        var gameDirectory = Paths.GetGameDirectory();
+        var packageName = Path.GetFileNameWithoutExtension(filename);
+
+        await using var package = await PackageArchive.Open(filename, cancellationToken);
+
+        var writes = await PlanWrites(package, gameDirectory, cancellationToken);
+        var replacedPaths = GetReplacedPaths(writes);
+        var replacedFiles = replacedPaths.ConvertAll(path => Path.GetRelativePath(gameDirectory, path));
+        var replacedSize = replacedPaths.Sum(path => new FileInfo(path).Length);
+
+        return new PackagePreview
+        {
+            PackagePath = filename,
+            Name = packageName,
+            Author = package.Author,
+            IsAlreadyInstalled = IsInstalled(packageName),
+            FileCount = writes.Count,
+            ReplacedFiles = replacedFiles,
+            ReplacedSize = replacedSize,
+        };
+    }
+
+    public async Task InstallPackage(string filename, bool backUpReplacedFiles, IProgress<InstallProgress> progress)
     {
         _progress = progress;
 
@@ -33,10 +60,7 @@ public class Packager
         _packageName = packageName;
         RaisePackageInstallProgress(InstallStage.Installing);
 
-        var packageInfo = Path.Join(Paths.GetGameDirectory(), "PackageInfo", $"{packageName}.pi");
-        var installed = Paths.Exists(packageInfo);
-
-        if (installed)
+        if (IsInstalled(packageName))
         {
             RaisePackageInstallProgress(InstallStage.AlreadyInstalled);
 
@@ -44,7 +68,14 @@ public class Packager
             return;
         }
 
-        await ProcessPackage(filename);
+        await ProcessPackage(filename, backUpReplacedFiles);
+    }
+
+    private static bool IsInstalled(string packageName)
+    {
+        var packageInfo = InstalledPackages.GetInfoPath(packageName);
+
+        return Paths.Exists(packageInfo);
     }
 
     private void RaisePackageInstallProgress(int progress, int filesProcessed, int fileCount)
@@ -77,97 +108,63 @@ public class Packager
         _progress?.Report(args);
     }
 
-    private async Task ProcessPackage(string filename)
+    private async Task ProcessPackage(string filename, bool backUpReplacedFiles)
     {
-        const string defaultAuthor = "RailSimulator";
-        const Protection defaultProtection = Protection.Unprotected;
+        var gameDirectory = Paths.GetGameDirectory();
 
-        var fileInfo = new FileInfo(filename);
-
-        await using var filestream = fileInfo.OpenRead();
-
-        var author = defaultAuthor;
-        var eProtection = defaultProtection;
-        var extension = Path.GetExtension(filename);
-        var isRwp = extension.Equals(".rwp", StringComparison.OrdinalIgnoreCase);
-
-        var entryNameIndex = 0;
-
-        if (isRwp)
-        {
-            var header = await ReadRwpHeader(filestream, fileInfo.Name);
-
-            author = header.Author;
-            eProtection = header.Protection;
-        }
-        else
-        {
-            entryNameIndex = 1;
-        }
+        await using var packageArchive = await PackageArchive.Open(filename, CancellationToken.None);
 
         var package = new Package
         {
-            Name = Path.GetFileNameWithoutExtension(fileInfo.Name),
-            Author = author,
-            Protection = eProtection,
+            Name = _packageName,
+            Author = packageArchive.Author,
+            Protection = packageArchive.Protection,
             Assets = [],
         };
 
-        await using var archiveStream = new OffsetReadStream(filestream, filestream.Position);
-        using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read);
-
         RaisePackageInstallProgress(InstallStage.Scanning);
 
-        var zeroByteEntryCount = archive.Entries.Count(entry => entry.Length == 0L);
+        var zeroByteEntryCount = packageArchive.Archive.Entries.Count(entry => entry.Length == 0L);
 
         if (zeroByteEntryCount > 0)
         {
             Log.Information("installation for package {Package} encountered files with 0 bytes", filename);
         }
 
+        var writes = await PlanWrites(packageArchive, gameDirectory, CancellationToken.None);
+
+        if (backUpReplacedFiles)
+        {
+            RaisePackageInstallProgress(InstallStage.BackingUp);
+
+            var replacedPaths = GetReplacedPaths(writes);
+            var backupDirectory = BackupLocations.ForPackage(_packageName);
+
+            BackupFiles.Create(backupDirectory, gameDirectory, replacedPaths, BackupReason.PackageInstall);
+        }
+
         RaisePackageInstallProgress(InstallStage.ClearingCache);
 
         DeleteAllBlueprintsPak();
 
-        var gameDirectory = Paths.GetGameDirectory();
-        var entryCount = archive.Entries.Count;
         var reportedProgress = -1;
 
-        for (var i = 0; i < entryCount; i++)
+        for (var i = 0; i < writes.Count; i++)
         {
-            var entry = archive.Entries[i];
-            var progress = (int) Math.Ceiling((double)(100 * i) / entryCount);
+            var write = writes[i];
+            var progress = (int) Math.Ceiling((double)(100 * i) / writes.Count);
 
             if (progress != reportedProgress)
             {
                 reportedProgress = progress;
-                RaisePackageInstallProgress(progress, i + 1, entryCount);
+                RaisePackageInstallProgress(progress, i + 1, writes.Count);
             }
 
-            if (entry.Length is 0)
-            {
-                continue;
-            }
+            await Write(write);
 
-            var entryRelativePath = entry.FullName[entryNameIndex..].Replace('\\', '/').TrimStart('/');
-            var entryFilename = Path.GetFileName(entryRelativePath);
-            var resolvedGamePath = Paths.ResolveWithin(gameDirectory, entryRelativePath);
-            var entryGamePath = Paths.GetWritePath(resolvedGamePath);
+            var assetKey = Path.GetRelativePath(gameDirectory, write.TargetPath).Replace('/', '\\');
 
-            var writtenPaths = entryFilename switch
-            {
-                "Scenarios.bin" => [],
-                "Route.xml" => await ExtractRouteDotXml(entry, entryGamePath),
-                "ScenarioInfo.xml" => await ExtractScenarioInfoDotXml(entry, entryGamePath),
-                _ => ExtractRpkEntry(entry, entryGamePath),
-            };
-
-            foreach (var writtenPath in writtenPaths)
-            {
-                var assetKey = Path.GetRelativePath(gameDirectory, writtenPath).Replace('/', '\\');
-
-                package.Assets.Add(assetKey);
-            }
+            package.Assets.Add(assetKey);
         }
 
         package.SavePackageInfo();
@@ -175,39 +172,63 @@ public class Packager
         RaisePackageInstallProgress(InstallStage.Installed, false);
     }
 
-    private sealed record RwpHeader(string Author, Protection Protection);
-
-    // An .rwp starts with the author's name and a protection flag before the zip data.
-    private static async Task<RwpHeader> ReadRwpHeader(Stream stream, string packageName)
+    private static List<string> GetReplacedPaths(List<PackageWrite> writes)
     {
-        var authorLength = stream.ReadByte();
+        return writes
+            .Select(write => write.TargetPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(File.Exists)
+            .ToList();
+    }
 
-        try
+    private static async Task<List<PackageWrite>> PlanWrites(
+        PackageArchive package,
+        string gameDirectory,
+        CancellationToken cancellationToken)
+    {
+        var writes = new List<PackageWrite>();
+
+        foreach (var entry in package.Archive.Entries)
         {
-            var isTruncated = authorLength < 0;
+            cancellationToken.ThrowIfCancellationRequested();
 
-            if (isTruncated)
+            if (entry.Length is 0)
             {
-                throw new EndOfStreamException();
+                continue;
             }
 
-            var authorBytes = new byte[authorLength];
+            var entryRelativePath = entry.FullName[package.EntryNameIndex..].Replace('\\', '/').TrimStart('/');
+            var entryFilename = Path.GetFileName(entryRelativePath);
+            var resolvedGamePath = Paths.ResolveWithin(gameDirectory, entryRelativePath);
+            var entryGamePath = Paths.GetWritePath(resolvedGamePath);
 
-            await stream.ReadExactlyAsync(authorBytes);
-
-            var protection = stream.ReadByte();
-
-            if (protection < 0)
+            var entryWrites = entryFilename switch
             {
-                throw new EndOfStreamException();
-            }
+                "Scenarios.bin" => [],
+                "Route.xml" => await PlanRouteDotXml(entry, entryGamePath),
+                "ScenarioInfo.xml" => await PlanScenarioInfoDotXml(entry, entryGamePath),
+                _ => PlanRpkEntry(entry, entryGamePath),
+            };
 
-            return new RwpHeader(Encoding.UTF8.GetString(authorBytes), (Protection)protection);
+            writes.AddRange(entryWrites);
         }
-        catch (EndOfStreamException exception)
+
+        return writes;
+    }
+
+    private static async Task Write(PackageWrite write)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(write.TargetPath)!);
+        Paths.ClearReadOnly(write.TargetPath);
+
+        if (write.Entry is {} entry)
         {
-            throw new InvalidDataException($"{packageName} is empty or truncated, so it is not a valid package.", exception);
+            entry.ExtractToFile(write.TargetPath, true);
+
+            return;
         }
+
+        await File.WriteAllTextAsync(write.TargetPath, write.Content);
     }
 
     private static async Task<byte[]> ReadEntryBytes(ZipArchiveEntry entry)
@@ -227,7 +248,7 @@ public class Packager
         return Encoding.UTF8.GetString(bytes, index, bytes.Length - index);
     }
 
-    private static async Task<List<string>> ExtractRouteDotXml(ZipArchiveEntry entry, string entryGamePath)
+    private static async Task<List<PackageWrite>> PlanRouteDotXml(ZipArchiveEntry entry, string entryGamePath)
     {
         var bytes = await ReadEntryBytes(entry);
         var routeXmlText = GetPackedXmlText(bytes);
@@ -241,7 +262,7 @@ public class Packager
             routesDirectory);
     }
 
-    private static async Task<List<string>> ExtractScenarioInfoDotXml(ZipArchiveEntry entry, string entryGamePath)
+    private static async Task<List<PackageWrite>> PlanScenarioInfoDotXml(ZipArchiveEntry entry, string entryGamePath)
     {
         var bytes = await ReadEntryBytes(entry);
         var scenarioXmlText = GetPackedXmlText(bytes);
@@ -255,13 +276,13 @@ public class Packager
             routeDirectory);
     }
 
-    private static List<string> SplitPropertiesXml(
+    private static List<PackageWrite> SplitPropertiesXml(
         string xmlText,
         string elementName,
         Func<string, string> getRelativeOutputPath,
         string outputDirectory)
     {
-        var results = new List<string>();
+        var results = new List<PackageWrite>();
         var separator = $"\t\t</{elementName}>";
 
         foreach (var str in xmlText.Split(separator, StringSplitOptions.RemoveEmptyEntries))
@@ -284,32 +305,19 @@ public class Packager
                 Log.Warning("Skipping a {Element} entry with no valid ID", elementName);
                 continue;
             }
+
             var relativeOutputPath = getRelativeOutputPath(guid);
             var resolvedFileName = Paths.ResolveWithin(outputDirectory, relativeOutputPath);
             var fileName = Paths.GetWritePath(resolvedFileName);
-            var fileInfo = new FileInfo(fileName);
+            var content = $"<?xml version=\"1.0\" encoding=\"utf-8\"?>{Environment.NewLine}{xmlStr}{separator}{Environment.NewLine}";
 
-            Directory.CreateDirectory(fileInfo.DirectoryName!);
-
-            if (fileInfo.Exists)
-            {
-                fileInfo.Attributes = FileAttributes.Normal;
-            }
-
-            using (var text = fileInfo.CreateText())
-            {
-                text.WriteLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
-                text.Write(xmlStr);
-                text.WriteLine(separator);
-            }
-
-            results.Add(fileName);
+            results.Add(new PackageWrite { TargetPath = fileName, Content = content });
         }
 
         return results;
     }
 
-    private static List<string> ExtractRpkEntry(ZipArchiveEntry entry, string entryGamePath)
+    private static List<PackageWrite> PlanRpkEntry(ZipArchiveEntry entry, string entryGamePath)
     {
         var isForbidden = ForbiddenExtensions.Contains(Path.GetExtension(entryGamePath));
 
@@ -318,11 +326,7 @@ public class Packager
             return [];
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(entryGamePath)!);
-        Paths.ClearReadOnly(entryGamePath);
-        entry.ExtractToFile(entryGamePath, true);
-
-        return [entryGamePath];
+        return [new PackageWrite { TargetPath = entryGamePath, Entry = entry }];
     }
 
     private static string? ExtractGuid(string value)
@@ -348,7 +352,7 @@ public class Packager
         return isFolderName ? candidate : null;
     }
 
-    private static void DeleteAllBlueprintsPak()
+    internal static void DeleteAllBlueprintsPak()
     {
         var assets = Paths.GetAssetsDirectory();
 

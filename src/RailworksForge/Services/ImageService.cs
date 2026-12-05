@@ -28,7 +28,7 @@ public class ImageService : IImageService
     {
         _assetImages = assetImages;
 
-        packages.Installed += ClearMisses;
+        packages.ContentChanged += ClearMisses;
     }
 
     public Bitmap? GetRouteImage(Route route)

@@ -204,6 +204,8 @@ public partial class ScenarioDetailViewModel : ViewModelBase
     {
         ApplyChangesCommand.NotifyCanExecuteChanged();
         DiscardChangesCommand.NotifyCanExecuteChanged();
+        RestoreBackupCommand.NotifyCanExecuteChanged();
+        DuplicateScenarioCommand.NotifyCanExecuteChanged();
     }
 
     private void OnSelectionChanged()
@@ -219,6 +221,7 @@ public partial class ScenarioDetailViewModel : ViewModelBase
         OpenServiceCommand.NotifyCanExecuteChanged();
         SaveConsistCommand.NotifyCanExecuteChanged();
         ReplaceConsistCommand.NotifyCanExecuteChanged();
+        ReplaceWithPresetCommand.NotifyCanExecuteChanged();
         DeleteConsistCommand.NotifyCanExecuteChanged();
     }
 
@@ -247,6 +250,68 @@ public partial class ScenarioDetailViewModel : ViewModelBase
     private void OpenBackupsFolder()
     {
         _launcher.OpenOrCreateDirectory(Scenario.BackupDirectory);
+    }
+
+    private bool HasNoPendingChanges => !Editor.HasPendingChanges;
+
+    // Unsaved edits would be lost, or written over the restored files, so they must be saved or discarded first.
+    [RelayCommand(CanExecute = nameof(HasNoPendingChanges))]
+    private async Task RestoreBackup()
+    {
+        var target = new BackupTarget
+        {
+            Name = Scenario.Name,
+            BackupDirectory = Scenario.BackupDirectory,
+            Backups = _scenarios.GetBackups(Scenario),
+        };
+
+        var dialog = _dialogs.Create<RestoreBackupViewModel>(target);
+        var backup = await _dialogs.Show(dialog);
+
+        if (backup is null)
+        {
+            return;
+        }
+
+        var restored = false;
+
+        await Loading.RunAsync(
+            Strings.restoring_backup.CurrentValue,
+            async token =>
+            {
+                await _scenarios.RestoreBackup(Scenario, backup, token);
+
+                return true;
+            },
+            _ => restored = true,
+            allowRetry: false);
+
+        if (!restored)
+        {
+            return;
+        }
+
+        Editor.Discard();
+
+        await LoadServices();
+    }
+
+    // The copy is made from the saved files, so unsaved edits would silently be left out of it.
+    [RelayCommand(CanExecute = nameof(HasNoPendingChanges))]
+    private async Task DuplicateScenario()
+    {
+        var name = await _dialogs.Show(new DuplicateScenarioViewModel(Scenario));
+
+        if (name is null)
+        {
+            return;
+        }
+
+        await Loading.RunAsync(
+            Strings.duplicating_scenario.CurrentValue,
+            token => _scenarios.Duplicate(Scenario, name, token),
+            _navigation.ShowScenario,
+            allowRetry: false);
     }
 
     [RelayCommand]
@@ -345,6 +410,21 @@ public partial class ScenarioDetailViewModel : ViewModelBase
         }
 
         await Edit(session => session.ReplaceConsists(targets, replacement));
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelectedServices))]
+    private async Task ReplaceWithPreset()
+    {
+        var targets = SelectedServices.Select(service => service.Consist).ToList();
+        var dialog = _dialogs.Create<ApplyPresetViewModel>();
+        var preset = await _dialogs.Show(dialog);
+
+        if (preset is null)
+        {
+            return;
+        }
+
+        await Edit(session => session.ReplaceConsists(targets, preset));
     }
 
     [RelayCommand(CanExecute = nameof(HasSelectedServices))]

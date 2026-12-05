@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Avalonia.Media.Imaging;
@@ -18,21 +20,30 @@ using RailworksForge.Services;
 using RailworksForge.Translations;
 using RailworksForge.Util;
 
+using Serilog;
+
 namespace RailworksForge.ViewModels;
 
 public partial class RouteDetailViewModel(
     RouteViewModel route,
     IScenarioService scenarioService,
+    IScenarioContentService contentService,
     IRouteActionsService routeActions,
     IContentOriginService contentOrigins,
     IImageService images,
     INavigationService navigation,
     ILauncherService launcher,
     IClipboardService clipboard,
+    IDialogService dialogs,
     IDispatcher dispatcher,
     ScenarioProgressViewModel progress) : ViewModelBase
 {
     private readonly BackgroundImageLoader _imageLoader = new();
+
+    // Kept only for this visit, so a full check's results outlive the rows being rebuilt after a duplication.
+    private readonly Dictionary<string, ScenarioContentStatus> _contentStatuses = new(StringComparer.OrdinalIgnoreCase);
+
+    private Dictionary<string, ScenarioRowViewModel> _rowsById = new(StringComparer.OrdinalIgnoreCase);
 
     public RouteViewModel Route { get; } = route;
 
@@ -44,6 +55,7 @@ public partial class RouteDetailViewModel(
     [NotifyCanExecuteChangedFor(nameof(OpenScenarioCommand))]
     [NotifyCanExecuteChangedFor(nameof(CopyScenarioNameCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenScenarioInExplorerCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DuplicateScenarioCommand))]
     public partial ScenarioRowViewModel? SelectedScenario { get; set; }
 
     [ObservableProperty]
@@ -73,6 +85,31 @@ public partial class RouteDetailViewModel(
     [ObservableProperty]
     public partial bool HasScenarioSources { get; set; }
 
+    [ObservableProperty]
+    public partial bool ShowsMissingContentOnly { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MissingContentText))]
+    [NotifyPropertyChangedFor(nameof(HasMissingContent))]
+    [NotifyPropertyChangedFor(nameof(ShowsAllContentInstalled))]
+    public partial int MissingContentCount { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsAllContentInstalled))]
+    public partial bool HasContentErrors { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsAllContentInstalled))]
+    public partial bool HasCheckedAllContent { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ContentCheckProgressText))]
+    public partial int ContentCheckCompleted { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ContentCheckProgressText))]
+    public partial int ContentCheckTotal { get; set; }
+
     public string SearchPlaceholder => string.Format(Strings.search_scenarios.CurrentValue, ScenarioCount);
 
     public string ScenarioCountText => string.Format(Strings.scenario_count.CurrentValue, ScenarioCount);
@@ -80,6 +117,17 @@ public partial class RouteDetailViewModel(
     public string CompletedText => string.Format(Strings.completed_count.CurrentValue, CompletedCount);
 
     public string OutOfDateCompletedText => string.Format(Strings.completed_count_out_of_date.CurrentValue, CompletedCount);
+
+    public string MissingContentText => string.Format(
+        Strings.scenarios_missing_content.CurrentValue,
+        MissingContentCount);
+
+    public string ContentCheckProgressText =>
+        string.Format(Strings.checking_scenarios_progress.CurrentValue, ContentCheckCompleted, ContentCheckTotal);
+
+    public bool HasMissingContent => MissingContentCount > 0;
+
+    public bool ShowsAllContentInstalled => HasCheckedAllContent && MissingContentCount == 0 && !HasContentErrors;
 
     public bool IsShowingAll => Completion is CompletionFilter.All;
 
@@ -95,6 +143,12 @@ public partial class RouteDetailViewModel(
 
     private bool IsIdle => Loading.IsIdle;
 
+    private bool CanDuplicateScenario => HasSelectedScenario && IsIdle;
+
+    private bool CanCheckAllContent => IsIdle && ScenarioCount > 0;
+
+    private bool CanReplaceVehicle => IsIdle && ScenarioCount > 0;
+
     protected override Task OnActivated()
     {
         scenarioService.PlayerInfoUpdated -= OnPlayerInfoUpdated;
@@ -107,6 +161,16 @@ public partial class RouteDetailViewModel(
         Loading.PropertyChanged -= OnLoadingChanged;
         Loading.PropertyChanged += OnLoadingChanged;
 
+        return LoadScenarios();
+    }
+
+    private Task LoadScenarios()
+    {
+        CheckRequiredContentCommand.Cancel();
+        CheckAllContentCommand.Cancel();
+        _contentStatuses.Clear();
+        HasCheckedAllContent = false;
+
         return Loading.RunAsync(
             Strings.loading_scenarios.CurrentValue,
             token => Task.FromResult(scenarioService.GetScenarios(Route.Model, token)),
@@ -116,6 +180,8 @@ public partial class RouteDetailViewModel(
     protected override void OnDeactivated()
     {
         _imageLoader.Cancel();
+        CheckRequiredContentCommand.Cancel();
+        CheckAllContentCommand.Cancel();
         scenarioService.PlayerInfoUpdated -= OnPlayerInfoUpdated;
         Progress.PropertyChanged -= OnProgressChanged;
         TranslationProvider.OnCultureChanged -= OnCultureChanged;
@@ -127,6 +193,10 @@ public partial class RouteDetailViewModel(
         if (e.PropertyName is nameof(LoadingOperation.IsLoading))
         {
             ChangeRouteImageCommand.NotifyCanExecuteChanged();
+            RestoreBackupCommand.NotifyCanExecuteChanged();
+            DuplicateScenarioCommand.NotifyCanExecuteChanged();
+            CheckAllContentCommand.NotifyCanExecuteChanged();
+            ReplaceVehicleCommand.NotifyCanExecuteChanged();
         }
     }
 
@@ -152,6 +222,8 @@ public partial class RouteDetailViewModel(
         OnPropertyChanged(nameof(CompletedText));
         OnPropertyChanged(nameof(OutOfDateCompletedText));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(MissingContentText));
+        OnPropertyChanged(nameof(ContentCheckProgressText));
     }
 
     partial void OnSearchTermChanged(string? value)
@@ -164,6 +236,13 @@ public partial class RouteDetailViewModel(
     partial void OnScenarioCountChanged(int value)
     {
         OnPropertyChanged(nameof(ScenarioCountText));
+        CheckAllContentCommand.NotifyCanExecuteChanged();
+        ReplaceVehicleCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnShowsMissingContentOnlyChanged(bool value)
+    {
+        ApplyFilters();
     }
 
     partial void OnCompletionChanged(CompletionFilter value)
@@ -217,19 +296,27 @@ public partial class RouteDetailViewModel(
         Source = isCurrentSource ? SourceFilter.All : filter;
     }
 
+    [RelayCommand]
+    private void ToggleMissingContent()
+    {
+        ShowsMissingContentOnly = !ShowsMissingContentOnly;
+    }
+
     private void ApplyFilters()
     {
         var completion = Completion;
         var season = Season;
         var source = Source;
+        var missingContentOnly = ShowsMissingContentOnly;
 
         bool Matches(ScenarioRowViewModel row)
         {
             var matchesCompletion = MatchesCompletion(row, completion);
             var matchesSeason = MatchesSeason(row, season);
             var matchesSource = SourceFilters.Matches(source, row.Origin);
+            var matchesContent = !missingContentOnly || row.HasMissingContent;
 
-            return matchesCompletion && matchesSeason && matchesSource;
+            return matchesCompletion && matchesSeason && matchesSource && matchesContent;
         }
 
         Scenarios.Where(Matches);
@@ -267,6 +354,7 @@ public partial class RouteDetailViewModel(
 
         var rows = scenarios.ConvertAll(CreateRow);
 
+        _rowsById = IndexRows(rows);
         Scenarios.Reset(rows);
         ScenarioCount = rows.Count;
         HasScenarioSources = rows.Exists(row => row.Origin.Source is not ContentSource.None);
@@ -274,13 +362,147 @@ public partial class RouteDetailViewModel(
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(ShowsNoMatches));
         LoadLocomotiveImages(rows);
+        CountMissingContent();
+        CheckAllContentCommand.Cancel();
+        CheckRequiredContentCommand.Execute(null);
     }
 
     private ScenarioRowViewModel CreateRow(Scenario scenario)
     {
         var origin = contentOrigins.ForScenario(scenario);
 
-        return new ScenarioRowViewModel(scenario, origin);
+        return new ScenarioRowViewModel(scenario, origin)
+        {
+            ContentStatus = _contentStatuses.GetValueOrDefault(scenario.Id),
+        };
+    }
+
+    private static Dictionary<string, ScenarioRowViewModel> IndexRows(List<ScenarioRowViewModel> rows)
+    {
+        var index = new Dictionary<string, ScenarioRowViewModel>(rows.Count, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var row in rows)
+        {
+            index.TryAdd(row.Scenario.Id, row);
+        }
+
+        return index;
+    }
+
+    // Runs on every visit: it reads only what loading the scenarios already parsed, so it costs no more file reads.
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task CheckRequiredContent(CancellationToken cancellationToken)
+    {
+        var scenarios = Scenarios.Source.Select(row => row.Scenario).ToList();
+
+        try
+        {
+            var statuses = await Task.Run(
+                () => contentService.CheckRequiredContent(scenarios, cancellationToken),
+                cancellationToken);
+
+            dispatcher.Post(() => ApplyRequiredContent(statuses, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            Log.Warning(exception, "Could not check the content of the scenarios on {Route}", Route.Name);
+        }
+    }
+
+    private void ApplyRequiredContent(List<ScenarioContentStatus> statuses, CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        foreach (var status in statuses)
+        {
+            var hasFullResult = _contentStatuses.TryGetValue(status.ScenarioId, out var existing)
+                && existing.Check is ScenarioContentCheck.Full;
+
+            if (!hasFullResult)
+            {
+                SetContentStatus(status);
+            }
+        }
+
+        CountMissingContent();
+
+        // Refiltering rebuilds the list, which would drop the selection when the filter isn't even on.
+        if (ShowsMissingContentOnly)
+        {
+            ApplyFilters();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCheckAllContent))]
+    private async Task CheckAllContent(CancellationToken cancellationToken)
+    {
+        var scenarios = Scenarios.Source.Select(row => row.Scenario).ToList();
+        var progress = new DispatchedProgress<ScenarioContentProgress>(
+            dispatcher,
+            value => ApplyContentProgress(value, cancellationToken));
+
+        CheckRequiredContentCommand.Cancel();
+        ContentCheckCompleted = 0;
+        ContentCheckTotal = scenarios.Count;
+
+        try
+        {
+            await Task.Run(
+                () => contentService.CheckAllContent(scenarios, progress, cancellationToken),
+                cancellationToken);
+
+            dispatcher.Post(() => HasCheckedAllContent = !cancellationToken.IsCancellationRequested);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Could not check the content of the scenarios on {Route}", Route.Name);
+        }
+    }
+
+    private void ApplyContentProgress(ScenarioContentProgress progress, CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var wasMissingContent = _rowsById.GetValueOrDefault(progress.Status.ScenarioId)?.HasMissingContent ?? false;
+
+        ContentCheckCompleted = Math.Max(ContentCheckCompleted, progress.Completed);
+        SetContentStatus(progress.Status);
+        CountMissingContent();
+
+        var visibilityChanged = ShowsMissingContentOnly && wasMissingContent != progress.Status.HasMissingContent;
+
+        if (visibilityChanged)
+        {
+            ApplyFilters();
+        }
+    }
+
+    private void SetContentStatus(ScenarioContentStatus status)
+    {
+        _contentStatuses[status.ScenarioId] = status;
+
+        if (_rowsById.TryGetValue(status.ScenarioId, out var row))
+        {
+            row.ContentStatus = status;
+        }
+    }
+
+    private void CountMissingContent()
+    {
+        MissingContentCount = Scenarios.Source.Count(row => row.HasMissingContent);
+        HasContentErrors = Scenarios.Source.Any(row => row.HasContentError);
     }
 
     private void OnPlayerInfoUpdated()
@@ -321,6 +543,54 @@ public partial class RouteDetailViewModel(
         launcher.OpenDirectory(SelectedScenario!.Scenario.BrowsableDirectoryPath);
     }
 
+    [RelayCommand(CanExecute = nameof(CanDuplicateScenario))]
+    private async Task DuplicateScenario()
+    {
+        var original = SelectedScenario!.Scenario;
+        var name = await dialogs.Show(new DuplicateScenarioViewModel(original));
+
+        if (name is null)
+        {
+            return;
+        }
+
+        await Loading.RunAsync(
+            Strings.duplicating_scenario.CurrentValue,
+            token => scenarioService.Duplicate(original, name, token),
+            ShowDuplicate,
+            allowRetry: false);
+    }
+
+    private void ShowDuplicate(Scenario copy)
+    {
+        var scenarios = Scenarios.Source
+            .Select(row => row.Scenario)
+            .Append(copy)
+            .OrderBy(scenario => scenario.Name)
+            .ToList();
+
+        ShowScenarios(scenarios);
+
+        var copyRow = Scenarios.Source.First(row => row.Scenario.Id == copy.Id);
+        var isCopyHidden = !Scenarios.Contains(copyRow);
+
+        if (isCopyHidden)
+        {
+            ClearFilters();
+        }
+
+        SelectedScenario = copyRow;
+    }
+
+    private void ClearFilters()
+    {
+        SearchTerm = null;
+        Completion = CompletionFilter.All;
+        Season = null;
+        Source = SourceFilter.All;
+        ShowsMissingContentOnly = false;
+    }
+
     [RelayCommand]
     private void ViewOnSteam()
     {
@@ -342,6 +612,29 @@ public partial class RouteDetailViewModel(
         return routeActions.ReplaceTrack(Route, Loading);
     }
 
+    // The list is read again after a change, since a replaced lead vehicle changes a scenario's locomotive.
+    [RelayCommand(CanExecute = nameof(CanReplaceVehicle))]
+    private async Task ReplaceVehicle()
+    {
+        var scenarios = Scenarios.Source.Select(row => row.Scenario).ToList();
+        var outcome = await routeActions.ReplaceVehicle(Route, scenarios, Loading);
+
+        if (outcome is null)
+        {
+            return;
+        }
+
+        if (outcome.ChangedScenarios > 0)
+        {
+            await LoadScenarios();
+        }
+
+        if (outcome.FailureText is {} failure)
+        {
+            Loading.ShowError(failure);
+        }
+    }
+
     [RelayCommand]
     private Task EditRouteDetails()
     {
@@ -358,6 +651,12 @@ public partial class RouteDetailViewModel(
     private Task CheckAssets()
     {
         return routeActions.CheckAssets(Route);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private Task RestoreBackup()
+    {
+        return routeActions.RestoreBackup(Route, Loading);
     }
 
     private void LoadLocomotiveImages(List<ScenarioRowViewModel> rows)

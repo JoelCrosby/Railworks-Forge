@@ -32,7 +32,7 @@ public class ScenarioConsist : Consist
 
     public float? Mass { get; init; }
 
-    public static ScenarioConsist ParseConsist(IDocument document, Blueprint blueprint)
+    public static ScenarioConsist ParseConsist(IDocument document, Blueprint blueprint, Blueprint? reskin = null)
     {
         var el = document.DocumentElement;
 
@@ -71,6 +71,10 @@ public class ScenarioConsist : Consist
             CargoComponents = cargoComponents,
             NumberingListPath = numberList,
             Mass = mass,
+            IsReskin = reskin is not null,
+            ReskinBlueprintId = reskin?.BlueprintId,
+            ReskinBlueprintSetIdProvider = reskin?.BlueprintSetIdProvider,
+            ReskinBlueprintSetIdProduct = reskin?.BlueprintSetIdProduct,
             SearchIndex = $"{consist.LocomotiveName} {consist.LocoAuthor} {consist.LocoClass} {consist.ServiceName}".ToLowerInvariant(),
             Vehicles = consist.Vehicles,
         };

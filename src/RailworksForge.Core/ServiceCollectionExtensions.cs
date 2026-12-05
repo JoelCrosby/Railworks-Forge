@@ -24,6 +24,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<AssetImageService>();
         services.AddSingleton<IScenarioDatabaseService, ScenarioDatabaseService>();
         services.AddSingleton<IScenarioService, ScenarioService>();
+        services.AddSingleton<IScenarioContentService, ScenarioContentService>();
+        services.AddSingleton<IRouteVehicleService, RouteVehicleService>();
         services.AddSingleton<IRouteService, RouteService>();
         services.AddSingleton<ITrackService, TrackService>();
         services.AddSingleton<IRouteAssetCheckService, RouteAssetCheckService>();

@@ -216,6 +216,7 @@
                             <Separator />
                             <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_open_folder}}" Command="{Binding OpenFolderCommand}" />
                             <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_search_web}}" Command="{Binding SearchWebCommand}" />
+                            <MenuItem Header="{echoes:Translate {x:Static translations:Strings.view_on_steam}}" Command="{Binding ViewOnSteamCommand}" />
                         </ContextMenu>
                     </DataGrid.ContextMenu>
 
@@ -244,6 +245,10 @@
 
                         <DockPanel Margin="16" IsVisible="{Binding HasSelectedAsset}">
                             <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+                                <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding ViewOnSteamCommand}"
+                                        IsVisible="{Binding SelectedAsset.HasSteamPage, FallbackValue=False}">
+                                    <components:IconLabel Icon="ExternalLink" Text="{echoes:Translate {x:Static translations:Strings.view_on_steam}}" />
+                                </Button>
                                 <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding CopyAllFieldsCommand}">
                                     <components:IconLabel Icon="Copy" Text="{echoes:Translate {x:Static translations:Strings.asset_check_copy_all_fields}}" />
                                 </Button>
@@ -276,6 +281,19 @@
                                                     <components:LucideIcon Icon="Copy" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
                                                 </Button>
                                                 <SelectableTextBlock Classes="mono" Text="{Binding SelectedAsset.ProductName}" />
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="4" IsVisible="{Binding SelectedAsset.HasSteamPage, FallbackValue=False}">
+                                        <TextBlock Classes="group-label" Text="{echoes:Translate {x:Static translations:Strings.asset_check_steam_add_on}}" />
+                                        <Border Classes="field-value">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Classes="ghost icon" Command="{Binding CopyFieldCommand}" CommandParameter="{Binding SelectedAsset.SteamWebUrl}"
+                                                        ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.asset_check_copy_steam_link}}">
+                                                    <components:LucideIcon Icon="Link" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
+                                                </Button>
+                                                <SelectableTextBlock TextWrapping="Wrap" Text="{Binding SelectedAsset.SteamAddOnName}" />
                                             </DockPanel>
                                         </Border>
                                     </StackPanel>

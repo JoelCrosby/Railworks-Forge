@@ -1,20 +1,39 @@
-Railworks Forge installs `.rwp` and `.rpk` packages into the RailWorks folder.
+Railworks Forge installs `.rwp` and `.rpk` packages into the RailWorks folder, and uninstalls packages recorded in its `PackageInfo` folder.
 
 ## Install a package
 
-1. Open the **Tools** menu and select **Install Package…**.
-2. Choose one or more `.rwp` or `.rpk` files.
+1. Close Train Simulator.
+2. Open the **Tools** menu and select **Install Package…**.
+3. Choose one or more `.rwp` or `.rpk` files.
+4. Check the **Install packages** window. For each package it shows the author, how many files it writes and how many existing files it replaces, with their total size. Select **Files it replaces** to list them.
+5. Leave **Back up the files it replaces** selected to keep a copy of the files the package overwrites.
+6. Select **Install**.
 
-There is no confirmation step, and installing does not make a [backup](/docs/backups).
+A package that `PackageInfo` already has a record of is marked **Already installed** and is skipped.
 
 ## What installing does
 
+- Backs up the existing files the package replaces, when **Back up the files it replaces** is selected. See [Backups](/docs/backups).
 - Extracts the package into the RailWorks folder, overwriting existing files.
 - Deletes every `Blueprints.pak` file in `Assets`, so the game rebuilds them.
 - Writes the package's route and scenario properties into the matching folders.
 - Records the installed files in `PackageInfo/<package>.pi`.
 
+## Uninstall a package
+
+1. Close Train Simulator.
+2. Open the **Tools** menu and select **Uninstall Package…**.
+3. Select the package. The list holds every package recorded in `PackageInfo`, whether it was installed by Railworks Forge or by the game's package utility. **Replaced files backed up** marks a package whose replaced files can be put back.
+4. Select **Uninstall**, then confirm.
+
+## What uninstalling does
+
+- Deletes each file listed in the package's record, except files that another installed package also lists.
+- Removes folders that the deletion leaves empty.
+- Puts back the files the package replaced, from the backup made when it was installed. The backup is then deleted.
+- Deletes the package's record and every `Blueprints.pak` file in `Assets`.
+
 <Callout tone="warning">
-  Existing files are overwritten without a backup. A package is skipped if `PackageInfo` already has
-  a record of it, with the message "Package … is already installed, aborting."
+  Uninstalling cannot be undone. A package installed without a backup, or by the game's package
+  utility, leaves the files it replaced deleted.
 </Callout>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Routes;
 using RailworksForge.Translations;
 
@@ -16,6 +17,8 @@ public sealed class MissingProduct
     public required string Product { get; init; }
 
     public required MissingAssetReason Reason { get; init; }
+
+    public required ContentOrigin Origin { get; init; }
 
     public int MissingCount { get; set; }
 
@@ -52,6 +55,19 @@ public sealed class MissingAssetItem(MissingAsset asset, MissingProduct product)
 
     public string StatusText => GetStatusText(Reason);
 
+    public bool HasSteamPage => ProductGroup.Origin.SteamUrl is not null;
+
+    public string? SteamUrl => ProductGroup.Origin.SteamUrl;
+
+    public string? SteamWebUrl => ProductGroup.Origin.SteamWebUrl;
+
+    public string? SteamAddOnName => ProductGroup.Origin switch
+    {
+        { SteamAppId: null } => null,
+        { Title: {} title } => title,
+        { SteamAppId: {} appId } => string.Format(Strings.source_dlc_tooltip.CurrentValue, appId),
+    };
+
     public string ProductGroupLabel => string.Format(
         Strings.missing_asset_group.CurrentValue,
         ProductGroup.Provider,
@@ -62,8 +78,28 @@ public sealed class MissingAssetItem(MissingAsset asset, MissingProduct product)
     public string RouteFileCountText => string.Format(Strings.missing_asset_route_files.CurrentValue, RouteFileCount);
 
     public string Explanation => IsProductNotInstalled
-        ? string.Format(Strings.missing_asset_not_installed_hint.CurrentValue, ProductPath, ProductGroup.MissingCount)
+        ? NotInstalledExplanation
         : Strings.missing_asset_file_missing_hint.CurrentValue;
+
+    private string NotInstalledExplanation
+    {
+        get
+        {
+            var explanation = string.Format(
+                Strings.missing_asset_not_installed_hint.CurrentValue,
+                ProductPath,
+                ProductGroup.MissingCount);
+
+            if (SteamAddOnName is not {} addOn)
+            {
+                return explanation;
+            }
+
+            var steamHint = string.Format(Strings.missing_asset_steam_hint.CurrentValue, addOn);
+
+            return $"{explanation} {steamHint}";
+        }
+    }
 
     public string SearchIndex { get; } = CreateSearchIndex(asset);
 
@@ -84,6 +120,7 @@ public sealed class MissingAssetItem(MissingAsset asset, MissingProduct product)
                     Provider = blueprint.BlueprintSetIdProvider,
                     Product = blueprint.BlueprintSetIdProduct,
                     Reason = asset.Reason,
+                    Origin = asset.Origin,
                 };
 
                 products[productKey] = product;

@@ -13,4 +13,6 @@ public record InstallProgress
     public int FileCount { get; init; }
 
     public required bool IsLoading { get; init; }
+
+    public UninstallResult? UninstallResult { get; init; }
 }

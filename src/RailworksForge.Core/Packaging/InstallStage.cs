@@ -7,4 +7,7 @@ public enum InstallStage
     Scanning,
     ClearingCache,
     Installed,
+    BackingUp,
+    Uninstalling,
+    Uninstalled,
 }

@@ -4,6 +4,7 @@ using Avalonia.Collections;
 
 using NSubstitute;
 
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Routes;
 using RailworksForge.Reports;
 using RailworksForge.Services;
@@ -150,6 +151,52 @@ public class CheckAssetsViewModelTests
         dialog.SearchWebCommand.Execute(null);
 
         _launcher.Received(1).OpenUri("https://duckduckgo.com/?q=Train%20Simulator%20RSC%20ECMLNorth");
+    }
+
+    [Fact]
+    public async Task ViewOnSteam_OpensTheStorePageOfTheAddOnThatShipsTheProduct()
+    {
+        var onSteam = _canopy with { Origin = SteamAddOn(222634, "East Coast Main Line North") };
+        var dialog = CreateDialog(TestData.AssetCheckResult(onSteam));
+        await dialog.Activate();
+
+        dialog.ViewOnSteamCommand.Execute(null);
+
+        var hint = string.Format(Strings.missing_asset_steam_hint.CurrentValue, "East Coast Main Line North");
+
+        _launcher.Received(1).OpenUri("steam://store/222634");
+        Assert.True(dialog.SelectedAsset!.HasSteamPage);
+        Assert.Equal("East Coast Main Line North", dialog.SelectedAsset.SteamAddOnName);
+        Assert.Equal("https://store.steampowered.com/app/222634/", dialog.SelectedAsset.SteamWebUrl);
+        Assert.EndsWith(hint, dialog.SelectedAsset.Explanation);
+    }
+
+    [Fact]
+    public async Task ViewOnSteam_IsUnavailableForProductsTheDlcListDoesNotName()
+    {
+        var dialog = CreateDialog(TestData.AssetCheckResult(_canopy));
+        await dialog.Activate();
+
+        Assert.False(dialog.ViewOnSteamCommand.CanExecute(null));
+        Assert.False(dialog.SelectedAsset!.HasSteamPage);
+        Assert.DoesNotContain(Strings.missing_asset_steam_hint.CurrentValue[..10], dialog.SelectedAsset.Explanation);
+    }
+
+    [Fact]
+    public async Task SteamAddOnWithoutATitle_IsNamedByItsAppId()
+    {
+        var onSteam = _canopy with { Origin = SteamAddOn(222634, title: null) };
+        var dialog = CreateDialog(TestData.AssetCheckResult(onSteam));
+        await dialog.Activate();
+
+        var tooltip = string.Format(Strings.source_dlc_tooltip.CurrentValue, 222634);
+
+        Assert.Equal(tooltip, dialog.SelectedAsset!.SteamAddOnName);
+    }
+
+    private static ContentOrigin SteamAddOn(int appId, string? title)
+    {
+        return ContentOrigin.FromDlc(new SteamAddOn(appId, title));
     }
 
     [Fact]

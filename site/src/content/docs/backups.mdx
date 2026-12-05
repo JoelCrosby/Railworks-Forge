@@ -1,4 +1,4 @@
-Railworks Forge makes a backup before it saves an edit to scenario or route files.
+Railworks Forge makes a backup before it saves an edit to scenario or route files, and can restore any backup it has made.
 
 ## What is backed up
 
@@ -6,16 +6,41 @@ Railworks Forge makes a backup before it saves an edit to scenario or route file
 | ------------------------------------------- | ----------------------------------------------- |
 | Saving a scenario                           | The whole scenario folder                       |
 | Convert .xml to .bin from the scenario page | The whole scenario folder                       |
+| Convert .xml to .bin… from the Tools menu   | The `.bin` file it replaces (see below)         |
 | Edit route details                          | `RouteProperties.xml` and `Networks/Tracks.bin` |
 | Replace track                               | `RouteProperties.xml` and `Networks/Tracks.bin` |
+| Install Package…, with the backup selected  | The existing files the package replaces         |
 | Change route image                          | The route image                                 |
+| Restoring a backup                          | The files the restore replaces                  |
 
-Only loose files are backed up. Scenarios and routes that are still packed in `.ap` archives keep their original archive, which Railworks Forge does not change.
+Railworks Forge does not change `.ap` archives. Changes to a packed scenario are saved as loose files beside the archive, which the game uses in place of the packed ones. Each backup of a packed scenario also includes the files from the archive that have no loose copy yet, so restoring the earliest backup puts the original scenario back.
 
-These actions make **no** backup:
+**Convert .xml to .bin…** from the **Tools** menu backs up the existing `.bin` file before replacing it:
 
-- **Convert .xml to .bin…** from the **Tools** menu.
-- **Install Package…**.
+- For a file in a scenario folder, the whole scenario folder is backed up with that scenario's backups.
+- For any other file in a route folder, the file is backed up with that route's backups.
+- For a file outside the `Routes` folder, the file is backed up in `backups/files/<file name>/`.
+
+**Install Package…** backs up the files a package replaces when **Back up the files it replaces** is selected. These backups are not listed in **Restore backup**. **Uninstall Package…** puts the files back and then deletes the backup. See [Installing packages](/docs/installing-packages).
+
+## Restoring a backup
+
+1. Close Train Simulator.
+2. Select **Restore backup…**:
+   - For a scenario, in the **More** menu on the [scenario page](/docs/scenarios).
+   - For a route, in the **Route tools** menu on the [route page](/docs/route-page), or in the route's right-click menu on the **Routes** page.
+3. Select a backup. Each backup shows when it was made, the action that made it and the files it holds. The newest backup is selected first.
+4. Select **Restore**.
+
+Restoring copies every file in the backup back into the scenario or route folder. Files added since the backup was made are kept.
+
+Before restoring, Railworks Forge backs up the files the restore will replace. That backup is listed as **Before a restore**, so a restore can be undone by restoring it.
+
+After a scenario is restored, Railworks Forge deletes the game's `RVDBCache.bin` and `TMCache.dat` caches, as it does after saving a scenario.
+
+A scenario with unsaved changes cannot be restored. Save or discard the changes first.
+
+Backups made by earlier versions of Railworks Forge are listed as **Backup**, without the action that made them.
 
 ## Where backups are stored
 
@@ -25,13 +50,9 @@ Backups are zip files in the `backups` folder inside the [settings folder](/docs
 | --------- | ---------------------------------- |
 | Scenarios | `backups/scenarios/<scenario ID>/` |
 | Routes    | `backups/routes/<route ID>/`       |
+| Files     | `backups/files/<file name>/`       |
+| Packages  | `backups/packages/<package name>/` |
 
-Each file is named `backup-<date>_<time>-<code>.zip`, with the time in UTC. **Open Backups Folder** in the **More** menu on a [scenario page](/docs/scenarios) opens that scenario's backups.
+Each file is named `backup-<date>_<time>-<code>.zip`, with the time in UTC. **Open Backups Folder** in the **More** menu on a [scenario page](/docs/scenarios), and in the **Restore backup** window, opens the backups folder.
 
-## Restoring a backup
-
-There is no restore command, except **Restore original** for route images. To restore a backup:
-
-1. Close Train Simulator.
-2. Open the backup zip file.
-3. Copy its files over the scenario or route folder in the RailWorks folder.
+Backups of files outside the `Routes` folder are not listed in Railworks Forge. To restore one, open its zip file and copy the file back.

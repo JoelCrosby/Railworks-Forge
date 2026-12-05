@@ -3,6 +3,7 @@ using System.Diagnostics;
 
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
+using RailworksForge.Core.Content;
 
 namespace RailworksForge.Core.Routes;
 
@@ -23,7 +24,7 @@ public record AssetCheckProgress
     public required int Total { get; init; }
 }
 
-public class RouteAssetCheckService : IRouteAssetCheckService
+public class RouteAssetCheckService(IContentOriginService origins) : IRouteAssetCheckService
 {
     private const int MaxParallelReads = 4;
 
@@ -40,7 +41,7 @@ public class RouteAssetCheckService : IRouteAssetCheckService
 
         var binFiles = GetRouteBinFiles(route);
         var placements = await ReadBlueprintsFromBinaries(binFiles, progress, cancellationToken);
-        var missing = GetMissingAssets(placements, progress, cancellationToken);
+        var missing = GetMissingAssets(placements, origins, progress, cancellationToken);
 
         return new RouteAssetCheckResult
         {
@@ -120,6 +121,7 @@ public class RouteAssetCheckService : IRouteAssetCheckService
 
     internal static List<MissingAsset> GetMissingAssets(
         List<BlueprintPlacement> placements,
+        IContentOriginService origins,
         IProgress<AssetCheckProgress> progress,
         CancellationToken cancellationToken)
     {
@@ -140,12 +142,14 @@ public class RouteAssetCheckService : IRouteAssetCheckService
                 var reason = isProductInstalled
                     ? MissingAssetReason.FileMissing
                     : MissingAssetReason.ProductNotInstalled;
+                var origin = origins.ForProduct(blueprint.BlueprintSetIdProvider, blueprint.BlueprintSetIdProduct);
 
                 notFound.Add(new MissingAsset
                 {
                     Blueprint = blueprint,
                     Reason = reason,
                     RouteFileCount = routeFileCount,
+                    Origin = origin,
                 });
             }
 

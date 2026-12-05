@@ -9,21 +9,46 @@ Filter the list with:
 - **All**, **Not completed** or **Completed**. Failed scenarios are listed under **Not completed**.
 - **Spring**, **Summer**, **Autumn** and **Winter**.
 - **DLC**, **Workshop** and **Other**, when at least one scenario has a known source.
+- **Missing content**, when at least one scenario uses content that is not installed.
 
-Double-click a scenario to open its [scenario page](/docs/scenarios). Right-click a scenario to copy its name or open its folder.
+Double-click a scenario to open its [scenario page](/docs/scenarios). Right-click a scenario to copy its name, open its folder, or [duplicate it](/docs/scenarios#duplicating-a-scenario).
+
+## Missing content
+
+A warning sign next to a scenario's name means it uses content that is not installed. Hover over the sign to see which products are not installed, with the Steam add-on that includes each one where the game's DLC list names it, and which files are missing from installed products. The number of scenarios with missing content is shown at the top of the page; select it to show only those scenarios.
+
+When the page opens, each scenario is checked against the products it lists as required and the locomotive of each service. **Check scenarios** checks every vehicle and object each scenario places, which finds missing wagons, repaints and scenery. It takes a few seconds on routes with many scenarios, and the list updates as each scenario is checked.
+
+The results are not saved. Open the page again, or select **Check scenarios** again, to check content installed or removed since.
 
 ## Route actions
 
 - **Check assets** runs an [asset check](/docs/asset-checks) for the route.
+- **Check scenarios** checks every vehicle and object in the route's scenarios. See [Missing content](#missing-content).
 - The **Route tools** menu contains:
   - **Open in Explorer** and **View on Steam**.
   - **Edit route details…** changes the route's text, such as its name, in each of the game's languages. Changes are saved with **Save route**.
   - **Change route image…** replaces the image shown in the game and in Railworks Forge. **Restore original** puts the original image back.
   - **Replace track…** opens [Replacing track](/docs/replacing-track).
+  - **Restore backup…** puts back the route files from an earlier [backup](/docs/backups#restoring-a-backup).
+  - **Replace vehicle in scenarios…** replaces a rail vehicle in many of the route's scenarios at once. See [Replacing a vehicle in scenarios](#replacing-a-vehicle-in-scenarios).
 
 Each change to the route's files makes a [backup](/docs/backups) first.
 
-<Callout tone="warning">
-  A game update, verifying the game files in Steam, or an update to a Workshop item can undo changes
-  to DLC and Workshop routes.
+## Replacing a vehicle in scenarios
+
+**Replace vehicle in scenarios…** in the **Route tools** menu lists every rail vehicle used in the route's scenarios, with the number of vehicles and scenarios that use it. Vehicles that are not installed are listed first and marked with an orange dot.
+
+1. Select the vehicle to replace. Use the filter box to find it by name, provider, product or blueprint.
+2. Search the installed rolling stock and select the replacement. The search uses the vehicle index of the [vehicle library](/docs/editing-trains#vehicle-library), so build the index there first if the search finds nothing.
+3. Under **In these scenarios**, clear any scenario that should keep the vehicle. **Select all** and **Select none** change every scenario at once.
+4. Select **Replace Vehicle** and confirm.
+
+Every vehicle with that blueprint in the chosen scenarios is replaced, and each vehicle keeps its position and direction in its train. When the replaced vehicle leads a service, the service's locomotive changes too. Each scenario is [backed up](/docs/backups) before it is saved, and can be put back with **Restore backup…** on its [scenario page](/docs/scenarios).
+
+A scenario that cannot be changed, for example because it was changed on disk during the replacement, is left as it was. The scenarios that could not be changed are listed when the replacement finishes. Leaving the route page stops the replacement once the scenario being saved is finished, and a message shows how many scenarios were already changed. Quick Drive templates have no trains of their own and are not listed.
+
+A game update, verifying the game files in Steam, or an update to a Workshop item can undo changes
+to DLC and Workshop routes.
+
 </Callout>

@@ -55,6 +55,8 @@
                     <Button>
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.duplicate_scenario}}" Command="{Binding DuplicateScenarioCommand}" />
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.restore_backup}}" Command="{Binding RestoreBackupCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_backups_folder}}" Command="{Binding OpenBackupsFolderCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.view_on_steam}}"
                                           Command="{Binding ViewOnSteamCommand}"
@@ -111,6 +113,9 @@
                         </Button>
                         <Button Classes="small primary" Command="{Binding ReplaceConsistCommand}">
                             <components:IconLabel Icon="Repeat" Text="{echoes:Translate {x:Static translations:Strings.replace_consist_action}}" />
+                        </Button>
+                        <Button Classes="small" Command="{Binding ReplaceWithPresetCommand}">
+                            <components:IconLabel Icon="Bookmark" Text="{echoes:Translate {x:Static translations:Strings.replace_with_preset}}" />
                         </Button>
                         <Button Classes="small" Command="{Binding SaveConsistCommand}">
                             <components:IconLabel Icon="Save" Text="{echoes:Translate {x:Static translations:Strings.save_as_preset}}" />
@@ -198,6 +203,7 @@
                             <ContextMenu>
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_details}}" Command="{Binding OpenServiceCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.replace_with_quick_drive_consist}}" Command="{Binding ReplaceConsistCommand}" />
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.replace_with_preset}}" Command="{Binding ReplaceWithPresetCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.save_as_preset}}" Command="{Binding SaveConsistCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.delete_service}}" Command="{Binding DeleteConsistCommand}" />
                             </ContextMenu>

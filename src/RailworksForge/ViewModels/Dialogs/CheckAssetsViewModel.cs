@@ -85,6 +85,7 @@ public partial class CheckAssetsViewModel : DialogViewModel
     [NotifyCanExecuteChangedFor(nameof(CopyAllFieldsCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenFolderCommand))]
     [NotifyCanExecuteChangedFor(nameof(SearchWebCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ViewOnSteamCommand))]
     public partial MissingAssetItem? SelectedAsset { get; set; }
 
     [ObservableProperty]
@@ -115,6 +116,8 @@ public partial class CheckAssetsViewModel : DialogViewModel
     public bool IsAllFound => Result is { Missing.Count: 0 };
 
     public bool HasSelectedAsset => SelectedAsset is not null;
+
+    private bool SelectedAssetHasSteamPage => SelectedAsset is { HasSteamPage: true };
 
     public bool HasSelection => SelectedAssets.Count > 0;
 
@@ -383,6 +386,12 @@ public partial class CheckAssetsViewModel : DialogViewModel
         var query = Uri.EscapeDataString($"Train Simulator {asset.Provider} {asset.Product}");
 
         _launcher.OpenUri($"https://duckduckgo.com/?q={query}");
+    }
+
+    [RelayCommand(CanExecute = nameof(SelectedAssetHasSteamPage))]
+    private void ViewOnSteam()
+    {
+        _launcher.OpenUri(SelectedAsset!.SteamUrl!);
     }
 
     private List<MissingAssetItem> GetVisibleInGridOrder()

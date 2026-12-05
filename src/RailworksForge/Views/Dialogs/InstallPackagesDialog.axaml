@@ -1,0 +1,87 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+        xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
+        xmlns:design="using:RailworksForge.DesignData"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:RailworksForge.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="480"
+        x:Class="RailworksForge.Views.Dialogs.InstallPackagesDialog"
+        x:DataType="vm:InstallPackagesViewModel"
+        Width="640"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Title="{echoes:Translate {x:Static translations:Strings.install_packages_title}}">
+
+    <Design.DataContext>
+        <x:Static Member="design:DesignViewModels.InstallPackages" />
+    </Design.DataContext>
+
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding DismissCommand}" />
+    </Window.KeyBindings>
+
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="24,20,24,12" Spacing="2">
+            <TextBlock Classes="heading" Text="{echoes:Translate {x:Static translations:Strings.install_packages_heading}}" />
+            <TextBlock Classes="muted caption" TextWrapping="Wrap" Text="{echoes:Translate {x:Static translations:Strings.install_packages_hint}}" />
+        </StackPanel>
+
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="24,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding DismissCommand}" Content="{echoes:Translate {x:Static translations:Strings.cancel}}" />
+                    <Button Classes="primary" IsDefault="True" Command="{Binding InstallCommand}"
+                            Content="{echoes:Translate {x:Static translations:Strings.install}}" />
+                </StackPanel>
+                <CheckBox IsVisible="{Binding ReplacesFiles}" IsChecked="{Binding BackUpReplacedFiles}"
+                          Content="{echoes:Translate {x:Static translations:Strings.back_up_replaced_files}}" />
+            </DockPanel>
+        </Border>
+
+        <StackPanel Margin="24,0,24,20" Spacing="14">
+            <Border Classes="warning-notice">
+                <TextBlock Text="{echoes:Translate {x:Static translations:Strings.install_packages_notice}}" />
+            </Border>
+
+            <ScrollViewer MaxHeight="360">
+                <ItemsControl ItemsSource="{Binding Packages}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PackagePreviewViewModel">
+                            <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="muted caption" Text="{Binding AuthorText}" />
+                                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding StatusText}" />
+                                    <Expander IsVisible="{Binding ReplacesFiles}" Margin="0,6,0,0" HorizontalAlignment="Stretch"
+                                              Header="{echoes:Translate {x:Static translations:Strings.show_replaced_files}}">
+                                        <StackPanel Spacing="2">
+                                            <ItemsControl ItemsSource="{Binding ListedReplacedFiles}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <TextBlock Classes="muted caption" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="muted caption" IsVisible="{Binding HasUnlistedReplacedFiles}"
+                                                       Text="{Binding UnlistedReplacedFilesText}" />
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+    </DockPanel>
+
+</Window>

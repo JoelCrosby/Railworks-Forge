@@ -4,37 +4,44 @@ using RailworksForge.Xml;
 
 namespace RailworksForge.Core.Routes;
 
+internal sealed record PlacingElements(Func<string, bool> IsPlacing, string XmlSelector);
+
 // Reads straight from the SERZ binary rather than converting to XML, since tiles are mostly numbers that would all be
 // formatted as text only to be thrown away, which is around thirty times slower.
 internal static class PlacedBlueprintReader
 {
     private const string BlueprintIdName = "iBlueprintLibrary::cAbsoluteBlueprintID";
 
-    private const string PlacedBlueprintSelector =
-        "cDynamicEntity iBlueprintLibrary-cAbsoluteBlueprintID, "
-        + "Network-cSectionGenericProperties iBlueprintLibrary-cAbsoluteBlueprintID";
-
     // Scenery tiles reference blueprints from dynamic entities; track, road and loft networks from section properties.
-    private static bool IsPlacingElement(string name)
-    {
-        return name is "cDynamicEntity" or "Network::cSectionGenericProperties";
-    }
+    public static readonly PlacingElements Route = new(
+        static name => name is "cDynamicEntity" or "Network::cSectionGenericProperties",
+        "cDynamicEntity iBlueprintLibrary-cAbsoluteBlueprintID, Network-cSectionGenericProperties iBlueprintLibrary-cAbsoluteBlueprintID");
+
+    // A scenario's rail vehicles, and their reskins, are in its consists; objects it places are dynamic entities.
+    public static readonly PlacingElements Scenario = new(
+        static name => name is "cConsist" or "cDynamicEntity",
+        "cConsist iBlueprintLibrary-cAbsoluteBlueprintID, cDynamicEntity iBlueprintLibrary-cAbsoluteBlueprintID");
 
     public static HashSet<Blueprint> Read(byte[] data)
     {
+        return Read(data, Route);
+    }
+
+    public static HashSet<Blueprint> Read(byte[] data, PlacingElements placing)
+    {
         var isSerz = data.AsSpan().StartsWith("SERZ"u8);
 
-        return isSerz ? ReadSerz(data) : ReadXml(data);
+        return isSerz ? ReadSerz(data, placing) : ReadXml(data, placing);
     }
 
     // Some routes ship tiles saved as XML text under a .bin name, which the game loads all the same.
-    private static HashSet<Blueprint> ReadXml(byte[] data)
+    private static HashSet<Blueprint> ReadXml(byte[] data, PlacingElements placing)
     {
         using var stream = new MemoryStream(data, writable: false);
         var document = XmlDocuments.Parse(stream);
         var blueprints = new HashSet<Blueprint>();
 
-        foreach (var element in document.QuerySelectorAll(PlacedBlueprintSelector))
+        foreach (var element in document.QuerySelectorAll(placing.XmlSelector))
         {
             var blueprintId = element.SelectTextContent("BlueprintID");
 
@@ -54,7 +61,7 @@ internal static class PlacedBlueprintReader
         return blueprints;
     }
 
-    private static HashSet<Blueprint> ReadSerz(byte[] data)
+    private static HashSet<Blueprint> ReadSerz(byte[] data, PlacingElements placing)
     {
         var reader = new SerzReader(data);
         var blueprints = new HashSet<Blueprint>();
@@ -74,7 +81,7 @@ internal static class PlacedBlueprintReader
                 case SerzNodeKind.Open:
                     depth++;
 
-                    if (IsPlacingElement(reader.Name))
+                    if (placing.IsPlacing(reader.Name))
                     {
                         openPlacingElements++;
                     }
@@ -111,7 +118,7 @@ internal static class PlacedBlueprintReader
                         blueprintDepth = -1;
                     }
 
-                    if (IsPlacingElement(reader.Name))
+                    if (placing.IsPlacing(reader.Name))
                     {
                         openPlacingElements--;
                     }

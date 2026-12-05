@@ -87,12 +87,40 @@
                         </Button>
                     </Panel>
                     <components:Badge Content="{Binding Route.PackagingType, Converter={x:Static converters:ValueConverters.PackagingTypeConverter}}" />
+                    <Panel>
+                        <components:Badge IsVisible="{Binding CheckAllContentCommand.IsRunning}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <components:LoadingSpinner Width="12" Height="12" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding ContentCheckProgressText}" />
+                            </StackPanel>
+                        </components:Badge>
+                        <Panel IsVisible="{Binding !CheckAllContentCommand.IsRunning}">
+                            <Button Classes="badge-button"
+                                    IsVisible="{Binding HasMissingContent}"
+                                    Command="{Binding ToggleMissingContentCommand}"
+                                    ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.filter_missing_content}}">
+                                <components:Badge Classes="warning">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <components:LucideIcon Icon="TriangleAlert" Width="12" Height="12" StrokeThickness="2" VerticalAlignment="Center" StrokeBrush="{DynamicResource WarningForegroundBrush}" />
+                                        <TextBlock Text="{Binding MissingContentText}" />
+                                    </StackPanel>
+                                </components:Badge>
+                            </Button>
+                            <components:Badge Classes="success"
+                                              IsVisible="{Binding ShowsAllContentInstalled}"
+                                              Content="{echoes:Translate {x:Static translations:Strings.content_all_installed}}" />
+                        </Panel>
+                    </Panel>
                 </WrapPanel>
             </components:PageHeader.Badges>
             <components:PageHeader.Actions>
                 <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding Loading.IsIdle}">
                     <Button Command="{Binding CheckAssetsCommand}">
                         <components:IconLabel Icon="ListChecks" Text="{echoes:Translate {x:Static translations:Strings.check_assets}}" />
+                    </Button>
+                    <Button Command="{Binding CheckAllContentCommand}"
+                            ToolTip.Tip="{echoes:Translate {x:Static translations:Strings.check_scenarios_hint}}">
+                        <components:IconLabel Icon="PackageSearch" Text="{echoes:Translate {x:Static translations:Strings.check_scenarios}}" />
                     </Button>
                     <Button>
                         <Button.Flyout>
@@ -109,9 +137,14 @@
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.changes_route_files}}" IsEnabled="False" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.edit_route_details}}" Command="{Binding EditRouteDetailsCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.change_route_image}}" Command="{Binding ChangeRouteImageCommand}" />
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.restore_backup}}" Command="{Binding RestoreBackupCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.replace_track_action}}"
                                           Foreground="{DynamicResource WarningTextBrush}"
                                           Command="{Binding ReplaceTrackCommand}" />
+                                <Separator />
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.changes_scenario_files}}" IsEnabled="False" />
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.replace_vehicle_action}}"
+                                          Command="{Binding ReplaceVehicleCommand}" />
                             </MenuFlyout>
                         </Button.Flyout>
                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -160,6 +193,12 @@
                     IsVisible="{Binding HasScenarioSources}"
                     Command="{Binding ToggleSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Other}"
                     Content="{echoes:Translate {x:Static translations:Strings.source_other}}" />
+            <Border Width="1" Height="20" Margin="6,0" VerticalAlignment="Center" Background="{DynamicResource DividerBrush}"
+                    IsVisible="{Binding HasMissingContent}" />
+            <Button Classes="chip" Classes.on="{Binding ShowsMissingContentOnly}"
+                    IsVisible="{Binding HasMissingContent}"
+                    Command="{Binding ToggleMissingContentCommand}"
+                    Content="{echoes:Translate {x:Static translations:Strings.filter_missing_content}}" />
         </WrapPanel>
 
         <Border Classes="card" Margin="24,0,24,16">
@@ -217,6 +256,16 @@
                                                 </Viewbox>
                                             </Panel>
                                             <TextBlock VerticalAlignment="Center" Text="{Binding Scenario.Name}" />
+                                            <Viewbox Classes="inline-icon warning"
+                                                     IsVisible="{Binding HasMissingContent}"
+                                                     ToolTip.Tip="{Binding ContentStatus, Converter={x:Static converters:ValueConverters.ScenarioContentTooltipConverter}}">
+                                                <components:LucideIcon Icon="TriangleAlert" />
+                                            </Viewbox>
+                                            <Viewbox Classes="inline-icon"
+                                                     IsVisible="{Binding HasContentError}"
+                                                     ToolTip.Tip="{Binding ContentStatus, Converter={x:Static converters:ValueConverters.ScenarioContentTooltipConverter}}">
+                                                <components:LucideIcon Icon="CircleQuestionMark" />
+                                            </Viewbox>
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -305,6 +354,8 @@
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.details}}" Command="{Binding OpenScenarioCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.copy}}" Command="{Binding CopyScenarioNameCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_in_explorer}}" Command="{Binding OpenScenarioInExplorerCommand}"  />
+                                <Separator />
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.duplicate_scenario}}" Command="{Binding DuplicateScenarioCommand}" />
                             </ContextMenu>
                         </DataGrid.ContextMenu>
                     </DataGrid>

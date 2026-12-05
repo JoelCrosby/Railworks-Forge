@@ -32,8 +32,9 @@ public enum AssetReportColumns
     BlueprintId = 8,
     ExpectedPath = 16,
     RouteFileCount = 32,
+    SteamPage = 64,
     Default = Status | Provider | Product | BlueprintId,
-    ProductColumns = Status | Provider | Product,
+    ProductColumns = Status | Provider | Product | SteamPage,
 }
 
 public sealed record AssetReportSummary
@@ -88,6 +89,7 @@ public static class AssetReportWriter
             () => Strings.report_route_files.CurrentValue,
             "routeFileCount",
             FileCountCell),
+        Column(AssetReportColumns.SteamPage, () => Strings.report_steam_page.CurrentValue, "steamPage", SteamPageCell),
     ];
 
     // Spreadsheets run a cell that starts with one of these as a formula.
@@ -217,6 +219,11 @@ public static class AssetReportWriter
     private static ReportCell PathCell(MissingAssetItem item)
     {
         return CodeCell(item.ExpectedPath);
+    }
+
+    private static ReportCell SteamPageCell(MissingAssetItem item)
+    {
+        return TextCell(item.SteamWebUrl ?? string.Empty);
     }
 
     private static ReportCell FileCountCell(MissingAssetItem item)

@@ -73,6 +73,25 @@ public sealed class ScenarioServiceTests : IDisposable
     }
 
     [Fact]
+    public void GetScenarios_KeepsTheArchivedFolderOfALooseScenarioWithAPackedOriginal()
+    {
+        WritePackedScenarios(("a-id", "Packed"));
+        WriteLooseScenario("a-id", "Edited", "ScenarioProperties.xml");
+        WriteLooseScenario("b-id", "Own", "ScenarioProperties.xml");
+
+        var scenarios = _service.GetScenarios(CreateRoute());
+        var extracted = scenarios.Single(scenario => scenario.Id == "a-id");
+        var own = scenarios.Single(scenario => scenario.Id == "b-id");
+        var refreshed = extracted.Refresh();
+
+        Assert.Equal("Edited", extracted.Name);
+        Assert.NotNull(extracted.ArchivedFolder);
+        Assert.EndsWith("MainContent.ap", extracted.ArchivedFolder.ArchivePath);
+        Assert.Equal(extracted.ArchivedFolder, refreshed?.ArchivedFolder);
+        Assert.Null(own.ArchivedFolder);
+    }
+
+    [Fact]
     public void Refresh_KeepsTheArchiveTheScenarioWasExtractedFrom()
     {
         WritePackedScenarios(("a-id", "Packed"));
@@ -175,26 +194,5 @@ public sealed class ScenarioServiceTests : IDisposable
                 </DisplayName>
             </cScenarioProperties>
             """;
-    }
-
-    private sealed class EmptyScenarioDatabase : IScenarioDatabaseService
-    {
-        public event Action? Updated
-        {
-            add { }
-            remove { }
-        }
-
-        public event Action? StatusChanged
-        {
-            add { }
-            remove { }
-        }
-
-        public ScenarioProgressStatus Status => ScenarioProgressStatus.Initial;
-
-        public Task Load(CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        public ScenarioPlayerInfo GetScenario(string id) => ScenarioPlayerInfo.Empty;
     }
 }

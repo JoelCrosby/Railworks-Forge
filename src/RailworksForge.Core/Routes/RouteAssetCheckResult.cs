@@ -1,4 +1,5 @@
 using RailworksForge.Core.Assets;
+using RailworksForge.Core.Content;
 
 namespace RailworksForge.Core.Routes;
 
@@ -15,6 +16,9 @@ public sealed record MissingAsset
     public required MissingAssetReason Reason { get; init; }
 
     public required int RouteFileCount { get; init; }
+
+    // The Steam add-on that ships the blueprint's product, when the game's DLC list names one.
+    public ContentOrigin Origin { get; init; } = ContentOrigin.None;
 }
 
 public sealed record RouteAssetCheckResult

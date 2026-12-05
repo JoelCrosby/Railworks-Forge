@@ -83,6 +83,17 @@
                                 </MenuItem.Header>
                             </MenuItem>
 
+                            <MenuItem Command="{Binding Tools.UninstallPackageCommand}">
+                                <MenuItem.Icon>
+                                    <components:LucideIcon Classes="menu-icon" Icon="PackageMinus" />
+                                </MenuItem.Icon>
+                                <MenuItem.Header>
+                                    <TextBlock>
+                                        <Run Text="{echoes:Translate {x:Static translations:Strings.uninstall_package}}" /><Run Text="…" />
+                                    </TextBlock>
+                                </MenuItem.Header>
+                            </MenuItem>
+
                             <Separator />
 
                             <MenuItem Command="{Binding Tools.ConvertBinToXmlCommand}">

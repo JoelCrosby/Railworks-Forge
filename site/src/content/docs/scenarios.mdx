@@ -21,7 +21,8 @@ Select services to use the toolbar. **Open consist** and **Save as preset** need
 
 - **Open consist** opens the train in the [train editor](/docs/editing-trains).
 - **Replace consist…** replaces the whole train with a consist from the game's preload folders.
-- **Save as preset** saves the train to Railworks Forge's preset list. Saved presets cannot yet be applied from the application.
+- **Replace with preset…** replaces the whole train with a saved preset. See [Presets](/docs/editing-trains#presets).
+- **Save as preset** saves the train to Railworks Forge's preset list.
 - **Delete** removes the selected services after a confirmation.
 
 Keyboard shortcuts: <kbd>Enter</kbd> opens, <kbd>Delete</kbd> deletes, <kbd>Esc</kbd> clears the selection and <kbd>Ctrl</kbd> <kbd>S</kbd> saves.
@@ -32,6 +33,27 @@ Changes are held until the scenario is saved. See [Saving changes](/docs/editing
 
 - **Edit details** changes the scenario's text, such as its name, in each of the game's languages. Changes are saved with the scenario.
 - **Open folder** opens the scenario folder.
-- The **More** menu contains **Open Backups Folder**, **View on Steam**, **Convert .bin to .xml**, **Convert .xml to .bin** and **Extract Scenarios**.
+- The **More** menu contains **Duplicate scenario…**, **Restore backup…**, **Open Backups Folder**, **View on Steam**, **Convert .bin to .xml**, **Convert .xml to .bin** and **Extract Scenarios**.
+
+**Duplicate scenario…** copies the scenario to a new scenario on the same route, under a name you choose. The copy opens once it is made. See [Duplicating a scenario](#duplicating-a-scenario).
+
+**Restore backup…** puts back the scenario files from an earlier [backup](/docs/backups#restoring-a-backup). It is unavailable while the scenario has unsaved changes.
 
 **Extract Scenarios** extracts the route's packed scenarios to loose folders, so they can be edited. It does not overwrite scenarios that are already loose.
+
+## Duplicating a scenario
+
+A copy can be edited without changing the original, for example to try a different train on the same services.
+
+1. Select **Duplicate scenario…** in the **More** menu, or right-click the scenario on the [route page](/docs/route-page).
+2. Enter a name for the copy. The suggested name is the original's name followed by "(copy)".
+3. Select **Duplicate**.
+
+The copy is a separate scenario with its own ID, in its own folder in the route's `Scenarios` folder:
+
+- It has every file of the original, including any edits saved to a packed scenario.
+- It has no scores or saved progress. The player's save of a scenario in progress, `CurrentSave.bin`, is not copied.
+- The new name replaces the name in each of the game's languages that had one.
+- A copy of a Workshop scenario is not linked to the Workshop item, so Workshop updates do not change it.
+
+**Duplicate scenario…** is unavailable while the scenario has unsaved changes, as the copy is made from the saved files.

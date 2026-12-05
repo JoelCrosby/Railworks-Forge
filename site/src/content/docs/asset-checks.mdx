@@ -11,7 +11,13 @@ The check reads the route's scenery tiles and track networks, including packed f
 
 Filter the list with **All**, **Not installed** and **File missing**, and group it with **Group by product**. **Check again** reruns the check.
 
-Select a row to see the expected file location. The right-click menu has **Copy rows** (<kbd>Ctrl</kbd> <kbd>C</kbd>), **Copy blueprint IDs**, **Copy all fields**, **Open folder** and **Search web**.
+Select a row to see the expected file location. The right-click menu has **Copy rows** (<kbd>Ctrl</kbd> <kbd>C</kbd>), **Copy blueprint IDs**, **Copy all fields**, **Open folder**, **Search web** and **View on Steam**.
+
+## Steam add-ons
+
+When the game's DLC list names the Steam add-on that includes a missing product, the selected row shows the add-on under **Steam add-on**. **View on Steam** opens its store page in Steam, and the link button copies the store page address.
+
+The DLC list ships with the game and is only as recent as the last game update. Add-ons released since then, and products from other sources, show no Steam add-on.
 
 ## Export a report
 
@@ -19,9 +25,9 @@ Select a row to see the expected file location. The right-click menu has **Copy 
 
 - **Format:** CSV, JSON, Markdown or plain text.
 - **Rows:** all, the current filter, the selected rows, or one line per product.
-- **Columns:** status, provider, product, blueprint ID, expected location and route files.
+- **Columns:** status, provider, product, blueprint ID, expected location, route files and Steam page. **Steam page** is the store page address of the add-on that includes the product, and is empty when the DLC list does not name one.
 - **Include summary header** adds a summary at the top of the report.
 
 Then select **Copy to clipboard** or **Save as…**.
 
-The check covers routes only. On the [scenario page](/docs/scenarios), the **State** column shows whether each service's vehicles are installed.
+The check covers routes only. For content used by scenarios, see [Missing content](/docs/route-page#missing-content) on the route page. On the [scenario page](/docs/scenarios), the **State** column shows whether each service's vehicles are installed.

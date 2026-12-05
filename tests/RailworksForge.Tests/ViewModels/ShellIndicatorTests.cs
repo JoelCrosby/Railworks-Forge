@@ -40,6 +40,24 @@ public class ShellIndicatorTests
     }
 
     [Fact]
+    public void UpdateProgress_Uninstalled_ShowsWhatWasDeletedAndPutBack()
+    {
+        var indicator = new ProgressIndicatorViewModel();
+
+        indicator.UpdateProgress(new InstallProgress
+        {
+            Stage = InstallStage.Uninstalled,
+            PackageName = "Repaint",
+            Progress = 0,
+            IsLoading = false,
+            UninstallResult = new UninstallResult { DeletedFiles = 12, RestoredFiles = 3, SharedFiles = 1 },
+        });
+
+        Assert.Equal(string.Format(Strings.package_uninstalled.CurrentValue, "Repaint"), indicator.StatusMessage);
+        Assert.Equal(string.Format(Strings.uninstall_result.CurrentValue, 12, 3, 1), indicator.ProgressMessage);
+    }
+
+    [Fact]
     public void UpdateProgress_WithoutFiles_LeavesFileProgressEmpty()
     {
         var indicator = new ProgressIndicatorViewModel();

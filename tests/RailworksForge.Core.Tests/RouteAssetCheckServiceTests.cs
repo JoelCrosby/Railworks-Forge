@@ -1,5 +1,8 @@
+using System.Text;
+
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
+using RailworksForge.Core.Content;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
 
@@ -68,7 +71,7 @@ public class RouteAssetCheckServiceTests : IDisposable
 
         Cache.BlueprintAcquisitionStates[staleKey] = AcquisitionState.Missing;
 
-        var service = new RouteAssetCheckService();
+        var service = new RouteAssetCheckService(NoOrigins);
 
         await service.CheckAssets(route, new Progress<AssetCheckProgress>(), CancellationToken.None);
 
@@ -92,6 +95,7 @@ public class RouteAssetCheckServiceTests : IDisposable
 
         var missing = RouteAssetCheckService.GetMissingAssets(
             placements,
+            NoOrigins,
             new Progress<AssetCheckProgress>(),
             CancellationToken.None);
 
@@ -119,11 +123,44 @@ public class RouteAssetCheckServiceTests : IDisposable
 
         var missing = RouteAssetCheckService.GetMissingAssets(
             placements,
+            NoOrigins,
             new Progress<AssetCheckProgress>(),
             CancellationToken.None);
 
         Assert.Equal(MissingAssetReason.ProductNotInstalled, Assert.Single(missing).Reason);
     }
+
+    [Fact]
+    public void GetMissingAssets_NamesTheSteamAddOnThatShipsAProduct()
+    {
+        Paths.OverrideAssetsDirectory(_assetsDirectory.FullName);
+        Cache.ClearAcquisitionStates();
+
+        var json = """{"addOns":[{"id":222634,"title":"Western Lines of Scotland","providedBPSets":[{"provider":"DTG","product":"WLS"}]}]}""";
+        var catalogue = SteamDlcCatalogue.Parse(new MemoryStream(Encoding.UTF8.GetBytes(json)));
+        var origins = new ContentOriginService(() => catalogue);
+        List<BlueprintPlacement> placements =
+        [
+            Placement("DTG", "WLS", @"Scenery\Station.xml", 1),
+            Placement("Someone", "Freeware", @"Scenery\Shed.xml", 1),
+        ];
+
+        var missing = RouteAssetCheckService.GetMissingAssets(
+            placements,
+            origins,
+            new Progress<AssetCheckProgress>(),
+            CancellationToken.None);
+
+        var listed = missing.Single(asset => asset.Blueprint.BlueprintSetIdProduct == "WLS").Origin;
+        var unlisted = missing.Single(asset => asset.Blueprint.BlueprintSetIdProduct == "Freeware").Origin;
+
+        Assert.Equal(222634, listed.SteamAppId);
+        Assert.Equal("Western Lines of Scotland", listed.Title);
+        Assert.Equal("steam://store/222634", listed.SteamUrl);
+        Assert.Null(unlisted.SteamUrl);
+    }
+
+    private static readonly ContentOriginService NoOrigins = new(() => SteamDlcCatalogue.Empty);
 
     private static BlueprintPlacement Placement(string provider, string product, string blueprintId, int routeFileCount)
     {

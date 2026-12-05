@@ -12,6 +12,7 @@ public class ArchitectureTests
     private static readonly string[] ForbiddenTypes =
     [
         "RailworksForge.Core.Assets.Archives",
+        "RailworksForge.Core.Backups.BackupFiles",
         "RailworksForge.Core.Common.Cache",
         "RailworksForge.Core.Common.Paths",
         "RailworksForge.Core.Common.Utilities",
