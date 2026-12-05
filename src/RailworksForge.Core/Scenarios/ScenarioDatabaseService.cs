@@ -203,7 +203,7 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
         }
 
         var sw = Stopwatch.StartNew();
-        var data = await File.ReadAllBytesAsync(databasePath, cancellationToken);
+        var data = await ReadWhileTheGameMayWrite(databasePath, cancellationToken);
         var scenarios = await Task.Run(() => ScenarioDatabaseReader.Read(data, cancellationToken), cancellationToken);
 
         Log.Information("read {Count} scenarios from scenario database in {Elapsed}ms", scenarios.Count, sw.ElapsedMilliseconds);
@@ -268,6 +268,24 @@ public class ScenarioDatabaseService : IScenarioDatabaseService, IDisposable
         };
 
         StatusChanged?.Invoke();
+    }
+
+    // On Windows a file open for reading can't be written unless the reader shares write access, which would stop the
+    // game saving its progress while the database is being read.
+    private static async Task<byte[]> ReadWhileTheGameMayWrite(string path, CancellationToken cancellationToken)
+    {
+        await using var stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete,
+            bufferSize: 4096,
+            useAsync: true);
+        using var buffer = new MemoryStream();
+
+        await stream.CopyToAsync(buffer, cancellationToken);
+
+        return buffer.ToArray();
     }
 
     // Size and modified time catch almost every rewrite; the game's own MD5 also catches a restored file with an old timestamp.

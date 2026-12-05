@@ -553,6 +553,7 @@ public class RouteDetailViewModelTests
 
     private async Task<(Task Check, Task Cancelled)> StartFullCheckThatWaits()
     {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource();
         _content
             .CheckAllContent(default!, default!, default)
@@ -561,12 +562,15 @@ public class RouteDetailViewModelTests
                 var token = call.Arg<CancellationToken>();
 
                 await using var registration = token.Register(cancelled.SetResult);
+                started.SetResult();
                 await Task.Delay(Timeout.Infinite, token);
 
                 return new List<ScenarioContentStatus>();
             });
         await ActivateAndCheckRequiredContent();
         var check = _page.CheckAllContentCommand.ExecuteAsync(null);
+
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         return (check, cancelled.Task);
     }
