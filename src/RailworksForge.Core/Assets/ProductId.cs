@@ -25,4 +25,26 @@ public sealed record ProductId
     {
         return $@"{Provider}\{Product}";
     }
+
+    // The same matching for a provider and product name pair, for keys looked up once per blueprint without
+    // creating a ProductId each time.
+    public static readonly IEqualityComparer<(string Provider, string Product)> NameComparer = new NamePairComparer();
+
+    private sealed class NamePairComparer : IEqualityComparer<(string Provider, string Product)>
+    {
+        public bool Equals((string Provider, string Product) x, (string Provider, string Product) y)
+        {
+            var sameProvider = string.Equals(x.Provider, y.Provider, StringComparison.OrdinalIgnoreCase);
+            var sameProduct = string.Equals(x.Product, y.Product, StringComparison.OrdinalIgnoreCase);
+
+            return sameProvider && sameProduct;
+        }
+
+        public int GetHashCode((string Provider, string Product) key)
+        {
+            var comparer = StringComparer.OrdinalIgnoreCase;
+
+            return HashCode.Combine(comparer.GetHashCode(key.Provider), comparer.GetHashCode(key.Product));
+        }
+    }
 }

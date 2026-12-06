@@ -28,7 +28,7 @@ public sealed class PackagePreviewViewModel(PackagePreview preview)
     public bool HasUnlistedReplacedFiles => Preview.ReplacedFiles.Count > ListedFileLimit;
 
     public string UnlistedReplacedFilesText { get; } = string.Format(
-        Strings.package_more_replaced_files.CurrentValue,
+        Strings.and_more.CurrentValue,
         preview.ReplacedFiles.Count - ListedFileLimit);
 
     private static string FormatStatus(PackagePreview preview)

@@ -89,7 +89,7 @@
                         <TextBlock Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding AuthoredLanguage}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="{echoes:Translate {x:Static translations:Strings.identifier}}" />
+                        <TextBlock Text="{echoes:Translate {x:Static translations:Strings.id}}" />
                         <TextBlock Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding RouteId}" />
                     </StackPanel>
                 </WrapPanel>

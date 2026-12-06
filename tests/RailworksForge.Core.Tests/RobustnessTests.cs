@@ -6,6 +6,7 @@ using RailworksForge.Core.Config;
 using RailworksForge.Core.Consists;
 using RailworksForge.Core.Exceptions;
 using RailworksForge.Core.Extensions;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -80,8 +81,8 @@ public class RobustnessTests : IDisposable
 
         using (var archive = ZipFile.Open(archivePath, ZipArchiveMode.Create))
         {
-            WriteEntry(archive, "Scenarios/edited/ScenarioProperties.xml", "archived");
-            WriteEntry(archive, "Scenarios/new/ScenarioProperties.xml", "archived");
+            TestFiles.WriteEntry(archive, "Scenarios/edited/ScenarioProperties.xml", "archived");
+            TestFiles.WriteEntry(archive, "Scenarios/new/ScenarioProperties.xml", "archived");
         }
 
         var editedPath = Path.Join(_root.FullName, "Scenarios", "edited", "ScenarioProperties.xml");
@@ -153,12 +154,5 @@ public class RobustnessTests : IDisposable
         var description = document.DocumentElement.SelectLocalisedStringContent("Description");
 
         Assert.Equal("First sentence. Second sentence.", description);
-    }
-
-        private static void WriteEntry(ZipArchive archive, string name, string content)
-    {
-        using var writer = new StreamWriter(archive.CreateEntry(name).Open());
-
-        writer.Write(content);
     }
 }

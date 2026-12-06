@@ -6,6 +6,7 @@ using RailworksForge.Core.Exceptions;
 using RailworksForge.Core.Extensions;
 
 using Serilog;
+using Serilog.Events;
 
 namespace RailworksForge.Core.Assets;
 
@@ -22,6 +23,48 @@ public static class Archives
         Encoding.BigEndianUnicode,
     ];
 
+    // Every archive in a route folder adds to the route, and where two hold the same file the game reads it from the
+    // first: MainContent.ap, then the rest by name.
+    public static List<string> GetRouteArchives(string routeDirectory)
+    {
+        if (!Directory.Exists(routeDirectory))
+        {
+            return [];
+        }
+
+        var archives = Paths.EnumerateArchives(routeDirectory).ToList();
+
+        archives.Sort(CompareRouteArchives);
+
+        return archives;
+    }
+
+    // An entry's whole content, read straight into an array of its size.
+    public static byte[] ReadAllBytes(ZipArchiveEntry entry)
+    {
+        using var stream = entry.Open();
+        var content = new byte[entry.Length];
+
+        stream.ReadExactly(content);
+
+        return content;
+    }
+
+    private static int CompareRouteArchives(string first, string second)
+    {
+        var firstName = Path.GetFileName(first);
+        var secondName = Path.GetFileName(second);
+        var firstIsMain = firstName.Equals("MainContent.ap", StringComparison.OrdinalIgnoreCase);
+        var secondIsMain = secondName.Equals("MainContent.ap", StringComparison.OrdinalIgnoreCase);
+
+        if (firstIsMain != secondIsMain)
+        {
+            return firstIsMain ? -1 : 1;
+        }
+
+        return StringComparer.OrdinalIgnoreCase.Compare(firstName, secondName);
+    }
+
     public static string GetTextFileContentFromPath(string archivePath, string filePath)
     {
         var content = ReadEntry(archivePath, ToEntryName(filePath));
@@ -32,6 +75,18 @@ public static class Archives
         }
 
         return DecodeText(content);
+    }
+
+    public static byte[] GetFileBytesFromPath(string archivePath, string filePath)
+    {
+        var content = ReadEntry(archivePath, ToEntryName(filePath));
+
+        if (content is null)
+        {
+            ArchiveException.ThrowFileNotFound(archivePath, filePath);
+        }
+
+        return content;
     }
 
     public static string? TryGetTextFileContentFromPath(string archivePath, string filePath)
@@ -46,8 +101,7 @@ public static class Archives
         try
         {
             var normalisedArchivePath = archivePath.NormalisePath();
-            var unixFilePath = filePath.Replace('\\', '/');
-            var archiveEntryFilepath = unixFilePath.TrimStart('/');
+            var archiveEntryFilepath = ToEntryName(filePath);
             var normalisedEntryFilepath = archiveEntryFilepath.NormalisePath();
             var isKnownMissing = GetCachedEntries(archivePath, normalisedArchivePath) is {} cachedArchive
                 && !cachedArchive.Contains(normalisedEntryFilepath);
@@ -59,7 +113,7 @@ public static class Archives
 
             var content = ReadEntry(archivePath, archiveEntryFilepath);
 
-            if (content is not null)
+            if (content is not null && Log.IsEnabled(LogEventLevel.Debug))
             {
                 Log.Debug("read {Path} from archive {Archive}", filePath, archivePath.ToRelativeGamePath());
             }
@@ -97,12 +151,7 @@ public static class Archives
             return null;
         }
 
-        using var stream = entry.Open();
-        var content = new byte[entry.Length];
-
-        stream.ReadExactly(content);
-
-        return content;
+        return ReadAllBytes(entry);
     }
 
     // Decoded as StreamReader would: by byte order mark when there is one, otherwise as UTF-8.
@@ -125,7 +174,7 @@ public static class Archives
     {
         using var archive = ZipFile.Open(archivePath, ZipArchiveMode.Read);
 
-        var entryPath = filePath.Replace('\\', '/').TrimStart('/');
+        var entryPath = ToEntryName(filePath);
         var entry = archive.Entries.FirstOrDefault(entry => string.Equals(entry.FullName, entryPath, StringComparison.OrdinalIgnoreCase));
 
         if (entry is null)
@@ -196,14 +245,10 @@ public static class Archives
             }
 
             var destinationFile = Paths.ResolveWithin(destinationDir, entry.FullName);
-            var existing = new FileInfo(destinationFile);
-            var isAlreadyExtracted = existing.Exists
-                && existing.Length == entry.Length
-                && existing.LastWriteTime == entry.LastWriteTime.DateTime;
 
-            if (!isAlreadyExtracted)
+            if (!IsExtracted(entry, destinationFile))
             {
-                Directory.CreateDirectory(existing.DirectoryName!);
+                Directory.CreateDirectory(Path.GetDirectoryName(destinationFile)!);
                 entry.ExtractToFile(destinationFile, true);
             }
 
@@ -264,7 +309,15 @@ public static class Archives
 
     private static bool IsCorruptArchive(string normalisedArchivePath)
     {
-        return CorruptArchivePaths.Any(normalisedArchivePath.Contains);
+        foreach (var corruptPath in CorruptArchivePaths)
+        {
+            if (normalisedArchivePath.Contains(corruptPath, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Archive entries are stored relative to the archive's own folder, so a product's Scenery/Trees/Pack.ap
@@ -273,7 +326,7 @@ public static class Archives
     {
         var archiveDirectory = Path.GetDirectoryName(archivePath) ?? productDirectory;
         var archiveRelativeDirectory = Path.GetRelativePath(productDirectory, archiveDirectory).Replace('\\', '/');
-        var unixPath = productRelativePath.Replace('\\', '/').TrimStart('/');
+        var unixPath = ToEntryName(productRelativePath);
 
         if (archiveRelativeDirectory is ".")
         {
@@ -296,7 +349,7 @@ public static class Archives
             return archiveRelativePath;
         }
 
-        var unixPath = productRelativePath.Replace('\\', '/').TrimStart('/');
+        var unixPath = ToEntryName(productRelativePath);
         var isAlreadyChecked = string.Equals(unixPath, archiveRelativePath, StringComparison.OrdinalIgnoreCase);
 
         if (!isAlreadyChecked && EntryExists(archivePath, unixPath))
@@ -313,67 +366,41 @@ public static class Archives
         {
             var normalisedArchivePath = archivePath.NormalisePath();
             var normalisedBlueprintPath = agnosticBlueprintIdPath.NormalisePath();
-            var cachedArchiveFiles = GetCachedEntries(archivePath, normalisedArchivePath);
+            var entries = GetEntries(archivePath, normalisedArchivePath);
+            var exists = entries.Contains(normalisedBlueprintPath);
 
-            if (cachedArchiveFiles is not null)
+            if (!exists && Log.IsEnabled(LogEventLevel.Debug))
             {
-                Log.Debug("cache archive found {ArchivePath}", archivePath.ToRelativeGamePath());
-
-                if (cachedArchiveFiles.Contains(normalisedBlueprintPath))
-                {
-                    return true;
-                }
-
-                Log.Debug("cache entry not found {ArchivePath} {Entry}", archivePath.ToRelativeGamePath(), agnosticBlueprintIdPath);
-
-                return false;
+                Log.Debug("entry not found {ArchivePath} {Entry}", archivePath.ToRelativeGamePath(), agnosticBlueprintIdPath);
             }
 
-            if (IsCorruptArchive(normalisedArchivePath))
-            {
-                return false;
-            }
-
-            Log.Debug("checking entry exists {ArchivePath} {Entry}", archivePath.ToRelativeGamePath(), agnosticBlueprintIdPath);
-
-            var entries = GetEntries(archivePath);
-            return entries.Contains(normalisedBlueprintPath);
+            return exists;
         }
-    }
-
-    public static List<string> ListFilesInPath(string archivePath, string directoryPath, string extension)
-    {
-        using var archive = ZipFile.OpenRead(archivePath);
-
-        return archive.Entries
-            .Where(entry =>
-            {
-                var isInDirectory = entry.FullName.StartsWith(directoryPath, StringComparison.OrdinalIgnoreCase);
-                var hasExtension = entry.FullName.EndsWith(extension, StringComparison.OrdinalIgnoreCase);
-
-                return isInDirectory && hasExtension;
-            })
-            .Select(entry => entry.FullName)
-            .ToList();
     }
 
     private static HashSet<string> GetEntries(string archivePath)
     {
+        return GetEntries(archivePath, archivePath.NormalisePath());
+    }
+
+    private static HashSet<string> GetEntries(string archivePath, string normalisedArchivePath)
+    {
         lock (EntryExistsSyncObj)
         {
-            if (IsCorruptArchive(archivePath.NormalisePath()))
-            {
-                return [];
-            }
-
-            var normalisedArchivePath = archivePath.NormalisePath();
-
             if (GetCachedEntries(archivePath, normalisedArchivePath) is {} cachedArchive)
             {
                 return cachedArchive;
             }
 
-            Log.Debug("indexing archive {Archive}", archivePath.ToRelativeGamePath());
+            if (IsCorruptArchive(normalisedArchivePath))
+            {
+                return [];
+            }
+
+            if (Log.IsEnabled(LogEventLevel.Debug))
+            {
+                Log.Debug("indexing archive {Archive}", archivePath.ToRelativeGamePath());
+            }
 
             using var archive = ZipFile.OpenRead(archivePath);
             var entries = archive.Entries.Select(e => e.FullName.NormalisePath()).ToHashSet();

@@ -3,6 +3,7 @@ using AngleSharp.Dom;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Consists;
 using RailworksForge.Core.Scenarios;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -11,8 +12,8 @@ public class ScenarioNodeTests
     [Fact]
     public void ReadConsists_FromBinaryMatchesTheXmlDocument()
     {
-        var fromBinary = ScenarioNode.ReadConsists(GetResourceBytes("Scenario.bin"), CancellationToken.None);
-        var fromDocument = ScenarioNode.ReadConsists(ParseResource("Scenario.bin.xml"));
+        var fromBinary = ScenarioNode.ReadConsists(TestResources.ReadBytes("Scenario.bin"), CancellationToken.None);
+        var fromDocument = ScenarioNode.ReadConsists(TestResources.ParseXml("Scenario.bin.xml"));
 
         Assert.Equal(14, fromBinary.Count);
         Assert.Equal(Describe(fromDocument), Describe(fromBinary));
@@ -21,7 +22,7 @@ public class ScenarioNodeTests
     [Fact]
     public void ReadConsists_ParsesConsistsAndVehicles()
     {
-        var consists = ScenarioNode.ReadConsists(GetResourceBytes("Scenario.bin"), CancellationToken.None);
+        var consists = ScenarioNode.ReadConsists(TestResources.ReadBytes("Scenario.bin"), CancellationToken.None);
 
         var first = Consist.ParseScenarioConsist(consists[0], 0)!;
         var vehicles = Scenario.GetServiceConsistVehicles(consists, first);
@@ -110,27 +111,5 @@ public class ScenarioNodeTests
                 return $"{consist.Id} {consist.SearchIndex} {consist.PlayerDriver} {consist.Length} | {string.Join(" | ", vehicles)}";
             })
             .ToList();
-    }
-
-    private static IDocument ParseResource(string name)
-    {
-        using var stream = GetResource(name);
-
-        return XmlParser.ParseDocument(stream);
-    }
-
-    private static byte[] GetResourceBytes(string name)
-    {
-        using var stream = GetResource(name);
-        using var buffer = new MemoryStream();
-
-        stream.CopyTo(buffer);
-
-        return buffer.ToArray();
-    }
-
-    private static Stream GetResource(string name)
-    {
-        return typeof(ScenarioNodeTests).Assembly.GetManifestResourceStream($"RailworksForge.Core.Tests.Resources.{name}")!;
     }
 }

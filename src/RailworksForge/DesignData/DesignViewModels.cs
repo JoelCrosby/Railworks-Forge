@@ -370,8 +370,8 @@ public static class DesignViewModels
         {
             var viewModel = DesignServices.Create<CheckAssetsViewModel>(DesignData.Route);
 
-            viewModel.LoadingMessage = "Processing 24 of 100 files ( %24 )";
-            viewModel.LoadingProgress = 24;
+            viewModel.Progress.Reset(["Route scenery and track", "Checking which blueprints are installed"]);
+            viewModel.Progress.Show(0, 24, 100, "24 of 100 files");
 
             return viewModel;
         }

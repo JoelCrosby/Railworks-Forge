@@ -148,8 +148,8 @@ public sealed class ContentReportWriterTests : IDisposable
     public void Markdown_EscapesPipesAndSharesOneLinkBetweenProductsOfOneAddOn()
     {
         var addOn = ContentOrigin.FromDlc(new SteamAddOn(222634, "Settle | Carlisle"));
-        var first = Product("RSC", "Settle|Carlisle", ProductStatus.NotInstalled, addOn, 1, [Blueprint("A.xml")]);
-        var second = Product("RSC", "SettleCarlisleAssets", ProductStatus.NotInstalled, addOn, 1, [Blueprint("B.xml")]);
+        var first = Product("RSC", "Settle|Carlisle", ProductStatus.NotInstalled, addOn, 1, [TestData.Blueprint("Test", "Test", "A.xml")]);
+        var second = Product("RSC", "SettleCarlisleAssets", ProductStatus.NotInstalled, addOn, 1, [TestData.Blueprint("Test", "Test", "B.xml")]);
         var report = Report([first, second]) with { RouteName = "Settle | Carlisle" };
         var columns = ContentReportColumns.Product | ContentReportColumns.Source | ContentReportColumns.StorePage;
         var options = new ContentReportOptions { Columns = columns };
@@ -695,10 +695,10 @@ public sealed class ContentReportWriterTests : IDisposable
     // scenario uses. The route scenery and the scenarios miss different blueprints of RSC\SettleCarlisle.
     private static ContentReport RouteReport()
     {
-        var coach = Blueprint(@"Scenery\Coach.xml");
-        var signal = Blueprint(@"Scenery\Signal.xml");
-        var wall = Blueprint(@"Scenery\Wall.xml");
-        var oak = Blueprint(@"Scenery\Oak.xml");
+        var coach = TestData.Blueprint("Test", "Test", @"Scenery\Coach.xml");
+        var signal = TestData.Blueprint("Test", "Test", @"Scenery\Signal.xml");
+        var wall = TestData.Blueprint("Test", "Test", @"Scenery\Wall.xml");
+        var oak = TestData.Blueprint("Test", "Test", @"Scenery\Oak.xml");
         var settleToCarlisle = ContentOrigin.FromDlc(new SteamAddOn(222634, "Settle to Carlisle"));
         var untitledDlc = ContentOrigin.FromDlc(new SteamAddOn(325981, null));
 
@@ -794,16 +794,6 @@ public sealed class ContentReportWriterTests : IDisposable
             BlueprintCount = blueprintCount,
             MissingBlueprints = missing,
             UsedBy = [],
-        };
-    }
-
-    private static Blueprint Blueprint(string blueprintId)
-    {
-        return new Blueprint
-        {
-            BlueprintSetIdProvider = "Test",
-            BlueprintSetIdProduct = "Test",
-            BlueprintId = blueprintId,
         };
     }
 }

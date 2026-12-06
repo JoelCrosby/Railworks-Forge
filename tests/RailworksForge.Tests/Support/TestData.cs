@@ -62,10 +62,15 @@ public static class TestData
 
     public static Blueprint Blueprint(string blueprintId = @"RailVehicles\Class390.xml")
     {
+        return Blueprint("DTG", "WCML", blueprintId);
+    }
+
+    public static Blueprint Blueprint(string provider, string product, string blueprintId)
+    {
         return new Blueprint
         {
-            BlueprintSetIdProvider = "DTG",
-            BlueprintSetIdProduct = "WCML",
+            BlueprintSetIdProvider = provider,
+            BlueprintSetIdProduct = product,
             BlueprintId = blueprintId,
         };
     }

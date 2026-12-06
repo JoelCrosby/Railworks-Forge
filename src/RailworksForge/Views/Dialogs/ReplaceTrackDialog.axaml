@@ -25,28 +25,6 @@
     </Design.DataContext>
 
     <Window.Styles>
-        <!-- Route tracks on the left: the selected one is tinted with the accent. -->
-        <Style Selector="Button.route-track">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Padding" Value="8" />
-            <Setter Property="Margin" Value="8,0,8,2" />
-        </Style>
-
-        <Style Selector="Button.route-track:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource HeaderHoverBrush}" />
-        </Style>
-
-        <Style Selector="Button.route-track.selected">
-            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-        </Style>
-
-        <Style Selector="Button.route-track.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-        </Style>
-
         <!-- Track blueprints on the right, picked like radio buttons. -->
         <Style Selector="Button.track-option">
             <Setter Property="Background" Value="Transparent" />
@@ -73,20 +51,6 @@
             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
         </Style>
 
-        <Style Selector="Ellipse.state">
-            <Setter Property="Width" Value="8" />
-            <Setter Property="Height" Value="8" />
-            <Setter Property="Fill" Value="{DynamicResource ControlBorderBrush}" />
-        </Style>
-
-        <Style Selector="Ellipse.state.replaced">
-            <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
-        </Style>
-
-        <Style Selector="Ellipse.state.missing">
-            <Setter Property="Fill" Value="{DynamicResource WarningForegroundBrush}" />
-        </Style>
-
         <Style Selector="TextBlock.status">
             <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
             <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
@@ -101,18 +65,8 @@
             <Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
         </Style>
 
-        <Style Selector="TextBlock.mono">
-            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
-            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        </Style>
-
         <Style Selector="SelectableTextBlock.mono">
-            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
-            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
             <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
         <Style Selector="AutoCompleteBox">
@@ -130,7 +84,15 @@
             </StackPanel>
         </Border>
 
-        <loading:LoadingState Grid.Row="1" DataContext="{Binding Loading}" />
+        <components:ProgressSteps Grid.Row="1" IsVisible="{Binding Loading.IsLoading}"
+                                  Heading="{Binding Loading.Message}"
+                                  Steps="{Binding Progress.Steps}"
+                                  Percentage="{Binding Progress.Percentage}"
+                                  CancelCommand="{Binding CancelLoadingCommand}" />
+
+        <Panel Grid.Row="1" IsVisible="{Binding !Loading.IsLoading}">
+            <loading:LoadingState DataContext="{Binding Loading}" />
+        </Panel>
 
         <components:EmptyState Grid.Row="1" Icon="Route" IsVisible="{Binding HasNoRouteTracks}"
                                Title="{echoes:Translate {x:Static translations:Strings.replace_track_no_route_tracks}}" />
@@ -163,7 +125,7 @@
                                         <ItemsControl ItemsSource="{Binding Tracks}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="vm:SelectTrackViewModel">
-                                                    <Button Classes="route-track" Classes.selected="{Binding IsSelected}"
+                                                    <Button Classes="list-item" Classes.selected="{Binding IsSelected}"
                                                             Command="{Binding $parent[Window].((vm:ReplaceTrackViewModel)DataContext).SelectRouteTrackCommand, FallbackValue={x:Null}}"
                                                             CommandParameter="{Binding}"
                                                             ToolTip.Tip="{Binding Source}">

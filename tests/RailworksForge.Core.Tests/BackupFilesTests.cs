@@ -5,6 +5,7 @@ using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -145,8 +146,8 @@ public sealed class BackupFilesTests : IDisposable
 
         using (var archive = ZipFile.Open(backupPath, ZipArchiveMode.Create))
         {
-            WriteEntry(archive, "Scenario.bin", "restored");
-            WriteEntry(archive, "../outside.txt", "escaped");
+            TestFiles.WriteEntry(archive, "Scenario.bin", "restored");
+            TestFiles.WriteEntry(archive, "../outside.txt", "escaped");
         }
 
         var backup = Assert.Single(BackupFiles.List(_backups.FullName));
@@ -200,12 +201,5 @@ public sealed class BackupFilesTests : IDisposable
     private string ReadSourceFile(string relativePath)
     {
         return File.ReadAllText(Path.Join(_source.FullName, relativePath));
-    }
-
-    private static void WriteEntry(ZipArchive archive, string name, string content)
-    {
-        using var writer = new StreamWriter(archive.CreateEntry(name).Open());
-
-        writer.Write(content);
     }
 }

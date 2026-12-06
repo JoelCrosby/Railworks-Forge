@@ -1,7 +1,5 @@
-using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -12,6 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 using RailworksForge.Reports;
 using RailworksForge.Services;
 using RailworksForge.Translations;
+using RailworksForge.Util;
 
 namespace RailworksForge.ViewModels;
 
@@ -145,7 +144,7 @@ public partial class ExportAssetReportViewModel : DialogViewModel<string>
 
     public string ByProductScopeText => string.Format(Strings.export_rows_by_product.CurrentValue, ProductCount);
 
-    private int ProductCount => _source.All.Select(item => item.ProductName).Distinct().Count();
+    private int ProductCount => _source.All.Select(item => item.ProductGroup).Distinct().Count();
 
     partial void OnFormatChanged(AssetReportFormat value)
     {
@@ -189,29 +188,22 @@ public partial class ExportAssetReportViewModel : DialogViewModel<string>
     [RelayCommand(CanExecute = nameof(HasColumns))]
     private async Task Save()
     {
-        var extension = AssetReportWriter.GetFileExtension(Format);
-        var fileType = new FileTypeFilter(extension.ToUpperInvariant(), [$"*.{extension}"]);
-        var file = new TextFileSave
-        {
-            Title = Strings.export_save_title.CurrentValue,
-            SuggestedFileName = GetSuggestedFileName(extension),
-            FileType = fileType,
-            Contents = BuildReport(),
-            IncludeByteOrderMark = Format is AssetReportFormat.Csv,
-        };
+        var file = ExportFiles.CreateTextFile(
+            Strings.export_save_title.CurrentValue,
+            Strings.export_file_name.CurrentValue,
+            _source.Summary.RouteName,
+            AssetReportWriter.GetFileExtension(Format),
+            BuildReport(),
+            isCsv: Format is AssetReportFormat.Csv);
+        var result = await ExportFiles.Save(_picker, file);
 
-        try
+        if (result.ErrorMessage is not null)
         {
-            var path = await _picker.SaveTextFile(file);
-
-            if (path is not null)
-            {
-                Close(string.Format(Strings.export_saved.CurrentValue, path));
-            }
+            ErrorMessage = result.ErrorMessage;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        else if (result.SavedMessage is not null)
         {
-            ErrorMessage = ErrorMessages.Describe(exception);
+            Close(result.SavedMessage);
         }
     }
 
@@ -259,18 +251,11 @@ public partial class ExportAssetReportViewModel : DialogViewModel<string>
         var report = BuildReport();
         var lines = report.TrimEnd('\n').Split('\n');
         var previewLines = lines.Take(PreviewLineCount).ToList();
-        var size = ExportFiles.FormatSize(Encoding.UTF8.GetByteCount(report));
+        var size = FileSizeText.Format(Encoding.UTF8.GetByteCount(report));
 
         HasColumns = writtenColumns is not AssetReportColumns.None;
         ErrorMessage = null;
         Preview = string.Join('\n', previewLines);
         PreviewInfo = string.Format(Strings.export_preview_info.CurrentValue, previewLines.Count, lines.Length, size);
-    }
-
-    private string GetSuggestedFileName(string extension)
-    {
-        var safeRouteName = ExportFiles.ToSafeFileName(_source.Summary.RouteName);
-
-        return string.Format(Strings.export_file_name.CurrentValue, safeRouteName, extension);
     }
 }

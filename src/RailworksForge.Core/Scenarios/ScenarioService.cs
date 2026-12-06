@@ -79,7 +79,8 @@ public class ScenarioService : IScenarioService
     }
 
     // Scenarios are parsed in parallel, as parsing their properties is most of the work. Loose scenarios are added
-    // first, so an edited copy wins over the packed original it was extracted from.
+    // first, so an edited copy wins over the packed original it was extracted from, and a scenario packed in more than
+    // one archive is the copy in the first, as the game reads it.
     public List<Scenario> GetScenarios(Route route, CancellationToken cancellationToken = default)
     {
         var unpacked = ReadUnpackedScenarios(route, cancellationToken);
@@ -88,7 +89,7 @@ public class ScenarioService : IScenarioService
             .GroupBy(scenario => scenario.Id, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(
                 group => group.Key,
-                group => group.MinBy(scenario => scenario.RouteArchive)!,
+                group => group.First(),
                 StringComparer.OrdinalIgnoreCase);
         var markedUnpacked = unpacked.Select(scenario => MarkIfPacked(scenario, packedOriginals));
         var scenarios = new HashSet<Scenario>();
@@ -111,8 +112,8 @@ public class ScenarioService : IScenarioService
 
     private List<Scenario> ReadPackedScenarios(Route route, CancellationToken cancellationToken)
     {
-        var entries = Paths
-            .EnumerateArchives(route.DirectoryPath)
+        var entries = Archives
+            .GetRouteArchives(route.DirectoryPath)
             .SelectMany(package => ReadPropertiesEntries(package, cancellationToken))
             .ToList();
 
@@ -125,7 +126,7 @@ public class ScenarioService : IScenarioService
         using var archive = ZipFile.OpenRead(package);
 
         return archive.Entries
-            .Where(entry => entry.Name == "ScenarioProperties.xml")
+            .Where(entry => entry.Name.Equals("ScenarioProperties.xml", StringComparison.OrdinalIgnoreCase))
             .Select(entry =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -137,19 +138,9 @@ public class ScenarioService : IScenarioService
                     ArchivePath = entry.FullName,
                 };
 
-                return (path, ReadEntry(entry));
+                return (path, Archives.ReadAllBytes(entry));
             })
             .ToList();
-    }
-
-    private static byte[] ReadEntry(ZipArchiveEntry entry)
-    {
-        using var content = entry.Open();
-        using var buffer = new MemoryStream();
-
-        content.CopyTo(buffer);
-
-        return buffer.ToArray();
     }
 
     private static IDocument ParseEntry(byte[] content)
@@ -209,10 +200,8 @@ public class ScenarioService : IScenarioService
 
     private static string? GetScenarioDirectory(Route route)
     {
-        return Directory.EnumerateDirectories(route.DirectoryPath).FirstOrDefault(path =>
-        {
-            var dirname = Path.GetFileName(path);
-            return string.Equals(dirname, "Scenarios", StringComparison.OrdinalIgnoreCase);
-        });
+        var expected = Path.Join(route.DirectoryPath, "Scenarios");
+
+        return Paths.GetActualPathFromInsensitive(expected, route.DirectoryPath);
     }
 }

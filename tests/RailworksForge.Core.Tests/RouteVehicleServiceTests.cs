@@ -8,6 +8,7 @@ using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Core.Vehicles;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -36,7 +37,7 @@ public sealed class RouteVehicleServiceTests : IDisposable
     [Fact]
     public async Task GetVehicleUsage_CountsEachBlueprintAcrossTheScenariosThatUseIt()
     {
-        var binary = GetResourceBytes("Scenario.bin");
+        var binary = TestResources.ReadBytes("Scenario.bin");
         var first = WriteScenario("1A01 Morning", binary);
         var second = WriteScenario("1A02 Evening", binary);
         var template = WriteScenario("Quick Drive", binary: null);
@@ -68,7 +69,7 @@ public sealed class RouteVehicleServiceTests : IDisposable
     [Fact]
     public async Task GetVehicleUsage_LeavesOutAScenarioThatCannotBeRead()
     {
-        var readable = WriteScenario("1A01 Morning", GetResourceBytes("Scenario.bin"));
+        var readable = WriteScenario("1A01 Morning", TestResources.ReadBytes("Scenario.bin"));
         var unreadable = WriteScenario("1A02 Evening", binary: null);
         Directory.CreateDirectory(Path.Join(unreadable.DirectoryPath, "Scenario.bin"));
 
@@ -97,7 +98,7 @@ public sealed class RouteVehicleServiceTests : IDisposable
 
         var results = await _service.ReplaceVehicle(
             replacement,
-            new SynchronousProgress(reports.Add),
+            new SynchronousProgress<RouteVehicleReplacementProgress>(reports.Add),
             CancellationToken.None);
 
         var result = Assert.Single(results);
@@ -130,7 +131,7 @@ public sealed class RouteVehicleServiceTests : IDisposable
         var replacement = Replacement(scenario);
         var results = await _service.ReplaceVehicle(
             replacement,
-            new SynchronousProgress(_ => { }),
+            new SynchronousProgress<RouteVehicleReplacementProgress>(_ => { }),
             CancellationToken.None);
         var result = Assert.Single(results);
 
@@ -163,7 +164,7 @@ public sealed class RouteVehicleServiceTests : IDisposable
 
         var results = await _service.ReplaceVehicle(
             replacement,
-            new SynchronousProgress(_ => { }),
+            new SynchronousProgress<RouteVehicleReplacementProgress>(_ => { }),
             CancellationToken.None);
 
         Assert.Equal("bad scenario", results[0].Error);
@@ -267,26 +268,5 @@ public sealed class RouteVehicleServiceTests : IDisposable
         };
 
         return Scenario.New(route, new AssetPath { Path = propertiesPath })!;
-    }
-
-    private static byte[] GetResourceBytes(string name)
-    {
-        var assembly = typeof(RouteVehicleServiceTests).Assembly;
-
-        using var stream = assembly.GetManifestResourceStream($"RailworksForge.Core.Tests.Resources.{name}")!;
-        using var buffer = new MemoryStream();
-
-        stream.CopyTo(buffer);
-
-        return buffer.ToArray();
-    }
-
-    private sealed class SynchronousProgress(
-        Action<RouteVehicleReplacementProgress> report) : IProgress<RouteVehicleReplacementProgress>
-    {
-        public void Report(RouteVehicleReplacementProgress value)
-        {
-            report(value);
-        }
     }
 }

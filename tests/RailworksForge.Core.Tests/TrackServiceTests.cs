@@ -4,6 +4,7 @@ using System.Text;
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Routes;
 using RailworksForge.Xml;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -16,8 +17,8 @@ public sealed class TrackServiceTests : IDisposable
 
     // Kuju/RailSimulator's bath_temp_track01 and gen_track_gravel_mask, a track section and a scenery blueprint
     // from the same track folder.
-    private static readonly byte[] TrackSection = GetResourceBytes("TrackSection.bin");
-    private static readonly byte[] SceneryInTrackFolder = GetResourceBytes("SceneryInTrackFolder.bin");
+    private static readonly byte[] TrackSection = TestResources.ReadBytes("TrackSection.bin");
+    private static readonly byte[] SceneryInTrackFolder = TestResources.ReadBytes("SceneryInTrackFolder.bin");
 
     private const string TrackSectionName = "Track Bath Wood Old";
 
@@ -59,7 +60,7 @@ public sealed class TrackServiceTests : IDisposable
     {
         var expected = ReadSectionsFromConvertedXml("RouteTracks.bin.xml");
 
-        var blueprints = Route.ReadTrackBlueprints(RouteTrackReader.Enumerate(GetResourceBytes("RouteTracks.bin")));
+        var blueprints = Route.ReadTrackBlueprints(RouteTrackReader.Enumerate(TestResources.ReadBytes("RouteTracks.bin")));
 
         Assert.True(expected.Count > 1);
         Assert.Equal(expected, blueprints.ToDictionary(track => track.Blueprint, track => track.Count));
@@ -70,7 +71,7 @@ public sealed class TrackServiceTests : IDisposable
     {
         var expected = ReadSectionsFromConvertedXml("RouteTracks.bin.xml");
 
-        var blueprints = Route.ReadTrackBlueprints(RouteTrackReader.Enumerate(GetResourceBytes("RouteTracks.bin.xml")));
+        var blueprints = Route.ReadTrackBlueprints(RouteTrackReader.Enumerate(TestResources.ReadBytes("RouteTracks.bin.xml")));
 
         Assert.Equal(expected, blueprints.ToDictionary(track => track.Blueprint, track => track.Count));
     }
@@ -280,7 +281,7 @@ public sealed class TrackServiceTests : IDisposable
     // As the dialog read sections before: each section's BlueprintID element and the first values beneath it.
     private static Dictionary<Blueprint, int> ReadSectionsFromConvertedXml(string name)
     {
-        using var xml = new MemoryStream(GetResourceBytes(name));
+        using var xml = new MemoryStream(TestResources.ReadBytes(name));
         var document = XmlDocuments.Parse(xml);
 
         return document
@@ -356,16 +357,5 @@ public sealed class TrackServiceTests : IDisposable
                 </Blueprint>
             </cBlueprintLoader>
             """;
-    }
-
-    private static byte[] GetResourceBytes(string name)
-    {
-        var assembly = typeof(TrackServiceTests).Assembly;
-        using var resource = assembly.GetManifestResourceStream($"RailworksForge.Core.Tests.Resources.{name}");
-        using var output = new MemoryStream();
-
-        resource!.CopyTo(output);
-
-        return output.ToArray();
     }
 }

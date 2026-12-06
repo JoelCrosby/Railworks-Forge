@@ -15,8 +15,6 @@ namespace RailworksForge.Converters;
 
 public static class ValueConverters
 {
-    private const int MaximumRating = 5;
-
     public static FuncValueConverter<int, string> DurationConverter { get; } = new (minutes =>
     {
         var hours = minutes / 60;
@@ -29,14 +27,6 @@ public static class ValueConverters
             (_, 0) => string.Format(Strings.duration_hours.CurrentValue, hours),
             _ => string.Format(Strings.duration_hours_minutes.CurrentValue, hours, remainingMinutes),
         };
-    });
-
-    public static FuncValueConverter<int, string> RatingConverter { get; } = new (rating =>
-    {
-        var filled = Math.Clamp(rating, 0, MaximumRating);
-        var empty = MaximumRating - filled;
-
-        return new string('●', filled) + new string('○', empty);
     });
 
     public static FuncValueConverter<ScenarioClass, string> ScenarioClassConverter { get; } = new (value =>

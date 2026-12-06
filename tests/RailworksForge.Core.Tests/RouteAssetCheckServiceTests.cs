@@ -29,7 +29,7 @@ public class RouteAssetCheckServiceTests : IDisposable
         CreateFile("Extra.ap");
         CreateFile("Scenery/Nested.ap");
 
-        var archives = RouteAssetCheckService
+        var archives = Archives
             .GetRouteArchives(_routeDirectory.FullName)
             .Select(Path.GetFileName);
 
@@ -41,7 +41,7 @@ public class RouteAssetCheckServiceTests : IDisposable
     {
         var missing = Path.Join(_routeDirectory.FullName, "Missing");
 
-        Assert.Empty(RouteAssetCheckService.GetRouteArchives(missing));
+        Assert.Empty(Archives.GetRouteArchives(missing));
     }
 
     [Theory]
@@ -53,7 +53,7 @@ public class RouteAssetCheckServiceTests : IDisposable
     [InlineData("Scenarios/Scenario.bin", false)]
     public void IsRouteBinaryEntry_SelectsSceneryAndTopLevelNetworkBinaries(string entryPath, bool expected)
     {
-        Assert.Equal(expected, RouteAssetCheckService.IsRouteBinaryEntry(entryPath));
+        Assert.Equal(expected, PlacedBlueprintCollector.IsRouteBinaryEntry(entryPath));
     }
 
     [Fact]

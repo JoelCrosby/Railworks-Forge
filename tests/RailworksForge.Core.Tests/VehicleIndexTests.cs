@@ -4,6 +4,7 @@ using System.Text;
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Content;
 using RailworksForge.Core.Vehicles;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -33,10 +34,10 @@ public sealed class VehicleIndexTests : IDisposable
 
         using (var archive = ZipFile.Open(archivePath, ZipArchiveMode.Create))
         {
-            WriteEntry(archive, "RailVehicles/Engine.bin", Vehicle("Archived engine"));
-            WriteEntry(archive, "RailVehicles/Wagon.bin", Vehicle("Goods wagon", "cWagonBlueprint"));
-            WriteEntry(archive, "RailVehicles/Bad.bin", [1, 2, 3]);
-            WriteEntry(archive, "../Unsafe.bin", Vehicle("Unsafe"));
+            TestFiles.WriteEntry(archive, "RailVehicles/Engine.bin", Vehicle("Archived engine"));
+            TestFiles.WriteEntry(archive, "RailVehicles/Wagon.bin", Vehicle("Goods wagon", "cWagonBlueprint"));
+            TestFiles.WriteEntry(archive, "RailVehicles/Bad.bin", [1, 2, 3]);
+            TestFiles.WriteEntry(archive, "../Unsafe.bin", Vehicle("Unsafe"));
         }
 
         var loose = Path.Join(product.FullName, "RailVehicles", "Engine.bin");
@@ -122,7 +123,7 @@ public sealed class VehicleIndexTests : IDisposable
 
         using var cancellation = new CancellationTokenSource();
 
-        var progress = new CallbackProgress(value =>
+        var progress = new SynchronousProgress<VehicleIndexProgress>(value =>
         {
 
             if (value.Stage != VehicleIndexStage.Scanning || value.Sources < 100)
@@ -149,8 +150,8 @@ public sealed class VehicleIndexTests : IDisposable
 
         using (var archive = ZipFile.Open(Path.Join(directory.FullName, "Nested.ap"), ZipArchiveMode.Create))
         {
-            WriteEntry(archive, "Tender.BIN", Vehicle("Steam tender", "cTenderBlueprint"));
-            WriteEntry(archive, "Broken.bin", Vehicle("Broken engine")[..^1]);
+            TestFiles.WriteEntry(archive, "Tender.BIN", Vehicle("Steam tender", "cTenderBlueprint"));
+            TestFiles.WriteEntry(archive, "Broken.bin", Vehicle("Broken engine")[..^1]);
         }
 
         var index = new VehicleIndex(assets, _directory.FullName, _origins);
@@ -192,7 +193,7 @@ public sealed class VehicleIndexTests : IDisposable
 
         using (var archive = ZipFile.Open(Path.Join(product.FullName, "Stock.ap"), ZipArchiveMode.Create))
         {
-            WriteEntry(archive, "Wagon.bin", Vehicle("Wagon", "cWagonBlueprint"));
+            TestFiles.WriteEntry(archive, "Wagon.bin", Vehicle("Wagon", "cWagonBlueprint"));
         }
 
         var index = new VehicleIndex(assets, _directory.FullName, _origins);
@@ -200,7 +201,7 @@ public sealed class VehicleIndexTests : IDisposable
         for (var scan = 0; scan < 2; scan++)
         {
             var updates = new List<VehicleIndexProgress>();
-            var progress = new CallbackProgress(updates.Add);
+            var progress = new SynchronousProgress<VehicleIndexProgress>(updates.Add);
             var result = await index.RefreshAsync(progress);
 
             Assert.Equal(VehicleIndexStage.Discovering, updates[0].Stage);
@@ -240,12 +241,6 @@ public sealed class VehicleIndexTests : IDisposable
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(ProductCatalogueJson));
 
         return SteamDlcCatalogue.Parse(stream);
-    }
-
-    private static void WriteEntry(ZipArchive archive, string path, byte[] bytes)
-    {
-        using var stream = archive.CreateEntry(path).Open();
-        stream.Write(bytes);
     }
 
     private static byte[] Vehicle(string name, string type = "cEngineBlueprint")
@@ -300,14 +295,6 @@ public sealed class VehicleIndexTests : IDisposable
             String(element);
             String("cDeltaString");
             String(text);
-        }
-    }
-
-    private sealed class CallbackProgress(Action<VehicleIndexProgress> callback) : IProgress<VehicleIndexProgress>
-    {
-        public void Report(VehicleIndexProgress value)
-        {
-            callback(value);
         }
     }
 

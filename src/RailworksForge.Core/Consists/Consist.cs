@@ -57,8 +57,6 @@ public class Consist : Blueprint
         var blueprintSetIdProduct = el.SelectTextContent("LocoBP iBlueprintLibrary-cBlueprintSetID Product");
         var blueprintSetIdProvider = el.SelectTextContent("LocoBP iBlueprintLibrary-cBlueprintSetID Provider");
 
-        Cache.ConsistAcquisitionStates.TryGetValue(consistId, out var cachedState);
-
         return new Consist
         {
             Id = consistId,
@@ -71,7 +69,7 @@ public class Consist : Blueprint
             BlueprintSetIdProduct = blueprintSetIdProduct,
             BlueprintSetIdProvider = blueprintSetIdProvider,
             ServiceId = serviceId,
-            ConsistAcquisitionState = cachedState ?? AcquisitionState.Missing,
+            ConsistAcquisitionState = AcquisitionState.Missing,
             SearchIndex = $"{locomotiveName} {locoAuthor} {locoClass} {serviceName}".ToLowerInvariant(),
             Vehicles = [],
         };

@@ -19,12 +19,6 @@ public class TrackService : ITrackService
 
     private static readonly string[] TrackFolders = ["RailNetwork", "Track"];
 
-    private static readonly EnumerationOptions RecursiveInsensitive = new ()
-    {
-        MatchCasing = MatchCasing.CaseInsensitive,
-        RecurseSubdirectories = true,
-    };
-
     // Track blueprints are a few kilobytes; anything far larger is not one, and is not worth reading.
     private const int MaxBlueprintBytes = 4 * 1024 * 1024;
 
@@ -130,14 +124,51 @@ public class TrackService : ITrackService
         File.Copy(output.OutputPath, binaryDestination, true);
     }
 
-    public async Task<List<TrackBlueprint>> GetRouteTrackBlueprints(Route route)
+    public async Task<List<TrackBlueprint>> GetRouteTrackBlueprints(
+        Route route,
+        IProgress<RouteTrackProgress> progress,
+        CancellationToken cancellationToken)
     {
-        var blueprints = await route.GetTrackBlueprints();
-        var options = new ParallelOptions { MaxDegreeOfParallelism = MaxParallelReads };
+        var networkProgress = new RouteTrackProgress { Stage = RouteTrackStage.ReadingNetwork, Completed = 0, Total = 0 };
 
-        await Task.Run(() => Parallel.ForEach(blueprints, options, ReadRouteTrack));
+        progress.ReportUnlessCancelled(networkProgress, cancellationToken);
+
+        var blueprints = await route.GetTrackBlueprints();
+        var options = new ParallelOptions
+        {
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = MaxParallelReads,
+        };
+        var readCount = 0;
+        var lastPercentage = -1;
+
+        ReportNamesRead(0);
+
+        await Task.Run(() => Parallel.ForEach(blueprints, options, track =>
+        {
+            ReadRouteTrack(track);
+
+            var count = Interlocked.Increment(ref readCount);
+
+            if (PercentageGate.TryAdvance(ref lastPercentage, count, blueprints.Count, out _))
+            {
+                ReportNamesRead(count);
+            }
+        }), cancellationToken);
 
         return blueprints;
+
+        void ReportNamesRead(int count)
+        {
+            var update = new RouteTrackProgress
+            {
+                Stage = RouteTrackStage.ReadingNames,
+                Completed = count,
+                Total = blueprints.Count,
+            };
+
+            progress.ReportUnlessCancelled(update, cancellationToken);
+        }
     }
 
     private static void ReadRouteTrack(TrackBlueprint track)
@@ -258,7 +289,7 @@ public class TrackService : ITrackService
                     continue;
                 }
 
-                foreach (var path in Directory.EnumerateFiles(directory, "*.bin", RecursiveInsensitive))
+                foreach (var path in Directory.EnumerateFiles(directory, "*.bin", Paths.AccessibleEntriesRecursive))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
@@ -288,7 +319,7 @@ public class TrackService : ITrackService
                 return;
             }
 
-            foreach (var archive in Directory.EnumerateFiles(product.FullName, "*.ap", RecursiveInsensitive))
+            foreach (var archive in Paths.EnumerateArchives(product.FullName, recursive: true))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 

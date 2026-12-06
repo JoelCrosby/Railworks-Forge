@@ -58,12 +58,14 @@ internal static class ScenarioDuplicator
         return Paths.GetActualPathFromInsensitive(expected, routeDirectory) ?? expected;
     }
 
-    // Loose files are copied over these afterwards, as the game prefers them to the archived ones.
+    // Loose files are copied over these afterwards, as the game prefers them to the archived ones. A file in more than
+    // one archive is taken from the first, as the game reads it.
     private static void CopyArchivedFiles(Scenario scenario, string destination, CancellationToken cancellationToken)
     {
         var prefix = $"Scenarios/{scenario.Id}/";
+        var copied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var archivePath in Paths.EnumerateArchives(scenario.Route.DirectoryPath))
+        foreach (var archivePath in Archives.GetRouteArchives(scenario.Route.DirectoryPath))
         {
             using var archive = ZipFile.OpenRead(archivePath);
 
@@ -80,7 +82,14 @@ internal static class ScenarioDuplicator
                     continue;
                 }
 
-                var target = Paths.ResolveWithin(destination, entryName[prefix.Length..]);
+                var relativePath = entryName[prefix.Length..];
+
+                if (!copied.Add(relativePath))
+                {
+                    continue;
+                }
+
+                var target = Paths.ResolveWithin(destination, relativePath);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 entry.ExtractToFile(target, overwrite: true);

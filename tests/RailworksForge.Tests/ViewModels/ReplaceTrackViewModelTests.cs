@@ -39,6 +39,37 @@ public class ReplaceTrackViewModelTests
     }
 
     [Fact]
+    public async Task Activate_ShowsTheStepInProgressUntilTheTracksAreRead()
+    {
+        var finish = new TaskCompletionSource<List<TrackBlueprint>>();
+        _tracks
+            .GetRouteTrackBlueprints(Arg.Any<Route>(), Arg.Any<IProgress<RouteTrackProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                var progress = call.Arg<IProgress<RouteTrackProgress>>();
+
+                progress.Report(new RouteTrackProgress { Stage = RouteTrackStage.ReadingNames, Completed = 3, Total = 4 });
+
+                return finish.Task;
+            });
+        _tracks.GetProviders().Returns(["DTG"]);
+
+        var activation = _dialog.Activate();
+        var expectedDetail = string.Format(Strings.step_blueprints.CurrentValue, 3, 4);
+
+        await Wait.Until(() => _dialog.Progress.Steps[1].Detail == expectedDetail, "progress to be reported");
+
+        Assert.True(_dialog.Progress.Steps[0].IsDone);
+        Assert.True(_dialog.Progress.Steps[1].IsActive);
+        Assert.Equal(75, _dialog.Progress.Percentage);
+
+        finish.SetResult([new TrackBlueprint(TestData.Blueprint())]);
+        await activation;
+
+        Assert.All(_dialog.Progress.Steps, step => Assert.True(step.IsDone));
+    }
+
+    [Fact]
     public async Task ReplaceTracks_IsDisabledUntilAReplacementIsChosen()
     {
         GivenRouteTracks(new TrackBlueprint(TestData.Blueprint()));
@@ -386,7 +417,9 @@ public class ReplaceTrackViewModelTests
 
     private void GivenRouteTracks(params TrackBlueprint[] blueprints)
     {
-        _tracks.GetRouteTrackBlueprints(Arg.Any<Route>()).Returns([.. blueprints]);
+        _tracks
+            .GetRouteTrackBlueprints(Arg.Any<Route>(), Arg.Any<IProgress<RouteTrackProgress>>(), Arg.Any<CancellationToken>())
+            .Returns([.. blueprints]);
         _tracks.GetProviders().Returns(["DTG"]);
     }
 }

@@ -8,6 +8,7 @@ using RailworksForge.Core.Exceptions;
 using RailworksForge.Core.Extensions;
 
 using Serilog;
+using Serilog.Events;
 
 namespace RailworksForge.Core.Serialization;
 
@@ -103,8 +104,12 @@ public class Serz
             File.Delete(temporaryOutputPath);
         }
 
-        var outputType = isBin ? "xml" : "bin";
-        Log.Debug("converted file {Input} to {Format} in {Ms}ms", inputPath.ToWindowsPath().ToRelativeGamePath(), outputType, sw.ElapsedMilliseconds);
+        if (Log.IsEnabled(LogEventLevel.Debug))
+        {
+            var outputType = isBin ? "xml" : "bin";
+
+            Log.Debug("converted file {Input} to {Format} in {Ms}ms", inputPath.ToRelativeGamePath(), outputType, sw.ElapsedMilliseconds);
+        }
 
         sw.Stop();
 

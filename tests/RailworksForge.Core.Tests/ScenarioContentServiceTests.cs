@@ -5,6 +5,7 @@ using RailworksForge.Core.Content;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -24,8 +25,8 @@ public sealed class ScenarioContentServiceTests : IDisposable
         Directory.CreateDirectory(Path.Join(_game.FullName, "Content", "Routes", "route"));
         Paths.OverrideGameDirectory(_game.FullName);
         Cache.ClearAcquisitionStates();
-        InstallBlueprint("Kuju", "RailSimulator", @"RailVehicles\Diesel\Class47\Class47.xml");
-        InstallBlueprint("Kuju", "RailSimulator", @"RailVehicles\Freight\Coal.xml");
+        TestFiles.InstallBlueprint(_game.FullName, "Kuju", "RailSimulator", @"RailVehicles\Diesel\Class47\Class47.xml");
+        TestFiles.InstallBlueprint(_game.FullName, "Kuju", "RailSimulator", @"RailVehicles\Freight\Coal.xml");
     }
 
     public void Dispose()
@@ -147,7 +148,7 @@ public sealed class ScenarioContentServiceTests : IDisposable
         var scenarios = GetScenarios();
         var statuses = await _content.CheckAllContent(
             scenarios,
-            new SynchronousProgress(reported.Add),
+            new SynchronousProgress<ScenarioContentProgress>(reported.Add),
             CancellationToken.None);
         var status = Assert.Single(statuses);
 
@@ -168,15 +169,6 @@ public sealed class ScenarioContentServiceTests : IDisposable
         };
 
         return _scenarios.GetScenarios(route);
-    }
-
-    private void InstallBlueprint(string provider, string product, string blueprintId)
-    {
-        var blueprintFile = Path.ChangeExtension(blueprintId.Replace('\\', '/'), ".bin");
-        var path = Path.Join(_game.FullName, "Assets", provider, product, blueprintFile);
-
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, "blueprint");
     }
 
     private void WriteLooseFile(string relativePath, string content)
@@ -280,14 +272,5 @@ public sealed class ScenarioContentServiceTests : IDisposable
                 <BlueprintID d:type="cDeltaString">{blueprintId}</BlueprintID>
             </iBlueprintLibrary-cAbsoluteBlueprintID>
             """;
-    }
-
-    private sealed class SynchronousProgress(
-        Action<ScenarioContentProgress> report) : IProgress<ScenarioContentProgress>
-    {
-        public void Report(ScenarioContentProgress value)
-        {
-            report(value);
-        }
     }
 }

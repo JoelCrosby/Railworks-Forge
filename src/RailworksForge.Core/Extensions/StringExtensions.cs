@@ -9,9 +9,13 @@ public static class StringExtensions
         return value.Normalize().ToLowerInvariant().Replace('\\', '/');
     }
 
+    // For logs: a path under the game folder without that folder, and any other path as it is.
     public static string ToRelativeGamePath(this string value)
     {
-        var length = Paths.GetGameDirectory().Length;
-        return value[length..];
+        var gameDirectory = Paths.GetGameDirectory();
+        var isInGame = gameDirectory.Length > 0
+            && value.StartsWith(gameDirectory, StringComparison.OrdinalIgnoreCase);
+
+        return isInGame ? value[gameDirectory.Length..] : value;
     }
 }

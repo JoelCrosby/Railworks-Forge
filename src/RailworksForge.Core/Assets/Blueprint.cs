@@ -64,7 +64,7 @@ public class Blueprint
     public string GetNearestExistingDirectory()
     {
         var assetsDirectory = Paths.GetAssetsDirectory();
-        var productDirectory = Paths.GetActualPathFromInsensitive(ProductDirectory);
+        var productDirectory = Paths.GetActualPathFromInsensitive(ProductPath);
         var providerDirectory = Paths.GetActualPathFromInsensitive(Path.Join(assetsDirectory, BlueprintSetIdProvider));
 
         return productDirectory ?? providerDirectory ?? assetsDirectory;
@@ -77,10 +77,10 @@ public class Blueprint
         {
             var converted = await Serz.Convert(binaryPath, force: force);
 
-            return await ParseXmlFile(converted.OutputPath);
+            return await XmlParser.ParseFileAsync(converted.OutputPath);
         }
 
-        var productDirectory = Paths.GetActualPathFromInsensitive(ProductDirectory);
+        var productDirectory = Paths.GetActualPathFromInsensitive(ProductPath);
 
         if (productDirectory is null)
         {
@@ -95,7 +95,7 @@ public class Blueprint
             {
                 var result = await Serz.Convert(ArchivedBinaryCachePath);
 
-                return await ParseXmlFile(result.OutputPath);
+                return await XmlParser.ParseFileAsync(result.OutputPath);
             }
         }
 
@@ -111,7 +111,7 @@ public class Blueprint
             return File.ReadAllBytes(path);
         }
 
-        if (Paths.GetActualPathFromInsensitive(ProductDirectory) is not {} productDirectory)
+        if (Paths.GetActualPathFromInsensitive(ProductPath) is not {} productDirectory)
         {
             return null;
         }
@@ -144,13 +144,6 @@ public class Blueprint
         return isXml ? path[..^".xml".Length] + ".bin" : path;
     }
 
-    private static async Task<IDocument> ParseXmlFile(string path)
-    {
-        await using var file = File.OpenRead(path);
-
-        return await XmlParser.ParseDocumentAsync(file);
-    }
-
     // Keyed by provider and product as well, since different products commonly ship the same relative path.
     private string ArchivedBinaryCachePath => Path.Join(
         Paths.CacheOutputPath,
@@ -164,17 +157,11 @@ public class Blueprint
         .Join(BlueprintSetIdProvider, BlueprintSetIdProduct, RelativeBinaryPath)
         .NormalisePath();
 
-    private string ProductDirectory => Path.Join(
-        Paths.GetAssetsDirectory(),
-        BlueprintSetIdProvider,
-        BlueprintSetIdProduct
-    );
-
     private string AgnosticBlueprintIdPath => BlueprintId.Replace('\\', Path.DirectorySeparatorChar);
 
-    private string BlueprintBinaryPath => Path.Join(ProductDirectory, RelativeBinaryPath);
+    private string BlueprintBinaryPath => Path.Join(ProductPath, RelativeBinaryPath);
 
-    private string BlueprintXmlPath => Path.Join(ProductDirectory, AgnosticBlueprintIdPath);
+    private string BlueprintXmlPath => Path.Join(ProductPath, AgnosticBlueprintIdPath);
 
     private AcquisitionState GetAcquisitionState()
     {
@@ -216,7 +203,7 @@ public class Blueprint
 
         lock (ArchiveLock)
         {
-            if (Paths.GetActualPathFromInsensitive(ProductDirectory) is {} actualProductDirectory)
+            if (Paths.GetActualPathFromInsensitive(ProductPath) is {} actualProductDirectory)
             {
                 var archives = GetProductArchives(actualProductDirectory);
 

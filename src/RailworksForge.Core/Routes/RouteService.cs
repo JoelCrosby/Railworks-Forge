@@ -15,6 +15,16 @@ namespace RailworksForge.Core.Routes;
 
 public class RouteService : IRouteService
 {
+    // Each route's own files, one folder down. As with every other listing, a folder without read access is skipped
+    // and hidden files are kept.
+    private static readonly EnumerationOptions RouteFolderFiles = new()
+    {
+        RecurseSubdirectories = true,
+        MaxRecursionDepth = 1,
+        IgnoreInaccessible = true,
+        AttributesToSkip = 0,
+    };
+
     private readonly Lock _routesLock = new();
     private Task<List<Route>>? _routes;
 
@@ -125,11 +135,7 @@ public class RouteService : IRouteService
         }
 
         var routeFiles = Directory
-            .EnumerateFiles(baseDir, "*",  new EnumerationOptions
-            {
-                RecurseSubdirectories = true,
-                MaxRecursionDepth = 1,
-            })
+            .EnumerateFiles(baseDir, "*", RouteFolderFiles)
             .Where(IsRouteFile)
             .Aggregate(new Dictionary<string, List<string>>(), (acc, route) =>
             {

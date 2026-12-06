@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -55,6 +56,8 @@ public partial class ReplaceTrackViewModel : DialogViewModel<ReplaceTracksReques
     }
 
     public Route Route { get; }
+
+    public ProgressStepsViewModel Progress { get; } = new();
 
     public ObservableCollection<RecentProduct> RecentProducts { get; } = [];
 
@@ -122,7 +125,9 @@ public partial class ReplaceTrackViewModel : DialogViewModel<ReplaceTracksReques
         _catalog?.Dispose();
         _catalog = new TrackCatalog(_tracks);
 
-        return Loading.RunAsync(Strings.loading_route_tracks.CurrentValue, _ => GetRouteTracks(), tracks => RouteTracks = tracks);
+        Progress.Reset([Strings.replace_track_step_network.CurrentValue, Strings.replace_track_step_names.CurrentValue]);
+
+        return Loading.RunAsync(Strings.loading_route_tracks.CurrentValue, GetRouteTracks, ShowRouteTracks);
     }
 
     protected override void OnDeactivated()
@@ -339,9 +344,39 @@ public partial class ReplaceTrackViewModel : DialogViewModel<ReplaceTracksReques
             .ToList();
     }
 
-    private async Task<List<SelectTrackViewModel>> GetRouteTracks()
+    private void ShowRouteTracks(List<SelectTrackViewModel> tracks)
     {
-        var blueprints = await _tracks.GetRouteTrackBlueprints(Route);
+        Progress.Complete();
+        RouteTracks = tracks;
+    }
+
+    private void ShowProgress(RouteTrackProgress progress)
+    {
+        if (!Loading.IsLoading)
+        {
+            return;
+        }
+
+        var isReadingNames = progress.Stage is RouteTrackStage.ReadingNames;
+        var detail = isReadingNames
+            ? string.Format(Strings.step_blueprints.CurrentValue, progress.Completed, progress.Total)
+            : string.Empty;
+
+        Progress.Show(isReadingNames ? 1 : 0, progress.Completed, progress.Total, detail);
+    }
+
+    // There is nothing to choose from until the route's tracks are read, so cancelling closes the dialog.
+    [RelayCommand]
+    private void CancelLoading()
+    {
+        Loading.Cancel();
+        RequestClose(null);
+    }
+
+    private async Task<List<SelectTrackViewModel>> GetRouteTracks(CancellationToken cancellationToken)
+    {
+        var progress = new Progress<RouteTrackProgress>(ShowProgress);
+        var blueprints = await _tracks.GetRouteTrackBlueprints(Route, progress, cancellationToken);
         var providers = _tracks.GetProviders();
         var catalog = _catalog ?? throw new InvalidOperationException("route tracks are only loaded while active");
 

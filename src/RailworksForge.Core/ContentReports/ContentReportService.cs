@@ -150,7 +150,7 @@ public sealed class ContentReportService(
             Total = binFiles.Count,
         };
 
-        Report(progress, startProgress, cancellationToken);
+        progress.ReportUnlessCancelled(startProgress, cancellationToken);
 
         void ReportFileRead(int count, int percentage, CancellationToken token)
         {
@@ -161,7 +161,7 @@ public sealed class ContentReportService(
                 Total = binFiles.Count,
             };
 
-            Report(progress, fileProgress, token);
+            progress.ReportUnlessCancelled(fileProgress, token);
         }
 
         var unreadable = new List<ContentReportFileError>();
@@ -219,7 +219,7 @@ public sealed class ContentReportService(
             Total = scenarios.Count,
         };
 
-        Report(progress, startProgress, cancellationToken);
+        progress.ReportUnlessCancelled(startProgress, cancellationToken);
 
         await Parallel.ForAsync(0, scenarios.Count, options, async (index, token) =>
         {
@@ -248,7 +248,7 @@ public sealed class ContentReportService(
                     CurrentName = scenario.Name,
                 };
 
-                Report(progress, scenarioProgress, token);
+                progress.ReportUnlessCancelled(scenarioProgress, token);
             }
         });
 
@@ -300,7 +300,7 @@ public sealed class ContentReportService(
 
     private static Dictionary<(string, string), ProductAccumulator> GroupByProduct(List<UserBlueprints> users)
     {
-        var products = new Dictionary<(string, string), ProductAccumulator>(ProductKeyComparer.Instance);
+        var products = new Dictionary<(string, string), ProductAccumulator>(ProductId.NameComparer);
 
         for (var userIndex = 0; userIndex < users.Count; userIndex++)
         {
@@ -363,7 +363,7 @@ public sealed class ContentReportService(
         MatchingProgress matching)
     {
         var product = accumulator.Product;
-        var isFolderInstalled = IsProductFolderInstalled(product, installed);
+        var isFolderInstalled = installed.Contains(product);
         var allMissing = new List<Blueprint>();
         var routeSceneryUsage = new UsageTally();
         var scenarioUsage = new UsageTally();
@@ -436,19 +436,6 @@ public sealed class ContentReportService(
         usageByKind.Add(new ContentKindUsage(kind, tally.BlueprintCount, tally.Missing));
     }
 
-    // Without a provider and product name, the folder looked up would be Assets itself.
-    private static bool IsProductFolderInstalled(ProductId product, InstalledProducts installed)
-    {
-        var hasProductName = product.Provider.Length > 0 && product.Product.Length > 0;
-
-        if (!hasProductName)
-        {
-            return false;
-        }
-
-        return installed.Contains(product);
-    }
-
     private static int CountGroupedBlueprints(Dictionary<(string, string), ProductAccumulator> accumulators)
     {
         var count = 0;
@@ -481,19 +468,6 @@ public sealed class ContentReportService(
     private static UserKinds ToKinds(ContentUserKind kind)
     {
         return kind is ContentUserKind.RouteScenery ? UserKinds.RouteScenery : UserKinds.Scenario;
-    }
-
-    private static void Report(
-        IProgress<ContentReportProgress> progress,
-        ContentReportProgress update,
-        CancellationToken cancellationToken)
-    {
-        if (cancellationToken.IsCancellationRequested)
-        {
-            return;
-        }
-
-        progress.Report(update);
     }
 
     [Flags]
@@ -552,7 +526,7 @@ public sealed class ContentReportService(
         CancellationToken cancellationToken)
     {
         private int _completed;
-        private int _lastPercentage = -1;
+        private PercentageGate _gate = new(total);
 
         public void Start()
         {
@@ -563,11 +537,8 @@ public sealed class ContentReportService(
         {
             _completed++;
 
-            var percentage = (int)(100L * _completed / total);
-
-            if (percentage != _lastPercentage)
+            if (_gate.TryAdvance(_completed, out _))
             {
-                _lastPercentage = percentage;
                 ReportCompleted();
             }
         }
@@ -581,31 +552,8 @@ public sealed class ContentReportService(
                 Total = total,
             };
 
-            Report(progress, update, cancellationToken);
-        }
-    }
-
-    // Blueprints name their provider and product in whatever case the route author typed, and the game finds the
-    // folder either way.
-    private sealed class ProductKeyComparer : IEqualityComparer<(string, string)>
-    {
-        public static readonly ProductKeyComparer Instance = new();
-
-        public bool Equals((string, string) x, (string, string) y)
-        {
-            var sameProvider = string.Equals(x.Item1, y.Item1, StringComparison.OrdinalIgnoreCase);
-            var sameProduct = string.Equals(x.Item2, y.Item2, StringComparison.OrdinalIgnoreCase);
-
-            return sameProvider && sameProduct;
-        }
-
-        public int GetHashCode((string, string) key)
-        {
-            var comparer = StringComparer.OrdinalIgnoreCase;
-            var providerHash = comparer.GetHashCode(key.Item1 ?? string.Empty);
-            var productHash = comparer.GetHashCode(key.Item2 ?? string.Empty);
-
-            return HashCode.Combine(providerHash, productHash);
+            progress.ReportUnlessCancelled(update, cancellationToken);
         }
     }
 }
+

@@ -22,7 +22,8 @@ internal static class PlacedBlueprintCollector
         var looseSceneryFiles = GetLooseBinFiles(route, "Scenery", true);
         var looseNetworkFiles = GetLooseBinFiles(route, "Networks", false);
         var looseFiles = looseSceneryFiles.Concat(looseNetworkFiles).ToList();
-        var archivedFiles = GetArchivedBinFiles(route, looseFiles);
+        var coveredPaths = GetRelativePaths(route.DirectoryPath, looseFiles);
+        var archivedFiles = ExtractArchivedFiles(route.DirectoryPath, string.Empty, IsRouteBinaryEntry, coveredPaths);
 
         return looseFiles.Concat(archivedFiles).ToList();
     }
@@ -65,10 +66,8 @@ internal static class PlacedBlueprintCollector
             }
 
             var count = Interlocked.Increment(ref processedCount);
-            var percentage = (int)(100L * count / binFiles.Count);
-            var isNewPercentage = Interlocked.Exchange(ref lastPercentage, percentage) != percentage;
 
-            if (isNewPercentage)
+            if (PercentageGate.TryAdvance(ref lastPercentage, count, binFiles.Count, out var percentage))
             {
                 fileRead(count, percentage, token);
             }
@@ -110,21 +109,6 @@ internal static class PlacedBlueprintCollector
         };
     }
 
-    // Every archive in the route folder adds to the route, with MainContent.ap read first.
-    public static List<string> GetRouteArchives(string routeDirectory)
-    {
-        if (!Directory.Exists(routeDirectory))
-        {
-            return [];
-        }
-
-        return Paths
-            .EnumerateArchives(routeDirectory)
-            .OrderBy(path => !Path.GetFileName(path).Equals("MainContent.ap", StringComparison.OrdinalIgnoreCase))
-            .ThenBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
-
     public static bool IsRouteBinaryEntry(string normalisedPath)
     {
         var isBinary = normalisedPath.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
@@ -145,39 +129,58 @@ internal static class PlacedBlueprintCollector
     private static List<string> GetLooseBinFiles(Route route, string directory, bool allDirectories)
     {
         var absolutePath = Paths.GetActualPathFromInsensitive(Path.Join(route.DirectoryPath, directory));
-        var searchOption = allDirectories ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+        var options = allDirectories ? Paths.AccessibleEntriesRecursive : Paths.AccessibleEntries;
 
         if (absolutePath is null)
         {
             return [];
         }
 
-        return Directory.EnumerateFiles(absolutePath, "*.bin", searchOption).ToList();
+        return Directory.EnumerateFiles(absolutePath, "*.bin", options).ToList();
     }
 
-    // Loose files take precedence in game, so only archived files without a loose copy are extracted,
-    // and a file in more than one archive is read once, from the first archive that holds it.
-    private static List<string> GetArchivedBinFiles(Route route, List<string> looseFiles)
+    // Loose files take precedence in game, so only archived files under the prefix without a loose copy are
+    // extracted, and a file in more than one archive is read once, from the first archive that holds it. Covered
+    // paths are relative to the prefix.
+    private static List<string> ExtractArchivedFiles(
+        string routeDirectory,
+        string prefix,
+        Func<string, bool> isWanted,
+        HashSet<string> coveredPaths)
     {
-        var coveredPaths = looseFiles
-            .Select(path => Path.GetRelativePath(route.DirectoryPath, path).Replace('\\', '/'))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
         var files = new List<string>();
 
-        foreach (var archivePath in GetRouteArchives(route.DirectoryPath))
+        foreach (var archivePath in Archives.GetRouteArchives(routeDirectory))
         {
             var extracted = Archives.ExtractEntriesToCache(archivePath, entryPath =>
             {
                 var normalisedPath = entryPath.Replace('\\', '/');
+                var isUnderPrefix = normalisedPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
 
-                return IsRouteBinaryEntry(normalisedPath) && coveredPaths.Add(normalisedPath);
+                return isUnderPrefix && isWanted(normalisedPath) && coveredPaths.Add(normalisedPath[prefix.Length..]);
             });
 
             files.AddRange(extracted);
         }
 
         return files;
+    }
+
+    private static HashSet<string> GetRelativePaths(string directory, List<string> files)
+    {
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var file in files)
+        {
+            paths.Add(Path.GetRelativePath(directory, file).Replace('\\', '/'));
+        }
+
+        return paths;
+    }
+
+    private static bool IsBinaryEntry(string normalisedPath)
+    {
+        return normalisedPath.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
     }
 
     // A scenario without either file, such as an unfinished one, is judged by the locomotives its properties list.
@@ -190,7 +193,7 @@ internal static class PlacedBlueprintCollector
                 return await File.ReadAllBytesAsync(loosePath, cancellationToken);
             }
 
-            foreach (var archive in GetRouteArchives(scenario.Route.DirectoryPath))
+            foreach (var archive in Archives.GetRouteArchives(scenario.Route.DirectoryPath))
             {
                 if (Archives.ReadFileBytes(archive, $"Scenarios/{scenario.Id}/{filename}") is {} archived)
                 {
@@ -209,25 +212,15 @@ internal static class PlacedBlueprintCollector
         var looseDirectory = Paths.GetActualPathFromInsensitive(Path.Join(scenario.DirectoryPath, "Scenery"));
         var looseTiles = looseDirectory is null
             ? []
-            : Directory.EnumerateFiles(looseDirectory, "*.bin", SearchOption.AllDirectories).ToList();
-        var coveredTiles = looseTiles
-            .Select(path => Path.GetRelativePath(looseDirectory!, path).Replace('\\', '/'))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            : Directory.EnumerateFiles(looseDirectory, "*.bin", Paths.AccessibleEntriesRecursive).ToList();
+        var coveredTiles = GetRelativePaths(looseDirectory ?? scenario.DirectoryPath, looseTiles);
         var archivedPrefix = $"Scenarios/{scenario.Id}/Scenery/";
-        var tiles = new List<string>(looseTiles);
+        var archivedTiles = ExtractArchivedFiles(
+            scenario.Route.DirectoryPath,
+            archivedPrefix,
+            IsBinaryEntry,
+            coveredTiles);
 
-        foreach (var archive in GetRouteArchives(scenario.Route.DirectoryPath))
-        {
-            tiles.AddRange(Archives.ExtractEntriesToCache(archive, entryPath =>
-            {
-                var normalisedPath = entryPath.Replace('\\', '/');
-                var isTile = normalisedPath.StartsWith(archivedPrefix, StringComparison.OrdinalIgnoreCase)
-                    && normalisedPath.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
-
-                return isTile && coveredTiles.Add(normalisedPath[archivedPrefix.Length..]);
-            }));
-        }
-
-        return tiles;
+        return [..looseTiles, ..archivedTiles];
     }
 }

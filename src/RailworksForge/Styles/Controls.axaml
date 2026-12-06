@@ -201,4 +201,79 @@
     <Style Selector="MenuFlyoutPresenter">
         <Setter Property="MinWidth" Value="240" />
     </Style>
+
+    <!-- Export dialogs: a format is picked from a column of buttons, the chosen one tinted with the accent. -->
+    <Style Selector="Button.format">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style Selector="Button.format.on">
+        <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.format.on /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <Style Selector="Window.export RadioButton, Window.export CheckBox">
+        <Setter Property="MinHeight" Value="28" />
+    </Style>
+
+    <!-- A row in a side list, such as the route's tracks or vehicles: the selected one is tinted with the accent. -->
+    <Style Selector="Button.list-item">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="Margin" Value="8,0,8,2" />
+    </Style>
+
+    <Style Selector="Button.list-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource HeaderHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.list-item.selected">
+        <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+    </Style>
+
+    <Style Selector="Button.list-item.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+    </Style>
+
+    <!-- A small dot beside a list row for its state. -->
+    <Style Selector="Ellipse.state">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="Fill" Value="{DynamicResource ControlBorderBrush}" />
+    </Style>
+
+    <Style Selector="Ellipse.state.replaced">
+        <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <Style Selector="Ellipse.state.missing">
+        <Setter Property="Fill" Value="{DynamicResource WarningForegroundBrush}" />
+    </Style>
+
+    <!-- Blueprint ids, products and paths, as they are spelled in the game's files. -->
+    <Style Selector="TextBlock.mono">
+        <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <Style Selector="SelectableTextBlock.mono">
+        <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
 </Styles>

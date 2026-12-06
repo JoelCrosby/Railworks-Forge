@@ -8,6 +8,7 @@ using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -233,7 +234,7 @@ public class ConsistVehicleCommandTests
 
     private static ConsistCommandContext CreateContext()
     {
-        var document = ParseResource("Scenario.bin.xml");
+        var document = TestResources.ParseXml("Scenario.bin.xml");
         var route = new Route
         {
             Id = "route",
@@ -296,13 +297,5 @@ public class ConsistVehicleCommandTests
         {
             entry.SetTextContent(number);
         }
-    }
-
-    private static IDocument ParseResource(string name)
-    {
-        using var resource = typeof(ConsistVehicleCommandTests).Assembly
-            .GetManifestResourceStream($"RailworksForge.Core.Tests.Resources.{name}")!;
-
-        return XmlParser.ParseDocument(resource);
     }
 }

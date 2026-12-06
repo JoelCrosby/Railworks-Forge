@@ -6,6 +6,7 @@ using System.Xml.Linq;
 using AngleSharp.Xml;
 
 using RailworksForge.Core.Serialization;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -25,8 +26,8 @@ public class SerzInternalTests
     [InlineData("SerzArrays.bin")]
     public void Conversion_MatchesSerzOutput(string name)
     {
-        var data = GetResourceBytes(name);
-        using var expectedStream = new MemoryStream(GetResourceBytes(name + ".xml"));
+        var data = TestResources.ReadBytes(name);
+        using var expectedStream = new MemoryStream(TestResources.ReadBytes(name + ".xml"));
         var expected = XDocument.Load(expectedStream);
         var document = new SerzInternal(ref data).ToXml();
         var actual = XDocument.Parse(document.ToXml());
@@ -56,8 +57,8 @@ public class SerzInternalTests
     [Fact]
     public void Conversion_WritesForbiddenCharactersLikeSerz()
     {
-        var data = GetResourceBytes("SerzControlChars.bin");
-        var expectedXml = GetResourceBytes("SerzControlChars.bin.xml");
+        var data = TestResources.ReadBytes("SerzControlChars.bin");
+        var expectedXml = TestResources.ReadBytes("SerzControlChars.bin.xml");
         var expected = GetLeafValues(expectedXml);
         var directory = Directory.CreateTempSubdirectory("railworks-serz-");
 
@@ -84,7 +85,7 @@ public class SerzInternalTests
     [Fact]
     public void ToXml_IsRepeatableAndCultureIndependent()
     {
-        var data = GetResourceBytes("SerzTypes.bin");
+        var data = TestResources.ReadBytes("SerzTypes.bin");
         var converter = new SerzInternal(ref data);
         var expected = converter.ToXml().ToXml();
         var previousCulture = CultureInfo.CurrentCulture;
@@ -113,7 +114,7 @@ public class SerzInternalTests
     [Fact]
     public void ToXml_RejectsTruncatedInput()
     {
-        var complete = GetResourceBytes("SerzNodes.bin");
+        var complete = TestResources.ReadBytes("SerzNodes.bin");
 
         for (var length = 0; length < complete.Length; length++)
         {
@@ -148,7 +149,7 @@ public class SerzInternalTests
         {
             var inputPath = Path.Join(directory.FullName, "input.bin");
             var outputPath = Path.Join(directory.FullName, "output.xml");
-            var data = GetResourceBytes("SerzNodes.bin");
+            var data = TestResources.ReadBytes("SerzNodes.bin");
             File.WriteAllBytes(inputPath, data[..^1]);
             File.WriteAllText(outputPath, "previous output");
             using var cancellation = new CancellationTokenSource();
@@ -184,7 +185,7 @@ public class SerzInternalTests
         {
             var inputPath = Path.Join(directory.FullName, "TrackRules.bin");
             var outputPath = Path.Join(directory.FullName, "TrackRules.xml");
-            File.WriteAllBytes(inputPath, GetResourceBytes("SerzDuplicateClose.bin"));
+            File.WriteAllBytes(inputPath, TestResources.ReadBytes("SerzDuplicateClose.bin"));
             File.WriteAllText(outputPath, "previous output");
             var exception = Assert.Throws<InvalidDataException>(() =>
             {
@@ -354,21 +355,5 @@ public class SerzInternalTests
         var document = new AngleSharp.Xml.Parser.XmlParser().ParseDocument(stream);
 
         return document.QuerySelectorAll("cRoot > *").Select(element => (element.LocalName, element.TextContent)).ToList();
-    }
-
-    private static byte[] GetResourceBytes(string name)
-    {
-        var assembly = typeof(SerzInternalTests).Assembly;
-        using var resource = assembly.GetManifestResourceStream($"RailworksForge.Core.Tests.Resources.{name}");
-
-        if (resource is null)
-        {
-            throw new Exception($"Could not find resource {name}");
-        }
-
-        using var buffer = new MemoryStream();
-        resource.CopyTo(buffer);
-
-        return buffer.ToArray();
     }
 }

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,6 +15,7 @@ using RailworksForge.Core.Scenarios;
 using RailworksForge.Reports;
 using RailworksForge.Services;
 using RailworksForge.Translations;
+using RailworksForge.Util;
 
 namespace RailworksForge.ViewModels;
 
@@ -53,7 +53,7 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
 
     // A scenario report reads the route's scenery only once it is first asked for; until then the toggle can't filter.
     private bool _hasReadRouteScenery;
-    private ContentReportProgress? _lastProgress;
+    private readonly List<ContentReportStage> _stepStages = [];
 
     public ExportContentReportViewModel(
         ContentReportTarget target,
@@ -77,7 +77,7 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
         };
     }
 
-    public ObservableCollection<ContentReportStepViewModel> Steps { get; } = [];
+    public ProgressStepsViewModel Progress { get; } = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasReport))]
@@ -163,9 +163,6 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(OnlyMissingProductsText))]
     public partial int MissingContentCount { get; private set; }
-
-    [ObservableProperty]
-    public partial int ReadingProgress { get; private set; }
 
     [ObservableProperty]
     public partial string Preview { get; private set; } = string.Empty;
@@ -304,13 +301,8 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
 
     internal void ShowReport(ContentReport report, bool includesRouteScenery)
     {
-        foreach (var step in Steps)
-        {
-            step.State = ContentReportStepState.Done;
-        }
-
+        Progress.Complete();
         _hasReadRouteScenery = includesRouteScenery;
-        ReadingProgress = 100;
         Report = report;
 
         if (includesRouteScenery)
@@ -360,21 +352,22 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
             ? Strings.content_report_step_scenario.CurrentValue
             : Strings.content_report_step_scenarios.CurrentValue;
 
-        Steps.Clear();
-        ReadingProgress = 0;
-        _lastProgress = null;
+        var titles = new List<string>();
+
+        _stepStages.Clear();
 
         if (includeRouteScenery)
         {
-            var routeFilesTitle = Strings.content_report_step_route_files.CurrentValue;
-
-            Steps.Add(new ContentReportStepViewModel(ContentReportStage.ReadingRouteFiles, routeFilesTitle));
+            _stepStages.Add(ContentReportStage.ReadingRouteFiles);
+            titles.Add(Strings.step_route_files.CurrentValue);
         }
 
-        var matchingTitle = Strings.content_report_step_matching.CurrentValue;
+        _stepStages.Add(ContentReportStage.ReadingScenarios);
+        titles.Add(scenariosTitle);
+        _stepStages.Add(ContentReportStage.MatchingSources);
+        titles.Add(Strings.content_report_step_matching.CurrentValue);
 
-        Steps.Add(new ContentReportStepViewModel(ContentReportStage.ReadingScenarios, scenariosTitle));
-        Steps.Add(new ContentReportStepViewModel(ContentReportStage.MatchingSources, matchingTitle));
+        Progress.Reset(titles);
     }
 
     private void ShowProgress(ContentReportProgress progress)
@@ -384,37 +377,9 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
             return;
         }
 
-        // Parallel reads can deliver their updates out of order; an older one would move the bar backwards. Each stage
-        // opens with a count of 0, which always starts it again, so a retried read isn't held back by the failed one.
-        var isSameStage = _lastProgress?.Stage == progress.Stage;
-        var isStageStart = progress.Completed is 0;
-        var isOlderUpdate = isSameStage && !isStageStart && progress.Completed < _lastProgress!.Completed;
+        var index = _stepStages.IndexOf(progress.Stage);
 
-        if (isOlderUpdate)
-        {
-            return;
-        }
-
-        _lastProgress = progress;
-
-        var hasTotal = progress.Total > 0;
-        var isPastStage = true;
-
-        ReadingProgress = hasTotal ? (int)(100L * progress.Completed / progress.Total) : 0;
-
-        foreach (var step in Steps)
-        {
-            if (step.Stage == progress.Stage)
-            {
-                step.State = ContentReportStepState.Active;
-                step.Detail = DescribeProgress(progress);
-                isPastStage = false;
-
-                continue;
-            }
-
-            step.State = isPastStage ? ContentReportStepState.Done : ContentReportStepState.Pending;
-        }
+        Progress.Show(index, progress.Completed, progress.Total, DescribeProgress(progress));
     }
 
     private static string DescribeProgress(ContentReportProgress progress)
@@ -423,12 +388,12 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
 
         if (progress.Stage is ContentReportStage.ReadingRouteFiles)
         {
-            return string.Format(Strings.content_report_step_files.CurrentValue, completed, total);
+            return string.Format(Strings.step_files.CurrentValue, completed, total);
         }
 
         if (progress.Stage is ContentReportStage.MatchingSources)
         {
-            return string.Format(Strings.content_report_step_blueprints.CurrentValue, completed, total);
+            return string.Format(Strings.step_blueprints.CurrentValue, completed, total);
         }
 
         if (progress.CurrentName is {} name)
@@ -483,29 +448,22 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
     [RelayCommand(CanExecute = nameof(CanExport))]
     private async Task Save()
     {
-        var extension = ContentReportWriter.GetFileExtension(Format);
-        var fileType = new FileTypeFilter(extension.ToUpperInvariant(), [$"*.{extension}"]);
-        var file = new TextFileSave
-        {
-            Title = Strings.content_report_save_title.CurrentValue,
-            SuggestedFileName = GetSuggestedFileName(extension),
-            FileType = fileType,
-            Contents = WriteReport(),
-            IncludeByteOrderMark = Format is ContentReportFormat.Csv,
-        };
+        var file = ExportFiles.CreateTextFile(
+            Strings.content_report_save_title.CurrentValue,
+            Strings.content_report_file_name.CurrentValue,
+            _target.Scenario?.Name ?? _target.Route.Name,
+            ContentReportWriter.GetFileExtension(Format),
+            WriteReport(),
+            isCsv: Format is ContentReportFormat.Csv);
+        var result = await ExportFiles.Save(_picker, file);
 
-        try
+        if (result.ErrorMessage is not null)
         {
-            var path = await _picker.SaveTextFile(file);
-
-            if (path is not null)
-            {
-                Close(string.Format(Strings.export_saved.CurrentValue, path));
-            }
+            ErrorMessage = result.ErrorMessage;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        else if (result.SavedMessage is not null)
         {
-            ErrorMessage = ErrorMessages.Describe(exception);
+            Close(result.SavedMessage);
         }
     }
 
@@ -569,7 +527,7 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
         var lines = text.TrimEnd('\n').Split('\n');
         var isTruncated = lines.Length > PreviewLineLimit;
         var previewText = isTruncated ? string.Join('\n', lines, 0, PreviewLineLimit) : text.TrimEnd('\n');
-        var size = ExportFiles.FormatSize(Encoding.UTF8.GetByteCount(text));
+        var size = FileSizeText.Format(Encoding.UTF8.GetByteCount(text));
         var formatName = GetFormatName();
 
         ProductCount = counts.Products;
@@ -602,13 +560,5 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
         };
 
         return name.CurrentValue;
-    }
-
-    private string GetSuggestedFileName(string extension)
-    {
-        var subjectName = _target.Scenario?.Name ?? _target.Route.Name;
-        var safeName = ExportFiles.ToSafeFileName(subjectName);
-
-        return string.Format(Strings.content_report_file_name.CurrentValue, safeName, extension);
     }
 }

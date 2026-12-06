@@ -2,7 +2,6 @@ using AngleSharp.Dom;
 
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
-using RailworksForge.Core.Exceptions;
 
 namespace RailworksForge.Core.Consists;
 
@@ -14,13 +13,7 @@ public class ConsistEntry
 
     public Blueprint? Reskin { get; init; }
 
-    private string BinaryXmlPath => BinaryPath.Replace(".bin", ".bin.xml");
-
-    public string BlueprintIdPath => Blueprint.BlueprintId.Replace('\\', '/').Replace(".xml", ".bin");
-
-    public string ProductPath => Path.Join(Paths.GetAssetsDirectory(), Blueprint.BlueprintSetIdProvider, Blueprint.BlueprintSetIdProduct);
-
-    public string BinaryPath => Path.Join(ProductPath, BlueprintIdPath);
+    private string BinaryXmlPath => Blueprint.BinaryPath + ".xml";
 
     private IDocument? _xmlDocument;
 
@@ -40,19 +33,9 @@ public class ConsistEntry
         var looseXmlPath = Paths.GetActualPathFromInsensitive(BinaryXmlPath);
 
         _xmlDocument = looseXmlPath is not null
-            ? await ParseXmlFile(looseXmlPath)
+            ? await XmlParser.ParseFileAsync(looseXmlPath)
             : await Blueprint.GetXmlDocument();
 
         return _xmlDocument;
-    }
-
-    private static async Task<IDocument> ParseXmlFile(string path)
-    {
-        await using var file = File.OpenRead(path);
-        var document = await XmlParser.ParseDocumentAsync(file);
-
-        XmlException.ThrowIfNotExists(document, path);
-
-        return document;
     }
 }

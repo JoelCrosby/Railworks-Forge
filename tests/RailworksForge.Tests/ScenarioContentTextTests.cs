@@ -42,7 +42,7 @@ public sealed class ScenarioContentTextTests : IDisposable
                     new ProductId { Provider = "JustTrains", Product = "Class20" },
                     ContentOrigin.None),
             ],
-            MissingBlueprints = [Blueprint(@"RailVehicles\Freight\Ballast.xml")],
+            MissingBlueprints = [TestData.Blueprint("Kuju", "RailSimulator", @"RailVehicles\Freight\Ballast.xml")],
         };
 
         var text = ScenarioContentText.Describe(status);
@@ -68,7 +68,7 @@ public sealed class ScenarioContentTextTests : IDisposable
             Check = ScenarioContentCheck.Required,
             MissingBlueprints = Enumerable
                 .Range(0, 10)
-                .Select(index => Blueprint($@"RailVehicles\Wagon{index}.xml"))
+                .Select(index => TestData.Blueprint("Kuju", "RailSimulator", $@"RailVehicles\Wagon{index}.xml"))
                 .ToList(),
         };
 
@@ -99,15 +99,5 @@ public sealed class ScenarioContentTextTests : IDisposable
         var status = new ScenarioContentStatus { ScenarioId = "scenario", Check = ScenarioContentCheck.Full };
 
         Assert.Null(ScenarioContentText.Describe(status));
-    }
-
-    private static Blueprint Blueprint(string blueprintId)
-    {
-        return new Blueprint
-        {
-            BlueprintSetIdProvider = "Kuju",
-            BlueprintSetIdProduct = "RailSimulator",
-            BlueprintId = blueprintId,
-        };
     }
 }

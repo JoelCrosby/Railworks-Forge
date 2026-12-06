@@ -231,13 +231,13 @@ public sealed class ExportContentReportViewModelTests : IDisposable
 
         var activation = dialog.Activate();
 
-        await Wait.Until(() => dialog.Steps[1].IsActive, "the scenarios step to start");
+        await Wait.Until(() => dialog.Progress.Steps[1].IsActive, "the scenarios step to start");
 
-        Assert.Equal(3, dialog.Steps.Count);
-        Assert.True(dialog.Steps[0].IsDone);
-        Assert.True(dialog.Steps[2].IsPending);
-        Assert.Equal("3 of 12 · Morning run", dialog.Steps[1].Detail);
-        Assert.Equal(25, dialog.ReadingProgress);
+        Assert.Equal(3, dialog.Progress.Steps.Count);
+        Assert.True(dialog.Progress.Steps[0].IsDone);
+        Assert.True(dialog.Progress.Steps[2].IsPending);
+        Assert.Equal("3 of 12 · Morning run", dialog.Progress.Steps[1].Detail);
+        Assert.Equal(25, dialog.Progress.Percentage);
         Assert.True(dialog.IsLoading);
         Assert.False(dialog.ShowsOptions);
         Assert.False(dialog.CanExport);
@@ -245,7 +245,7 @@ public sealed class ExportContentReportViewModelTests : IDisposable
         release.SetResult(RouteReport());
         await activation;
 
-        Assert.All(dialog.Steps, step => Assert.True(step.IsDone));
+        Assert.All(dialog.Progress.Steps, step => Assert.True(step.IsDone));
         Assert.True(dialog.ShowsOptions);
     }
 
@@ -383,13 +383,13 @@ public sealed class ExportContentReportViewModelTests : IDisposable
 
         var retry = dialog.Loading.RetryCommand.ExecuteAsync(null);
 
-        await Wait.Until(() => dialog.Steps[0].Detail == "0 of 1000 files", "the retry to start");
+        await Wait.Until(() => dialog.Progress.Steps[0].Detail == "0 of 1000 files", "the retry to start");
 
         retryProgress!.Report(FileProgress(100));
 
-        await Wait.Until(() => dialog.ReadingProgress == 10, "the retry's progress to show");
+        await Wait.Until(() => dialog.Progress.Percentage == 10, "the retry's progress to show");
 
-        Assert.Equal("100 of 1000 files", dialog.Steps[0].Detail);
+        Assert.Equal("100 of 1000 files", dialog.Progress.Steps[0].Detail);
 
         release.SetResult(RouteReport());
         await retry;
@@ -481,8 +481,8 @@ public sealed class ExportContentReportViewModelTests : IDisposable
     private ContentReport RouteReport()
     {
         var nightRun = new ContentUser(ContentUserKind.Scenario, "scenario-2", "Night run");
-        var gantry = Blueprint("RSC", "ECMLNorth", @"Scenery\Gantry.xml");
-        var oak = Blueprint("AP", "Trees", @"Scenery\Oak.xml");
+        var gantry = TestData.Blueprint("RSC", "ECMLNorth", @"Scenery\Gantry.xml");
+        var oak = TestData.Blueprint("AP", "Trees", @"Scenery\Oak.xml");
 
         ContentReportProduct[] products =
         [
@@ -511,7 +511,7 @@ public sealed class ExportContentReportViewModelTests : IDisposable
 
     private ContentReport ScenarioReport(bool includesRouteScenery)
     {
-        var gantry = Blueprint("RSC", "ECMLNorth", @"Scenery\Gantry.xml");
+        var gantry = TestData.Blueprint("RSC", "ECMLNorth", @"Scenery\Gantry.xml");
         var class66 = Product("DTG", "Class66", ProductStatus.Installed, [], [_morningRun])
             with { UsageByKind = [new ContentKindUsage(ContentUserKind.Scenario, 1, [])] };
         var routeProduct = Product("RSC", "ECMLNorth", ProductStatus.NotInstalled, [gantry], [_routeScenery])
@@ -564,15 +564,5 @@ public sealed class ExportContentReportViewModelTests : IDisposable
     private static IProgress<ContentReportProgress> AnyProgress()
     {
         return Arg.Any<IProgress<ContentReportProgress>>();
-    }
-
-    private static Blueprint Blueprint(string provider, string product, string blueprintId)
-    {
-        return new Blueprint
-        {
-            BlueprintSetIdProvider = provider,
-            BlueprintSetIdProduct = product,
-            BlueprintId = blueprintId,
-        };
     }
 }

@@ -55,7 +55,7 @@ public class InstallPackagesViewModelTests
 
         Assert.Equal(50, dialog.Packages[0].ListedReplacedFiles.Count);
         Assert.True(dialog.Packages[0].HasUnlistedReplacedFiles);
-        var moreText = string.Format(Strings.package_more_replaced_files.CurrentValue, 10);
+        var moreText = string.Format(Strings.and_more.CurrentValue, 10);
 
         Assert.Equal(moreText, dialog.Packages[0].UnlistedReplacedFilesText);
     }

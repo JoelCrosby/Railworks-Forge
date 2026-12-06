@@ -1,6 +1,7 @@
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Routes;
 using RailworksForge.Xml;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -16,7 +17,7 @@ public class PlacedBlueprintReaderTests
     public void Read_FindsTheBlueprintsTheConvertedXmlPlaces(string name)
     {
         var expected = ReadFromConvertedXml(name);
-        var blueprints = PlacedBlueprintReader.Read(GetResourceBytes(name));
+        var blueprints = PlacedBlueprintReader.Read(TestResources.ReadBytes(name));
 
         Assert.NotEmpty(expected);
         Assert.Equal(expected, blueprints);
@@ -26,7 +27,7 @@ public class PlacedBlueprintReaderTests
     public void Read_AcceptsTilesSavedAsXml()
     {
         var expected = ReadFromConvertedXml("+000000+000000.bin");
-        var blueprints = PlacedBlueprintReader.Read(GetResourceBytes("+000000+000000.bin.xml"));
+        var blueprints = PlacedBlueprintReader.Read(TestResources.ReadBytes("+000000+000000.bin.xml"));
 
         Assert.Equal(expected, blueprints);
     }
@@ -34,14 +35,14 @@ public class PlacedBlueprintReaderTests
     [Fact]
     public void Read_IgnoresBlueprintsOutsideEntitiesAndNetworkSections()
     {
-        var blueprints = PlacedBlueprintReader.Read(GetResourceBytes("Scenario.bin"));
+        var blueprints = PlacedBlueprintReader.Read(TestResources.ReadBytes("Scenario.bin"));
 
         Assert.Empty(blueprints);
     }
 
     private static HashSet<Blueprint> ReadFromConvertedXml(string name)
     {
-        using var xml = new MemoryStream(GetResourceBytes(name + ".xml"));
+        using var xml = new MemoryStream(TestResources.ReadBytes(name + ".xml"));
         var document = XmlDocuments.Parse(xml);
 
         return document
@@ -54,16 +55,5 @@ public class PlacedBlueprintReaderTests
             })
             .Where(blueprint => !string.IsNullOrWhiteSpace(blueprint.BlueprintId))
             .ToHashSet();
-    }
-
-    private static byte[] GetResourceBytes(string name)
-    {
-        var assembly = typeof(PlacedBlueprintReaderTests).Assembly;
-        using var resource = assembly.GetManifestResourceStream($"RailworksForge.Core.Tests.Resources.{name}");
-        using var output = new MemoryStream();
-
-        resource!.CopyTo(output);
-
-        return output.ToArray();
     }
 }

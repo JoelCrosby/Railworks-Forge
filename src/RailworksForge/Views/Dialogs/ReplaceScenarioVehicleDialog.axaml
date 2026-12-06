@@ -25,45 +25,6 @@
     </Design.DataContext>
 
     <Window.Styles>
-        <!-- Route vehicles on the left: the selected one is tinted with the accent. -->
-        <Style Selector="Button.route-vehicle">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Padding" Value="8" />
-            <Setter Property="Margin" Value="8,0,8,2" />
-        </Style>
-
-        <Style Selector="Button.route-vehicle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource HeaderHoverBrush}" />
-        </Style>
-
-        <Style Selector="Button.route-vehicle.selected">
-            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-        </Style>
-
-        <Style Selector="Button.route-vehicle.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-        </Style>
-
-        <Style Selector="Ellipse.state">
-            <Setter Property="Width" Value="8" />
-            <Setter Property="Height" Value="8" />
-            <Setter Property="Fill" Value="{DynamicResource ControlBorderBrush}" />
-        </Style>
-
-        <Style Selector="Ellipse.state.missing">
-            <Setter Property="Fill" Value="{DynamicResource WarningForegroundBrush}" />
-        </Style>
-
-        <Style Selector="TextBlock.mono">
-            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
-            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        </Style>
-
         <Style Selector="ListBox.replacements ListBoxItem">
             <Setter Property="Padding" Value="12,8" />
         </Style>
@@ -97,7 +58,7 @@
                         <ItemsControl ItemsSource="{Binding Vehicles}" Margin="0,8,0,12">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="vm:RouteVehicleItem">
-                                    <Button Classes="route-vehicle" Classes.selected="{Binding IsSelected}"
+                                    <Button Classes="list-item" Classes.selected="{Binding IsSelected}"
                                             Command="{Binding $parent[Window].((vm:ReplaceScenarioVehicleViewModel)DataContext).SelectVehicleCommand, FallbackValue={x:Null}}"
                                             CommandParameter="{Binding}"
                                             ToolTip.Tip="{Binding BlueprintId}">

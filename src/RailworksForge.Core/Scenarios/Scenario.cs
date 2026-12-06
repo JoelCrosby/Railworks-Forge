@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.IO.Compression;
 
 using AngleSharp.Dom;
 
@@ -7,7 +6,6 @@ using RailworksForge.Core.Assets;
 using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Consists;
-using RailworksForge.Core.Exceptions;
 using RailworksForge.Core.Extensions;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
@@ -240,7 +238,7 @@ public record Scenario
 
     private static IDocument GetPropertiesDocument(AssetPath path)
     {
-        var isXml = path.Path.EndsWith(".xml");
+        var isXml = path.Path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
 
         // The file may differ in case from the expected name, so it is opened by its casing on disk.
         if (isXml && Paths.GetActualPathFromInsensitive(path.Path) is {} actualPath)
@@ -257,30 +255,21 @@ public record Scenario
         throw new Exception("failed to get properties document");
     }
 
+    // Parsed from the bytes, so the encoding its XML declaration names is honoured.
     private static IDocument GetArchivedPropertiesDocument(AssetPath path)
     {
-        using var archive = ZipFile.Open(path.Path, ZipArchiveMode.Read);
-        var entry = archive.Entries.FirstOrDefault(e => e.FullName == path.ArchivePath);
+        var entryPath = path.ArchivePath ?? throw new InvalidOperationException("an archived scenario has no entry path");
+        var content = Archives.GetFileBytesFromPath(path.Path, entryPath);
+        using var stream = new MemoryStream(content);
 
-        if (entry is null)
-        {
-            throw new Exception("could not find the scenario properties entry in the archive");
-        }
-
-        using var content = entry.Open();
-
-        return XmlParser.ParseDocument(content);
+        return XmlParser.ParseDocument(stream);
     }
 
     public async Task<IDocument> GetXmlDocument(bool useCache = true)
     {
         var path = await ConvertBinToXml(useCache);
-        await using var file = File.OpenRead(path);
-        var document = await XmlParser.ParseDocumentAsync(file);
 
-        XmlException.ThrowIfNotExists(document, path);
-
-        return document;
+        return await XmlParser.ParseFileAsync(path);
     }
 
     public async Task<IDocument> GetPropertiesXmlDocument()
@@ -365,7 +354,7 @@ public record Scenario
 
         var entryPath = $"Scenarios/{Id}/ScenarioProperties.xml";
 
-        foreach (var routeArchive in Paths.EnumerateArchives(Route.DirectoryPath))
+        foreach (var routeArchive in Archives.GetRouteArchives(Route.DirectoryPath))
         {
             var result = Archives.TryGetTextFileContentFromPath(routeArchive, entryPath);
 

@@ -11,6 +11,7 @@ using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Core.Vehicles;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -63,7 +64,7 @@ public class VehicleGeneratorTests
     [InlineData("fr-FR")]
     public async Task GenerateVehicle_WritesTheMassWithItsEncodingWhateverTheLocale(string culture)
     {
-        var document = ParseScenario();
+        var document = TestResources.ParseXml("Scenario.bin.xml");
         var previous = GetServiceVehicles(document)[0];
 
         var generated = await WithCultureAsync(culture, () => GenerateWagon(document, previous));
@@ -77,7 +78,7 @@ public class VehicleGeneratorTests
     [Fact]
     public async Task GenerateVehicle_WritesCargoWithItsEncoding()
     {
-        var document = ParseScenario();
+        var document = TestResources.ParseXml("Scenario.bin.xml");
         var previous = GetServiceVehicles(document)[0];
 
         var generated = await GenerateWagon(document, previous);
@@ -90,7 +91,7 @@ public class VehicleGeneratorTests
     [Fact]
     public async Task GenerateVehicle_GivesEveryCopiedElementAnIdNotUsedInTheScenario()
     {
-        var document = ParseScenario();
+        var document = TestResources.ParseXml("Scenario.bin.xml");
         var vehicles = GetServiceVehicles(document);
         var previous = vehicles[0];
 
@@ -113,7 +114,7 @@ public class VehicleGeneratorTests
     [Fact]
     public async Task GenerateVehicle_WithoutANumberingList_UsesANumberNoOtherVehicleHas()
     {
-        var document = ParseScenario();
+        var document = TestResources.ParseXml("Scenario.bin.xml");
         var previous = GetServiceVehicles(document)[0];
         var usedNumbers = document
             .QuerySelectorAll("RailVehicles cOwnedEntity UniqueNumber")
@@ -130,7 +131,7 @@ public class VehicleGeneratorTests
     [Fact]
     public async Task GenerateVehicle_WithoutANumberingList_KeepsTheFallbackNumber()
     {
-        var document = ParseScenario();
+        var document = TestResources.ParseXml("Scenario.bin.xml");
         var previous = GetServiceVehicles(document)[0];
         var consist = ParseWagon();
 
@@ -144,7 +145,7 @@ public class VehicleGeneratorTests
     [Fact]
     public async Task GenerateVehicle_TwiceFromOneGeneration_GivesEachVehicleItsOwnIdsAndNumber()
     {
-        var document = ParseScenario();
+        var document = TestResources.ParseXml("Scenario.bin.xml");
         var previous = GetServiceVehicles(document)[0];
         var generation = VehicleGeneration.For(document);
 
@@ -232,7 +233,7 @@ public class VehicleGeneratorTests
     [Fact]
     public async Task ReplaceConsist_WithAShorterConsist_KeepsTheNumbersOfTheVehiclesItReplaces()
     {
-        var document = ParseScenario();
+        var document = TestResources.ParseXml("Scenario.bin.xml");
         var context = CreateContext(document);
         var consist = GetConsist(document, ServiceConsistId);
         var previousNumbers = GetServiceVehicles(document).Select(vehicle => vehicle.SelectTextContent("UniqueNumber")).ToList();
@@ -257,7 +258,7 @@ public class VehicleGeneratorTests
     [Fact]
     public async Task ReplaceConsist_LeavesEveryIdInTheScenarioUnique()
     {
-        var document = ParseScenario();
+        var document = TestResources.ParseXml("Scenario.bin.xml");
         var context = CreateContext(document);
         var consist = GetConsist(document, ServiceConsistId);
         var request = new ReplaceConsistRequest
@@ -284,7 +285,7 @@ public class VehicleGeneratorTests
     [Fact]
     public async Task ReplaceConsist_WritesEachVehiclesReskinAndDirection()
     {
-        var document = ParseScenario();
+        var document = TestResources.ParseXml("Scenario.bin.xml");
         var context = CreateContext(document);
         var consist = GetConsist(document, ServiceConsistId);
         var reskin = new Blueprint
@@ -466,13 +467,5 @@ public class VehicleGeneratorTests
         {
             CultureInfo.CurrentCulture = previousCulture;
         }
-    }
-
-    private static IDocument ParseScenario()
-    {
-        using var resource = typeof(VehicleGeneratorTests).Assembly
-            .GetManifestResourceStream("RailworksForge.Core.Tests.Resources.Scenario.bin.xml")!;
-
-        return XmlParser.ParseDocument(resource);
     }
 }

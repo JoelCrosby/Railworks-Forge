@@ -103,11 +103,7 @@ public partial class CheckAssetsViewModel : DialogViewModel
     [ObservableProperty]
     public partial string? Notice { get; set; }
 
-    [ObservableProperty]
-    public partial int LoadingProgress { get; set; }
-
-    [ObservableProperty]
-    public partial string LoadingMessage { get; set; } = string.Empty;
+    public ProgressStepsViewModel Progress { get; } = new();
 
     public bool HasResult => Result is not null;
 
@@ -171,7 +167,7 @@ public partial class CheckAssetsViewModel : DialogViewModel
 
     public string ShowingText => string.Format(Strings.asset_check_showing.CurrentValue, Assets.Count, MissingCount);
 
-    public string SelectionText => string.Format(Strings.asset_check_selected.CurrentValue, SelectedAssets.Count);
+    public string SelectionText => string.Format(Strings.items_selected.CurrentValue, SelectedAssets.Count);
 
     protected override Task OnActivated()
     {
@@ -245,6 +241,7 @@ public partial class CheckAssetsViewModel : DialogViewModel
         SelectedAsset = null;
         SelectedAssets.Clear();
         Assets.Reset([]);
+        Progress.Reset([Strings.step_route_files.CurrentValue, Strings.asset_check_step_blueprints.CurrentValue]);
 
         return Loading.RunAsync(
             Strings.checking_route_assets.CurrentValue,
@@ -256,6 +253,7 @@ public partial class CheckAssetsViewModel : DialogViewModel
     {
         var items = MissingAssetItem.CreateAll(result.Missing);
 
+        Progress.Complete();
         SelectedAssets.Clear();
         Assets.Reset(items);
         Result = result;
@@ -264,14 +262,24 @@ public partial class CheckAssetsViewModel : DialogViewModel
 
     private void ShowProgress(AssetCheckProgress progress)
     {
-        var format = progress.Stage switch
+        if (!IsLoading)
         {
-            AssetCheckStage.ReadingFiles => Strings.processed_files,
-            _ => Strings.checked_blueprints,
-        };
+            return;
+        }
 
-        LoadingProgress = progress.Percentage;
-        LoadingMessage = string.Format(format.CurrentValue, progress.Completed, progress.Total);
+        var isReadingFiles = progress.Stage is AssetCheckStage.ReadingFiles;
+        var format = isReadingFiles ? Strings.step_files : Strings.step_blueprints;
+        var detail = string.Format(format.CurrentValue, progress.Completed, progress.Total);
+
+        Progress.Show(isReadingFiles ? 0 : 1, progress.Completed, progress.Total, detail);
+    }
+
+    // Results are cleared when a check starts, so a cancelled check leaves nothing to show.
+    [RelayCommand]
+    private void CancelCheck()
+    {
+        Loading.Cancel();
+        RequestClose(null);
     }
 
     [RelayCommand]

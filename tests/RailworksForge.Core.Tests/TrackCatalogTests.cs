@@ -106,7 +106,10 @@ public sealed class TrackCatalogTests
 
         public Task ReplaceTracks(Route route, ReplaceTracksRequest request) => throw new NotSupportedException();
 
-        public Task<List<TrackBlueprint>> GetRouteTrackBlueprints(Route route) => throw new NotSupportedException();
+        public Task<List<TrackBlueprint>> GetRouteTrackBlueprints(
+            Route route,
+            IProgress<RouteTrackProgress> progress,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public List<string> GetProviders() => throw new NotSupportedException();
 

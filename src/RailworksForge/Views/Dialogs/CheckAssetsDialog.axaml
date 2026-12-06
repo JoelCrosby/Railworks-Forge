@@ -70,9 +70,6 @@
         </Style>
 
         <Style Selector="SelectableTextBlock.mono">
-            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
-            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
@@ -111,15 +108,11 @@
             </DockPanel>
         </Border>
 
-        <StackPanel Grid.Row="1" IsVisible="{Binding IsLoading}" VerticalAlignment="Bottom">
-            <Border Padding="48">
-                <Grid RowDefinitions="*,Auto,Auto">
-                    <loading:LoadingState Grid.Row="0" DataContext="{Binding Loading}" />
-                    <ProgressBar Grid.Row="1" HorizontalAlignment="Stretch" Value="{Binding LoadingProgress}" Minimum="0" Maximum="100" MaxHeight="128" />
-                    <TextBlock Grid.Row="2" Margin="0,12,0,0" Text="{Binding LoadingMessage}" HorizontalAlignment="Stretch" />
-                </Grid>
-            </Border>
-        </StackPanel>
+        <components:ProgressSteps Grid.Row="1" IsVisible="{Binding IsLoading}"
+                                  Heading="{Binding Loading.Message}"
+                                  Steps="{Binding Progress.Steps}"
+                                  Percentage="{Binding Progress.Percentage}"
+                                  CancelCommand="{Binding CancelCheckCommand}" />
 
         <Panel Grid.Row="1" IsVisible="{Binding !IsLoading}">
             <loading:LoadingState DataContext="{Binding Loading}" />
@@ -217,7 +210,7 @@
                             <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_copy_blueprint_ids}}" Command="{Binding CopyBlueprintIdsCommand}" />
                             <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_copy_all_fields}}" Command="{Binding CopyAllFieldsCommand}" />
                             <Separator />
-                            <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_open_folder}}" Command="{Binding OpenFolderCommand}" />
+                            <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_folder}}" Command="{Binding OpenFolderCommand}" />
                             <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_search_web}}" Command="{Binding SearchWebCommand}" />
                             <MenuItem Header="{echoes:Translate {x:Static translations:Strings.view_on_steam}}" Command="{Binding ViewOnSteamCommand}" />
                         </ContextMenu>
@@ -257,7 +250,7 @@
                                 </Button>
                                 <UniformGrid Columns="2" ColumnSpacing="8">
                                     <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding OpenFolderCommand}">
-                                        <components:IconLabel Icon="FolderOpen" Text="{echoes:Translate {x:Static translations:Strings.asset_check_open_folder}}" />
+                                        <components:IconLabel Icon="FolderOpen" Text="{echoes:Translate {x:Static translations:Strings.open_folder}}" />
                                     </Button>
                                     <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding SearchWebCommand}">
                                         <components:IconLabel Icon="ExternalLink" Text="{echoes:Translate {x:Static translations:Strings.asset_check_search_web}}" />

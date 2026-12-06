@@ -125,15 +125,4 @@ public static class Utilities
 
         return result;
     }
-
-    private static readonly char Sp = Path.DirectorySeparatorChar;
-
-    public static readonly string[] RollingStockFolders =
-    [
-        $"{Sp}Electric{Sp}",
-        $"{Sp}Diesel{Sp}",
-        $"{Sp}Steam{Sp}",
-        $"{Sp}Wagon{Sp}",
-        $"{Sp}Tender{Sp}",
-    ];
 }

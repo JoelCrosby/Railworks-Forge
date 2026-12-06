@@ -3,6 +3,7 @@ using AngleSharp.Dom;
 using AngleSharp.Xml;
 
 using RailworksForge.Core.Common;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -11,9 +12,7 @@ public class ScenarioDocumentCopyTests
     [Fact]
     public void DeepCopy_KeepsVehicleIdsAndMarkup()
     {
-        using var resource = typeof(ScenarioDocumentCopyTests).Assembly
-            .GetManifestResourceStream("RailworksForge.Core.Tests.Resources.Scenario.bin.xml")!;
-        var document = XmlParser.ParseDocument(resource);
+        var document = TestResources.ParseXml("Scenario.bin.xml");
 
         var copy = (IDocument)document.Clone(true);
 

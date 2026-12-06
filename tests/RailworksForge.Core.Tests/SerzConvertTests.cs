@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 
 using RailworksForge.Core.Serialization;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -21,7 +22,7 @@ public sealed class SerzConvertTests : IDisposable
     public async Task BinaryInput_WithInternalSerz_ConvertsWithoutGameSerz()
     {
         var conversion = CreateConversion("Scenario.bin", "Scenario.bin.xml", useInternalSerz: true);
-        File.WriteAllBytes(conversion.InputPath, GetResourceBytes("SerzNodes.bin"));
+        File.WriteAllBytes(conversion.InputPath, TestResources.ReadBytes("SerzNodes.bin"));
 
         var result = await Serz.Convert(conversion, RecordNativeCall, CancellationToken.None);
         var expected = XDocument.Parse(GetResourceText("SerzNodes.bin.xml"));
@@ -36,7 +37,7 @@ public sealed class SerzConvertTests : IDisposable
     public async Task BinaryInput_WithoutInternalSerz_ConvertsWithGameSerz()
     {
         var conversion = CreateConversion("Scenario.bin", "Scenario.bin.xml", useInternalSerz: false);
-        File.WriteAllBytes(conversion.InputPath, GetResourceBytes("SerzNodes.bin"));
+        File.WriteAllBytes(conversion.InputPath, TestResources.ReadBytes("SerzNodes.bin"));
 
         var result = await Serz.Convert(conversion, RecordNativeCall, CancellationToken.None);
         var nativeCall = Assert.Single(_nativeCalls);
@@ -114,7 +115,7 @@ public sealed class SerzConvertTests : IDisposable
     {
         var conversion = CreateConversion("Scenario.bin", "Scenario.bin.xml", useInternalSerz: false);
         var inputWrittenAt = DateTime.UtcNow.AddDays(-3);
-        File.WriteAllBytes(conversion.InputPath, GetResourceBytes("SerzNodes.bin"));
+        File.WriteAllBytes(conversion.InputPath, TestResources.ReadBytes("SerzNodes.bin"));
         File.SetLastWriteTimeUtc(conversion.InputPath, inputWrittenAt);
 
         var result = await Serz.Convert(conversion, RecordNativeCall, CancellationToken.None);
@@ -166,7 +167,7 @@ public sealed class SerzConvertTests : IDisposable
     {
         var conversion = CreateConversion("Scenario.bin", "Scenario.bin.xml", useInternalSerz: true) with { Force = true };
         WriteCachedOutput(conversion, isCacheCurrent: true);
-        File.WriteAllBytes(conversion.InputPath, GetResourceBytes("SerzNodes.bin")[..^1]);
+        File.WriteAllBytes(conversion.InputPath, TestResources.ReadBytes("SerzNodes.bin")[..^1]);
 
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             Serz.Convert(conversion, RecordNativeCall, CancellationToken.None));
@@ -179,7 +180,7 @@ public sealed class SerzConvertTests : IDisposable
     public async Task CancelledConversion_DoesNotConvert()
     {
         var conversion = CreateConversion("Scenario.bin", "Scenario.bin.xml", useInternalSerz: false);
-        File.WriteAllBytes(conversion.InputPath, GetResourceBytes("SerzNodes.bin"));
+        File.WriteAllBytes(conversion.InputPath, TestResources.ReadBytes("SerzNodes.bin"));
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 
@@ -216,7 +217,7 @@ public sealed class SerzConvertTests : IDisposable
         var inputWrittenAt = DateTime.UtcNow.AddHours(-1);
         var outputWrittenAt = inputWrittenAt + cacheOffset;
 
-        File.WriteAllBytes(conversion.InputPath, GetResourceBytes("SerzNodes.bin"));
+        File.WriteAllBytes(conversion.InputPath, TestResources.ReadBytes("SerzNodes.bin"));
         File.WriteAllText(conversion.OutputPath, CachedOutput);
         File.SetLastWriteTimeUtc(conversion.InputPath, inputWrittenAt);
         File.SetLastWriteTimeUtc(conversion.OutputPath, outputWrittenAt);
@@ -249,25 +250,9 @@ public sealed class SerzConvertTests : IDisposable
 
     private static string GetResourceText(string name)
     {
-        using var stream = new MemoryStream(GetResourceBytes(name));
+        using var stream = new MemoryStream(TestResources.ReadBytes(name));
         using var reader = new StreamReader(stream);
 
         return reader.ReadToEnd();
-    }
-
-    private static byte[] GetResourceBytes(string name)
-    {
-        var assembly = typeof(SerzConvertTests).Assembly;
-        using var resource = assembly.GetManifestResourceStream($"RailworksForge.Core.Tests.Resources.{name}");
-
-        if (resource is null)
-        {
-            throw new Exception($"Could not find resource {name}");
-        }
-
-        using var buffer = new MemoryStream();
-        resource.CopyTo(buffer);
-
-        return buffer.ToArray();
     }
 }

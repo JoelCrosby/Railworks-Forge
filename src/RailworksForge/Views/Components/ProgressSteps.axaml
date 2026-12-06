@@ -1,0 +1,58 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+        xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
+        xmlns:vm="using:RailworksForge.ViewModels"
+        xmlns:components="using:RailworksForge.Views.Components">
+    <Style Selector="components|ProgressSteps">
+        <Setter Property="Width" Value="520" />
+        <Setter Property="Padding" Value="24" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel Margin="{TemplateBinding Padding}" Spacing="16">
+                    <TextBlock Classes="group-label" Text="{TemplateBinding Heading}" />
+                    <ItemsControl ItemsSource="{TemplateBinding Steps}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="12" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ProgressStepViewModel">
+                                <Grid ColumnDefinitions="28,*">
+                                    <Panel Grid.Column="0" VerticalAlignment="Top" Margin="0,1,0,0">
+                                        <components:LucideIcon Icon="CircleCheckBig" Width="16" Height="16" StrokeThickness="2"
+                                                               StrokeBrush="{DynamicResource SuccessForegroundBrush}" IsVisible="{Binding IsDone}" />
+                                        <components:LucideIcon Icon="CircleDashed" Width="16" Height="16" StrokeThickness="2"
+                                                               StrokeBrush="{DynamicResource TextMutedBrush}" IsVisible="{Binding IsPending}" />
+                                        <components:LoadingSpinner Width="16" Height="16" IsActive="{Binding IsActive}" IsVisible="{Binding IsActive}" />
+                                    </Panel>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Classes="step-title" Classes.pending="{Binding IsPending}" Text="{Binding Title}" />
+                                        <TextBlock Classes="muted caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
+                                                   IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ProgressBar HorizontalAlignment="Stretch" Minimum="0" Maximum="100" Value="{TemplateBinding Percentage}" />
+                    <Button HorizontalAlignment="Right" Command="{TemplateBinding CancelCommand}"
+                            IsVisible="{TemplateBinding CancelCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Content="{echoes:Translate {x:Static translations:Strings.cancel}}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="components|ProgressSteps TextBlock.step-title">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="components|ProgressSteps TextBlock.step-title.pending">
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+</Styles>

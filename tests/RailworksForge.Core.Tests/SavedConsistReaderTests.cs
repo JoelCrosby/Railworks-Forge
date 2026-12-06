@@ -4,6 +4,7 @@ using AngleSharp.Xml;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Consists;
 using RailworksForge.Core.Extensions;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -93,9 +94,7 @@ public class SavedConsistReaderTests
 
     private static List<IElement> LoadScenarioTrains()
     {
-        using var resource = typeof(SavedConsistReaderTests).Assembly
-            .GetManifestResourceStream("RailworksForge.Core.Tests.Resources.Scenario.bin.xml")!;
-        var document = XmlParser.ParseDocument(resource);
+        var document = TestResources.ParseXml("Scenario.bin.xml");
 
         return document.QuerySelectorAll("cConsist > RailVehicles").ToList();
     }

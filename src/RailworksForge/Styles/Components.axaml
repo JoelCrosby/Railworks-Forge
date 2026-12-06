@@ -11,6 +11,7 @@
     <StyleInclude Source="avares://RailworksForge/Views/Components/MarkerLabel.axaml" />
     <StyleInclude Source="avares://RailworksForge/Views/Components/PageHeader.axaml" />
     <StyleInclude Source="avares://RailworksForge/Views/Components/PendingChangesBar.axaml" />
+    <StyleInclude Source="avares://RailworksForge/Views/Components/ProgressSteps.axaml" />
     <StyleInclude Source="avares://RailworksForge/Views/Components/RouteCard.axaml" />
     <StyleInclude Source="avares://RailworksForge/Views/Components/SearchBox.axaml" />
     <StyleInclude Source="avares://RailworksForge/Views/Components/SectionHeader.axaml" />

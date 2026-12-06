@@ -11,8 +11,6 @@ public sealed record ArchiveIndex(DateTime LastWriteTimeUtc, HashSet<string> Ent
 
 public class Cache
 {
-    public static readonly ConcurrentDictionary<string, AcquisitionState?> ConsistAcquisitionStates = new ();
-
     public static readonly ConcurrentDictionary<string, AcquisitionState?> BlueprintAcquisitionStates = new ();
 
     public static readonly ConcurrentDictionary<string, ArchiveIndex> ArchiveCache = new();
@@ -30,7 +28,6 @@ public class Cache
     public static void ClearAcquisitionStates()
     {
         BlueprintAcquisitionStates.Clear();
-        ConsistAcquisitionStates.Clear();
         ProductArchives.Clear();
     }
 

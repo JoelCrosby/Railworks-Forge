@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
+using RailworksForge.Core.Assets;
 using RailworksForge.Core.Content;
 using RailworksForge.Core.Routes;
 using RailworksForge.Translations;
@@ -105,13 +106,13 @@ public sealed class MissingAssetItem(MissingAsset asset, MissingProduct product)
 
     public static List<MissingAssetItem> CreateAll(IEnumerable<MissingAsset> assets)
     {
-        var products = new Dictionary<string, MissingProduct>(StringComparer.OrdinalIgnoreCase);
+        var products = new Dictionary<(string, string), MissingProduct>(ProductId.NameComparer);
         var items = new List<MissingAssetItem>();
 
         foreach (var asset in assets)
         {
             var blueprint = asset.Blueprint;
-            var productKey = $@"{blueprint.BlueprintSetIdProvider}\{blueprint.BlueprintSetIdProduct}";
+            var productKey = (blueprint.BlueprintSetIdProvider, blueprint.BlueprintSetIdProduct);
 
             if (!products.TryGetValue(productKey, out var product))
             {

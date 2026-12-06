@@ -75,6 +75,27 @@ public sealed class VehicleIndex : IVehicleIndex
         }
     }
 
+    // An entry that would resolve outside the product, by a rooted path or a parent folder, is never indexed.
+    private static bool IsSafeEntryPath(string entryPath)
+    {
+        var path = entryPath.AsSpan();
+
+        if (path.Length > 0 && path[0] is '/' or '\\')
+        {
+            return false;
+        }
+
+        foreach (var segment in path.SplitAny('/', '\\'))
+        {
+            if (path[segment] is "..")
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private VehicleIndexProgress Refresh(IProgress<VehicleIndexProgress>? progress, CancellationToken token)
     {
         progress?.Report(new VehicleIndexProgress { Stage = VehicleIndexStage.Discovering });
@@ -121,34 +142,36 @@ public sealed class VehicleIndex : IVehicleIndex
                     if (archive)
                     {
                         using var package = ZipFile.OpenRead(path);
+                        var archiveDirectory = parts.Length > 3
+                            ? string.Join('/', parts.AsSpan(2, parts.Length - 3))
+                            : string.Empty;
 
                         foreach (var entry in package.Entries)
                         {
                             token.ThrowIfCancellationRequested();
 
-                            var entryPath = entry.FullName.Replace('\\', '/');
-                            var validPath = !entryPath.StartsWith('/') && !entryPath.Split('/').Contains("..");
+                            var isBinary = entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
 
-                            if (!validPath || !entryPath.EndsWith(".bin", StringComparison.OrdinalIgnoreCase))
+                            if (!isBinary || !IsSafeEntryPath(entry.FullName))
                             {
                                 continue;
                             }
 
-                            using var stream = entry.Open();
-
-                            var archiveDirectory = string.Join('/', parts.Skip(2).SkipLast(1));
-                            var relativePath = string.IsNullOrEmpty(archiveDirectory)
+                            var entryPath = entry.FullName.Replace('\\', '/');
+                            var relativePath = archiveDirectory.Length is 0
                                 ? entryPath
                                 : archiveDirectory + "/" + entryPath;
 
-                            ReadVehicle(stream, relativePath, 0);
+                            using var stream = entry.Open();
+
+                            ReadVehicle(stream, entry.Length, relativePath, 0);
                             ReportProgress();
                         }
                     }
                     else
                     {
                         using var stream = File.OpenRead(path);
-                        ReadVehicle(stream, string.Join('/', parts.Skip(2)), 1);
+                        ReadVehicle(stream, stream.Length, string.Join('/', parts.AsSpan(2)), 1);
                     }
                 }
                 catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -169,30 +192,15 @@ public sealed class VehicleIndex : IVehicleIndex
 
             ReportProgress();
 
-            void ReadVehicle(Stream stream, string relativePath, int priority)
+            void ReadVehicle(Stream stream, long length, string relativePath, int priority)
             {
                 try
                 {
-                    using var buffer = new MemoryStream();
+                    var bytes = new byte[length];
 
-                    stream.CopyTo(buffer);
+                    stream.ReadExactly(bytes);
 
-                    var bytes = buffer.ToArray();
-                    var reader = new SerzReader(bytes);
-
-                    var vehicleHeader = reader.Read() && reader.Kind == SerzNodeKind.Open
-                        && reader.Name == "cBlueprintLoader" && reader.Read() && reader.Kind == SerzNodeKind.Open
-                        && reader.Name == "Blueprint" && reader.Read() && reader.Kind == SerzNodeKind.Open;
-
-                    if (!vehicleHeader)
-                    {
-                        return;
-                    }
-
-                    var type = Utilities.ParseBlueprintType(reader.Name);
-                    var isVehicle = type is BlueprintType.Engine or BlueprintType.Wagon or BlueprintType.Tender;
-
-                    if (!isVehicle)
+                    if (VehicleBlueprints.ReadVehicleType(bytes) is not {} type)
                     {
                         return;
                     }
@@ -274,18 +282,16 @@ public sealed class VehicleIndex : IVehicleIndex
     private List<string> FindSources(CancellationToken token)
     {
         var paths = new List<string>();
-        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = false };
-
-        foreach (var path in Directory.EnumerateFiles(_assetsPath, "*", options))
+        foreach (var path in Directory.EnumerateFiles(_assetsPath, "*", Paths.AccessibleEntriesRecursive))
         {
             token.ThrowIfCancellationRequested();
 
-            var extension = Path.GetExtension(path);
+            var extension = Path.GetExtension(path.AsSpan());
             var isSource = extension.Equals(".ap", StringComparison.OrdinalIgnoreCase)
                 || extension.Equals(".bin", StringComparison.OrdinalIgnoreCase);
-            var parts = Path.GetRelativePath(_assetsPath, path).Split(Path.DirectorySeparatorChar);
 
-            if (isSource && parts.Length >= 3)
+            // A source belongs to a product, so it is at least two folders below Assets.
+            if (isSource && Path.GetRelativePath(_assetsPath, path).AsSpan().Count(Path.DirectorySeparatorChar) >= 2)
             {
                 paths.Add(path);
             }

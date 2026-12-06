@@ -14,8 +14,9 @@ namespace RailworksForge.Tests.ViewModels;
 public class ProgressDialogTests
 {
     [Fact]
-    public async Task CheckAssets_ShowsProgressForEachStage()
+    public async Task CheckAssets_ShowsTheStepInProgress()
     {
+        var finish = new TaskCompletionSource<RouteAssetCheckResult>();
         var assetCheck = Substitute.For<IRouteAssetCheckService>();
         assetCheck
             .CheckAssets(Arg.Any<Route>(), Arg.Any<IProgress<AssetCheckProgress>>(), Arg.Any<CancellationToken>())
@@ -23,9 +24,9 @@ public class ProgressDialogTests
             {
                 var progress = call.Arg<IProgress<AssetCheckProgress>>();
 
-                progress.Report(new AssetCheckProgress { Stage = AssetCheckStage.ReadingFiles, Percentage = 50, Completed = 5, Total = 10 });
+                progress.Report(new AssetCheckProgress { Stage = AssetCheckStage.CheckingBlueprints, Percentage = 50, Completed = 5, Total = 10 });
 
-                return TestData.AssetCheckResult();
+                return finish.Task;
             });
         var dialog = new CheckAssetsViewModel(
             TestData.Route(),
@@ -34,12 +35,19 @@ public class ProgressDialogTests
             Substitute.For<ILauncherService>(),
             Substitute.For<IDialogService>());
 
-        await dialog.Activate();
+        var activation = dialog.Activate();
+        var expectedDetail = string.Format(Strings.step_blueprints.CurrentValue, 5, 10);
 
-        var expectedMessage = string.Format(Strings.processed_files.CurrentValue, 5, 10);
+        await Wait.Until(() => dialog.Progress.Steps[1].Detail == expectedDetail, "progress to be reported");
 
-        await Wait.Until(() => dialog.LoadingMessage == expectedMessage, "progress to be reported");
-        Assert.Equal(50, dialog.LoadingProgress);
+        Assert.True(dialog.Progress.Steps[0].IsDone);
+        Assert.True(dialog.Progress.Steps[1].IsActive);
+        Assert.Equal(50, dialog.Progress.Percentage);
+
+        finish.SetResult(TestData.AssetCheckResult());
+        await activation;
+
+        Assert.All(dialog.Progress.Steps, step => Assert.True(step.IsDone));
     }
 
     [Fact]

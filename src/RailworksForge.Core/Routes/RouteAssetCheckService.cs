@@ -65,7 +65,7 @@ public class RouteAssetCheckService(IContentOriginService origins) : IRouteAsset
                 Total = binFiles.Count,
             };
 
-            Report(progress, fileProgress, token);
+            progress.ReportUnlessCancelled(fileProgress, token);
         }
 
         return await PlacedBlueprintCollector.ReadRouteFiles(binFiles, ReportFileRead, cancellationToken);
@@ -78,8 +78,8 @@ public class RouteAssetCheckService(IContentOriginService origins) : IRouteAsset
         CancellationToken cancellationToken)
     {
         var notFound = new List<MissingAsset>();
-        var installedProducts = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-        var lastPercentage = -1;
+        var installedProducts = new InstalledProducts();
+        var gate = new PercentageGate(placements.Count);
 
         for (var index = 0; index < placements.Count; index++)
         {
@@ -90,7 +90,12 @@ public class RouteAssetCheckService(IContentOriginService origins) : IRouteAsset
 
             if (!isFound)
             {
-                var isProductInstalled = IsProductInstalled(blueprint, installedProducts);
+                var product = new ProductId
+                {
+                    Provider = blueprint.BlueprintSetIdProvider,
+                    Product = blueprint.BlueprintSetIdProduct,
+                };
+                var isProductInstalled = installedProducts.Contains(product);
                 var reason = isProductInstalled
                     ? MissingAssetReason.FileMissing
                     : MissingAssetReason.ProductNotInstalled;
@@ -106,11 +111,9 @@ public class RouteAssetCheckService(IContentOriginService origins) : IRouteAsset
             }
 
             var count = index + 1;
-            var percentage = (int)(100L * count / placements.Count);
 
-            if (percentage != lastPercentage)
+            if (gate.TryAdvance(count, out var percentage))
             {
-                lastPercentage = percentage;
                 var blueprintProgress = new AssetCheckProgress
                 {
                     Stage = AssetCheckStage.CheckingBlueprints,
@@ -119,7 +122,7 @@ public class RouteAssetCheckService(IContentOriginService origins) : IRouteAsset
                     Total = placements.Count,
                 };
 
-                Report(progress, blueprintProgress, cancellationToken);
+                progress.ReportUnlessCancelled(blueprintProgress, cancellationToken);
             }
         }
 
@@ -128,49 +131,5 @@ public class RouteAssetCheckService(IContentOriginService origins) : IRouteAsset
             .ThenBy(asset => asset.Blueprint.BlueprintSetIdProduct, StringComparer.OrdinalIgnoreCase)
             .ThenBy(asset => asset.Blueprint.BlueprintId, StringComparer.OrdinalIgnoreCase)
             .ToList();
-    }
-
-    private static bool IsProductInstalled(Blueprint blueprint, Dictionary<string, bool> installedProducts)
-    {
-        var hasProvider = !string.IsNullOrEmpty(blueprint.BlueprintSetIdProvider);
-        var hasProduct = !string.IsNullOrEmpty(blueprint.BlueprintSetIdProduct);
-
-        if (!hasProvider || !hasProduct)
-        {
-            return false;
-        }
-
-        var productPath = blueprint.ProductPath;
-
-        if (!installedProducts.TryGetValue(productPath, out var isInstalled))
-        {
-            isInstalled = Paths.GetActualPathFromInsensitive(productPath) is not null;
-            installedProducts[productPath] = isInstalled;
-        }
-
-        return isInstalled;
-    }
-
-    internal static List<string> GetRouteArchives(string routeDirectory)
-    {
-        return PlacedBlueprintCollector.GetRouteArchives(routeDirectory);
-    }
-
-    internal static bool IsRouteBinaryEntry(string normalisedPath)
-    {
-        return PlacedBlueprintCollector.IsRouteBinaryEntry(normalisedPath);
-    }
-
-    private static void Report(
-        IProgress<AssetCheckProgress> progress,
-        AssetCheckProgress update,
-        CancellationToken cancellationToken)
-    {
-        if (cancellationToken.IsCancellationRequested)
-        {
-            return;
-        }
-
-        progress.Report(update);
     }
 }

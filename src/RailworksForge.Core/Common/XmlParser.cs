@@ -95,4 +95,15 @@ public class XmlParser
 
         return document;
     }
+
+    // Read from the file as bytes, so the encoding its XML declaration names is honoured.
+    public static async Task<IDocument> ParseFileAsync(string path, CancellationToken cancellationToken = default)
+    {
+        await using var file = File.OpenRead(path);
+        var document = await ParseDocumentAsync(file, cancellationToken);
+
+        XmlException.ThrowIfNotExists(document, path);
+
+        return document;
+    }
 }

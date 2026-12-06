@@ -5,6 +5,7 @@ using RailworksForge.Core.ContentReports;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -38,8 +39,8 @@ public sealed class ContentReportServiceTests : IDisposable
             PackagingType = PackagingType.Unpacked,
         };
 
-        InstallBlueprint("Kuju", "RailSimulator", @"RailVehicles\Diesel\Class47\Class47.xml");
-        InstallBlueprint("RSC", "Partly", @"Scenery\Found.xml");
+        TestFiles.InstallBlueprint(_game.FullName, "Kuju", "RailSimulator", @"RailVehicles\Diesel\Class47\Class47.xml");
+        TestFiles.InstallBlueprint(_game.FullName, "RSC", "Partly", @"Scenery\Found.xml");
     }
 
     public void Dispose()
@@ -160,7 +161,7 @@ public sealed class ContentReportServiceTests : IDisposable
         WriteScenario(FreightId, "Freight", ("JT", "Class20", @"Class20.xml"));
 
         var scenario = GetScenario(FreightId);
-        var progress = new SynchronousProgress(_ => { });
+        var progress = new SynchronousProgress<ContentReportProgress>(_ => { });
 
         var withoutRoute = await _reports.BuildForScenario(
             scenario,
@@ -221,6 +222,18 @@ public sealed class ContentReportServiceTests : IDisposable
         Assert.DoesNotContain(_game.FullName, unreadable.Message);
     }
 
+    [Fact]
+    public void ReportPaths_RemoveTheExtractionCacheFromAnArchivedRouteFile()
+    {
+        var extracted = Path.Join(Paths.CacheOutputPath, "Content", "Routes", "route", "Scenery", "+000001+000000.bin");
+
+        var anonymised = ReportPaths.Anonymise($"Unable to check {extracted}");
+
+        Assert.DoesNotContain("xml-cache", anonymised);
+        Assert.DoesNotContain(Paths.GetConfigurationFolder(), anonymised);
+        Assert.EndsWith(Path.Join("Content", "Routes", "route", "Scenery", "+000001+000000.bin"), anonymised);
+    }
+
     [Theory]
     [InlineData("RailSimulator")]
     [InlineData("RailSimulatorCore")]
@@ -234,7 +247,7 @@ public sealed class ContentReportServiceTests : IDisposable
     public async Task BuildForRoute_ReadsASerzSceneryTile()
     {
         var tilePath = Path.Join(_route.DirectoryPath, "Scenery", "+000000+000000.bin");
-        var tile = GetResourceBytes("+000000+000000.bin");
+        var tile = TestResources.ReadBytes("+000000+000000.bin");
 
         Directory.CreateDirectory(Path.GetDirectoryName(tilePath)!);
         await File.WriteAllBytesAsync(tilePath, tile, CancellationToken.None);
@@ -276,7 +289,7 @@ public sealed class ContentReportServiceTests : IDisposable
     [Fact]
     public async Task BuildForRoute_TreatsAProductWithoutANameAsNotInstalled()
     {
-        InstallBlueprint("RSC", "Unnamed", @"Scenery\Found.xml");
+        TestFiles.InstallBlueprint(_game.FullName, "RSC", "Unnamed", @"Scenery\Found.xml");
         WriteRouteTile(("RSC", "", @"Scenery\Found.xml"));
 
         var report = await BuildRouteReport(includeScenarios: false);
@@ -295,7 +308,7 @@ public sealed class ContentReportServiceTests : IDisposable
 
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken.None);
         var stages = new List<ContentReportStage>();
-        var progress = new SynchronousProgress(update =>
+        var progress = new SynchronousProgress<ContentReportProgress>(update =>
         {
             stages.Add(update.Stage);
             cancellation.Cancel();
@@ -319,7 +332,7 @@ public sealed class ContentReportServiceTests : IDisposable
             _route,
             true,
             true,
-            new SynchronousProgress(updates.Add),
+            new SynchronousProgress<ContentReportProgress>(updates.Add),
             CancellationToken.None);
 
         var stages = updates.Select(update => update.Stage).Distinct();
@@ -343,7 +356,7 @@ public sealed class ContentReportServiceTests : IDisposable
             _route,
             true,
             includeScenarios,
-            new SynchronousProgress(_ => { }),
+            new SynchronousProgress<ContentReportProgress>(_ => { }),
             CancellationToken.None);
     }
 
@@ -352,15 +365,6 @@ public sealed class ContentReportServiceTests : IDisposable
         return _scenarios
             .GetScenarios(_route, CancellationToken.None)
             .Single(scenario => scenario.Id == scenarioId);
-    }
-
-    private void InstallBlueprint(string provider, string product, string blueprintId)
-    {
-        var blueprintFile = Path.ChangeExtension(blueprintId.Replace('\\', '/'), ".bin");
-        var path = Path.Join(_game.FullName, "Assets", provider, product, blueprintFile);
-
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, "blueprint");
     }
 
     private void WriteRouteTile(params (string Provider, string Product, string BlueprintId)[] blueprints)
@@ -438,24 +442,5 @@ public sealed class ContentReportServiceTests : IDisposable
                 <Record>{records}</Record>
             </cRecordSet>
             """;
-    }
-
-    private static byte[] GetResourceBytes(string name)
-    {
-        var assembly = typeof(ContentReportServiceTests).Assembly;
-        using var resource = assembly.GetManifestResourceStream($"RailworksForge.Core.Tests.Resources.{name}");
-        using var output = new MemoryStream();
-
-        resource!.CopyTo(output);
-
-        return output.ToArray();
-    }
-
-    private sealed class SynchronousProgress(Action<ContentReportProgress> report) : IProgress<ContentReportProgress>
-    {
-        public void Report(ContentReportProgress value)
-        {
-            report(value);
-        }
     }
 }

@@ -27,7 +27,7 @@ public sealed class PresetViewModel(PresetConsist preset)
     {
         var vehicleCount = preset.Consist?.ConsistEntries.Count ?? 0;
 
-        return string.Format(Strings.preset_vehicle_count.CurrentValue, vehicleCount);
+        return string.Format(Strings.vehicle_count.CurrentValue, vehicleCount);
     }
 
     private static string FormatProblem(PresetConsist preset)

@@ -271,7 +271,7 @@ public static class ContentReportWriter
         return column switch
         {
             ContentReportColumns.Status => StatusCell(product, context),
-            ContentReportColumns.Product => CodeCell(FormatProduct(product.Product)),
+            ContentReportColumns.Product => CodeCell(product.Product.ToString()),
             ContentReportColumns.Source => TextCell(GetSourceText(product)),
             ContentReportColumns.StorePage => StorePageCell(product, context),
             ContentReportColumns.BlueprintsUsed => NumberCell(product.BlueprintCount),
@@ -428,11 +428,6 @@ public static class ContentReportWriter
             _ when product.IsBaseGame => Strings.content_report_source_base_game.CurrentValue,
             _ => Strings.content_report_source_unknown.CurrentValue,
         };
-    }
-
-    private static string FormatProduct(ProductId product)
-    {
-        return $@"{product.Provider}\{product.Product}";
     }
 
     // Relative to the game folder, so a report posted for help doesn't show where the user installed the game.
@@ -642,7 +637,7 @@ public static class ContentReportWriter
                 hasWrittenHeading = true;
             }
 
-            var productCode = FormatMarkdownCode(FormatProduct(product.Product));
+            var productCode = FormatMarkdownCode(product.Product.ToString());
             var status = EscapeMarkdownText(GetStatusText(product.Status));
 
             builder.Append(NewLine).Append("### ").Append(productCode).Append(" · ").Append(status).Append(NewLine);

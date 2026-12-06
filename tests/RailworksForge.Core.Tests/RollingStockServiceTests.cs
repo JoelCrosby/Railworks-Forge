@@ -1,6 +1,7 @@
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Serialization;
 using RailworksForge.Core.Vehicles;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -14,12 +15,7 @@ public class RollingStockServiceTests
         try
         {
             var inputPath = Path.Join(directory.FullName, "TrackRules.bin");
-            var assembly = typeof(RollingStockServiceTests).Assembly;
-            using var resource = assembly.GetManifestResourceStream("RailworksForge.Core.Tests.Resources.SerzDuplicateClose.bin")!;
-            using (var file = File.Create(inputPath))
-            {
-                resource.CopyTo(file);
-            }
+            File.WriteAllBytes(inputPath, TestResources.ReadBytes("SerzDuplicateClose.bin"));
 
             Assert.Throws<InvalidDataException>(() => SerzInternal.Convert(inputPath));
             var product = new ProductDirectory

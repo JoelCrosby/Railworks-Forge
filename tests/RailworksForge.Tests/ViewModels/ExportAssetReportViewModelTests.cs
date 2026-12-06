@@ -55,6 +55,34 @@ public class ExportAssetReportViewModelTests
     }
 
     [Fact]
+    public void ByProductScope_CountsProductsSpelledInDifferentCaseOnce()
+    {
+        var items = MissingAssetItem.CreateAll(
+        [
+            TestData.MissingAsset(@"Scenery\Canopy.xml", MissingAssetReason.ProductNotInstalled, "RSC", "ECMLNorth"),
+            TestData.MissingAsset(@"Scenery\Gantry.xml", MissingAssetReason.ProductNotInstalled, "rsc", "ecmlnorth"),
+        ]);
+        var source = new AssetReportSource
+        {
+            Summary = new AssetReportSummary
+            {
+                RouteName = "ECML",
+                CheckedAt = DateTimeOffset.UnixEpoch,
+                FilesRead = 1,
+                BlueprintCount = 2,
+                MissingCount = 2,
+            },
+            All = items,
+            Filtered = items,
+            Selected = [],
+        };
+
+        var dialog = new ExportAssetReportViewModel(source, _clipboard, _picker);
+
+        Assert.Equal(string.Format(Strings.export_rows_by_product.CurrentValue, 1), dialog.ByProductScopeText);
+    }
+
+    [Fact]
     public void ChangingFormat_IncludesTheSummaryOutsideCsv()
     {
         _dialog.SetFormatCommand.Execute(AssetReportFormat.Markdown);

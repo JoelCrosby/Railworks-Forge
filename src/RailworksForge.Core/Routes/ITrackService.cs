@@ -4,7 +4,10 @@ public interface ITrackService
 {
     Task ReplaceTracks(Route route, ReplaceTracksRequest request);
 
-    Task<List<TrackBlueprint>> GetRouteTrackBlueprints(Route route);
+    Task<List<TrackBlueprint>> GetRouteTrackBlueprints(
+        Route route,
+        IProgress<RouteTrackProgress> progress,
+        CancellationToken cancellationToken);
 
     List<string> GetProviders();
 

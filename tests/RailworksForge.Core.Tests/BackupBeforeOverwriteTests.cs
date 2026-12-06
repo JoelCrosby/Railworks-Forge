@@ -6,6 +6,7 @@ using RailworksForge.Core.Common;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
+using RailworksForge.Core.Tests.Support;
 
 namespace RailworksForge.Core.Tests;
 
@@ -161,9 +162,9 @@ public sealed class BackupBeforeOverwriteTests : IDisposable
 
         using (var archive = ZipFile.Open(archivePath, ZipArchiveMode.Create))
         {
-            WriteEntry(archive, propertiesEntry, PropertiesXml("Packed"));
-            WriteEntry(archive, $"Scenarios/{ScenarioId}/Scenario.bin", "archived binary");
-            WriteEntry(archive, "Scenarios/other-scenario/Scenario.bin", "another scenario");
+            TestFiles.WriteEntry(archive, propertiesEntry, PropertiesXml("Packed"));
+            TestFiles.WriteEntry(archive, $"Scenarios/{ScenarioId}/Scenario.bin", "archived binary");
+            TestFiles.WriteEntry(archive, "Scenarios/other-scenario/Scenario.bin", "another scenario");
         }
 
         var route = new Route
@@ -188,13 +189,6 @@ public sealed class BackupBeforeOverwriteTests : IDisposable
                 <DisplayName><Localisation-cUserLocalisedString><English d:type="cDeltaString">{name}</English></Localisation-cUserLocalisedString></DisplayName>
             </cScenarioProperties>
             """;
-    }
-
-    private static void WriteEntry(ZipArchive archive, string name, string content)
-    {
-        using var writer = new StreamWriter(archive.CreateEntry(name).Open());
-
-        writer.Write(content);
     }
 
     private string WriteGameFile(string relativePath)

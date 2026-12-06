@@ -399,6 +399,7 @@ public static class Paths
     {
         IgnoreInaccessible = true,
         AttributesToSkip = 0,
+        MatchCasing = MatchCasing.CaseInsensitive,
     };
 
     public static readonly EnumerationOptions AccessibleEntriesRecursive = new()
@@ -442,8 +443,6 @@ public static class Paths
     }
 
     public static readonly string CacheOutputPath = Path.Join(GetConfigurationFolder(), "xml-cache");
-
-    public static readonly string PackageCachePath = Path.Join(GetConfigurationFolder(), "package-cache");
 
     public static string GetAssetCachePath(string path, bool isBin)
     {
@@ -514,13 +513,7 @@ public static class Paths
     // Archive names are matched ignoring case, since Linux file systems would otherwise miss "Main.AP".
     public static IEnumerable<string> EnumerateArchives(string directory, bool recursive = false)
     {
-        var options = new EnumerationOptions
-        {
-            MatchCasing = MatchCasing.CaseInsensitive,
-            RecurseSubdirectories = recursive,
-            IgnoreInaccessible = true,
-            AttributesToSkip = 0,
-        };
+        var options = recursive ? AccessibleEntriesRecursive : AccessibleEntries;
 
         return Directory.EnumerateFiles(directory, "*.ap", options);
     }

@@ -46,34 +46,10 @@ public class RollingStockService : IRollingStockService
     private static bool IsRollingStockBlueprint(string path)
     {
         var data = File.ReadAllBytes(path);
-        var reader = new SerzReader(data);
 
         try
         {
-            var hasLoader = reader.Read() && reader.Kind == SerzNodeKind.Open && reader.Name == "cBlueprintLoader";
-
-            if (!hasLoader)
-            {
-                return false;
-            }
-
-            var hasBlueprint = reader.Read() && reader.Kind == SerzNodeKind.Open && reader.Name == "Blueprint";
-
-            if (!hasBlueprint)
-            {
-                return false;
-            }
-
-            var hasType = reader.Read() && reader.Kind == SerzNodeKind.Open;
-
-            if (!hasType)
-            {
-                return false;
-            }
-
-            return reader.Name is "cEngine" or "cEngineBlueprint"
-                or "cWagon" or "cWagonBlueprint"
-                or "cTender" or "cTenderBlueprint";
+            return VehicleBlueprints.ReadVehicleType(data) is not null;
         }
         catch (InvalidDataException exception)
         {

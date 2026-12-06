@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.IO.Compression;
 using System.Runtime.InteropServices;
 
 using AngleSharp.Dom;
@@ -67,9 +66,7 @@ public record Route
     // Loose scenarios already on disk may hold the user's edits, so only the missing files are extracted.
     public void ExtractScenarios()
     {
-        var archives = Paths.EnumerateArchives(DirectoryPath);
-
-        foreach (var archive in archives)
+        foreach (var archive in Archives.GetRouteArchives(DirectoryPath))
         {
             Archives.ExtractDirectory(archive, "Scenarios", overwrite: false);
         }
@@ -142,7 +139,7 @@ public record Route
             // Serz's cache is keyed on the binary's write time, so a rewritten Tracks.bin is always converted again.
             var output = await Serz.Convert(path);
 
-            return await ParseXmlFile(output.OutputPath);
+            return await XmlParser.ParseFileAsync(output.OutputPath);
         }
 
         var archivePath = MainContentArchivePath;
@@ -154,17 +151,10 @@ public record Route
 
         if (Paths.Exists(compressedOutput.OutputPath))
         {
-            return await ParseXmlFile(compressedOutput.OutputPath);
+            return await XmlParser.ParseFileAsync(compressedOutput.OutputPath);
         }
 
         return null;
-    }
-
-    private static async Task<IDocument> ParseXmlFile(string path)
-    {
-        await using var file = File.OpenRead(path);
-
-        return await XmlParser.ParseDocumentAsync(file);
     }
 
     public async Task<IDocument?> GetRoutePropertiesDocument()
@@ -194,24 +184,8 @@ public record Route
 
     private Task<IDocument> GetArchivedPropertiesDocument()
     {
-        using var archive = ZipFile.Open(MainContentArchivePath, ZipArchiveMode.Read);
-        var entry = archive.Entries.FirstOrDefault(IsRoutePropertiesEntry);
-
-        if (entry is null)
-        {
-            throw new Exception("could not find the route properties entry in the archive");
-        }
-
-        using var content = entry.Open();
-        using var reader = new StreamReader(content);
-
-        var file = reader.ReadToEnd();
+        var file = Archives.GetTextFileContentFromPath(MainContentArchivePath, "RouteProperties.xml");
 
         return XmlParser.ParseEditableDocumentAsync(file, $"RouteProperties.xml for {Name}");
-    }
-
-    private static bool IsRoutePropertiesEntry(ZipArchiveEntry entry)
-    {
-        return string.Equals(entry.FullName, "RouteProperties.xml", StringComparison.OrdinalIgnoreCase);
     }
 }

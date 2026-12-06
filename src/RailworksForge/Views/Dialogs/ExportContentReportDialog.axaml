@@ -17,6 +17,7 @@
         MinWidth="800"
         MinHeight="560"
         WindowStartupLocation="CenterOwner"
+        Classes="export"
         Title="{echoes:Translate {x:Static translations:Strings.content_report_window_title}}">
 
     <Design.DataContext>
@@ -24,29 +25,6 @@
     </Design.DataContext>
 
     <Window.Styles>
-        <Style Selector="Button.format">
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="Padding" Value="12,8" />
-            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
-
-        <Style Selector="Button.format.on">
-            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-        </Style>
-
-        <Style Selector="Button.format.on /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-        </Style>
-
-        <Style Selector="RadioButton, CheckBox">
-            <Setter Property="MinHeight" Value="28" />
-        </Style>
-
         <Style Selector="Border.count">
             <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
@@ -83,10 +61,6 @@
 
         <Style Selector="Border.count.danger TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-        </Style>
-
-        <Style Selector="TextBlock.step-pending">
-            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
         </Style>
     </Window.Styles>
 
@@ -126,39 +100,11 @@
             </DockPanel>
         </Border>
 
-        <Border Grid.Row="1" IsVisible="{Binding IsLoading}" VerticalAlignment="Center" HorizontalAlignment="Center" Width="520" Padding="24">
-            <StackPanel Spacing="16">
-                <TextBlock Classes="group-label" Text="{Binding Loading.Message}" />
-                <ItemsControl ItemsSource="{Binding Steps}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Spacing="12" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ContentReportStepViewModel">
-                            <Grid ColumnDefinitions="28,*">
-                                <Panel Grid.Column="0" VerticalAlignment="Top" Margin="0,1,0,0">
-                                    <components:LucideIcon Icon="CircleCheckBig" Width="16" Height="16" StrokeThickness="2"
-                                                           StrokeBrush="{DynamicResource SuccessForegroundBrush}" IsVisible="{Binding IsDone}" />
-                                    <components:LucideIcon Icon="CircleDashed" Width="16" Height="16" StrokeThickness="2"
-                                                           StrokeBrush="{DynamicResource TextMutedBrush}" IsVisible="{Binding IsPending}" />
-                                    <components:LoadingSpinner Width="16" Height="16" IsActive="{Binding IsActive}" IsVisible="{Binding IsActive}" />
-                                </Panel>
-                                <StackPanel Grid.Column="1" Spacing="2">
-                                    <TextBlock Classes.step-pending="{Binding IsPending}" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Title}" />
-                                    <TextBlock Classes="muted caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
-                                               IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <ProgressBar HorizontalAlignment="Stretch" Minimum="0" Maximum="100" Value="{Binding ReadingProgress}" />
-                <Button HorizontalAlignment="Right" Command="{Binding CancelReadingCommand}"
-                        Content="{echoes:Translate {x:Static translations:Strings.cancel}}" />
-            </StackPanel>
-        </Border>
+        <components:ProgressSteps Grid.Row="1" IsVisible="{Binding IsLoading}"
+                                  Heading="{Binding Loading.Message}"
+                                  Steps="{Binding Progress.Steps}"
+                                  Percentage="{Binding Progress.Percentage}"
+                                  CancelCommand="{Binding CancelReadingCommand}" />
 
         <Grid Grid.Row="1" ColumnDefinitions="400,*" IsVisible="{Binding ShowsOptions}">
             <ScrollViewer Grid.Column="0">
