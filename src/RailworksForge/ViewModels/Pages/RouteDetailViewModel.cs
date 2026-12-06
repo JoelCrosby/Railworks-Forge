@@ -653,6 +653,15 @@ public partial class RouteDetailViewModel(
         return routeActions.CheckAssets(Route);
     }
 
+    [RelayCommand]
+    private Task ExportContentReport()
+    {
+        var target = new ContentReportTarget(Route.Model, null);
+        var dialog = dialogs.Create<ExportContentReportViewModel>(target);
+
+        return dialogs.Show(dialog);
+    }
+
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private Task RestoreBackup()
     {

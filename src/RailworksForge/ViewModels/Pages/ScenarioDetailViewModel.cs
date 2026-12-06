@@ -206,6 +206,7 @@ public partial class ScenarioDetailViewModel : ViewModelBase
         DiscardChangesCommand.NotifyCanExecuteChanged();
         RestoreBackupCommand.NotifyCanExecuteChanged();
         DuplicateScenarioCommand.NotifyCanExecuteChanged();
+        ExportContentReportCommand.NotifyCanExecuteChanged();
     }
 
     private void OnSelectionChanged()
@@ -312,6 +313,16 @@ public partial class ScenarioDetailViewModel : ViewModelBase
             token => _scenarios.Duplicate(Scenario, name, token),
             _navigation.ShowScenario,
             allowRetry: false);
+    }
+
+    // The report reads the scenario's saved files, so it waits until unsaved changes are applied or discarded.
+    [RelayCommand(CanExecute = nameof(HasNoPendingChanges))]
+    private Task ExportContentReport()
+    {
+        var target = new ContentReportTarget(Scenario.Route, Scenario);
+        var dialog = _dialogs.Create<ExportContentReportViewModel>(target);
+
+        return _dialogs.Show(dialog);
     }
 
     [RelayCommand]

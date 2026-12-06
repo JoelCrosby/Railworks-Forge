@@ -55,6 +55,7 @@
                     <Button>
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.content_report_export_action}}" Command="{Binding ExportContentReportCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.duplicate_scenario}}" Command="{Binding DuplicateScenarioCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.restore_backup}}" Command="{Binding RestoreBackupCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_backups_folder}}" Command="{Binding OpenBackupsFolderCommand}" />

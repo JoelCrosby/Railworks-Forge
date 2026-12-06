@@ -311,6 +311,19 @@ public partial class CheckAssetsViewModel : DialogViewModel
         }
     }
 
+    [RelayCommand]
+    private async Task FullReport()
+    {
+        var target = new ContentReportTarget(Route, null);
+        var dialog = _dialogs.Create<ExportContentReportViewModel>(target);
+        var message = await _dialogs.Show(dialog);
+
+        if (message is not null)
+        {
+            Notice = message;
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private async Task CopySelectedRows()
     {

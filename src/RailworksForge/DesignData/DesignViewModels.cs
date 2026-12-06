@@ -7,6 +7,7 @@ using RailworksForge.Core.Backups;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Consists;
 using RailworksForge.Core.Content;
+using RailworksForge.Core.ContentReports;
 using RailworksForge.Core.Packaging;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
@@ -412,6 +413,103 @@ public static class DesignViewModels
 
             return DesignServices.Create<ExportAssetReportViewModel>(source);
         }
+    }
+
+    public static ExportContentReportViewModel ExportContentReport
+    {
+        get
+        {
+            var target = new ContentReportTarget(DesignData.Route, null);
+            var viewModel = DesignServices.Create<ExportContentReportViewModel>(target);
+
+            viewModel.ShowReport(DesignContentReport(ContentReportSubject.Route), includesRouteScenery: true);
+
+            return viewModel;
+        }
+    }
+
+    public static ExportContentReportViewModel ExportScenarioContentReport
+    {
+        get
+        {
+            var target = new ContentReportTarget(DesignData.Route, DesignData.Scenario);
+            var viewModel = DesignServices.Create<ExportContentReportViewModel>(target);
+            var scenarioReport = DesignContentReport(ContentReportSubject.Scenario);
+            var report = scenarioReport with { ScenarioName = DesignData.Scenario.Name };
+
+            viewModel.ShowReport(report, includesRouteScenery: false);
+
+            return viewModel;
+        }
+    }
+
+    private static ContentReport DesignContentReport(ContentReportSubject subject)
+    {
+        var routeScenery = new ContentUser(ContentUserKind.RouteScenery, DesignData.Route.Id, DesignData.Route.Name);
+        var scenario = new ContentUser(ContentUserKind.Scenario, DesignData.Scenario.Id, DesignData.Scenario.Name);
+        var gantry = DesignMissingAsset(
+            "RSC",
+            "ECMLNorth",
+            @"Scenery\Gantry.xml",
+            MissingAssetReason.ProductNotInstalled);
+        var oak = DesignMissingAsset("AP", "EnhancementPack", @"Scenery\Oak.xml", MissingAssetReason.FileMissing);
+
+        ContentReportProduct[] products =
+        [
+            new()
+            {
+                Product = new ProductId { Provider = "RSC", Product = "ECMLNorth" },
+                Status = ProductStatus.NotInstalled,
+                Origin = DesignSteamAddOn,
+                IsBaseGame = false,
+                BlueprintCount = 1,
+                MissingBlueprints = [gantry.Blueprint],
+                UsedBy = [routeScenery],
+                UsageByKind = [new ContentKindUsage(ContentUserKind.RouteScenery, 1, [gantry.Blueprint])],
+            },
+            new()
+            {
+                Product = new ProductId { Provider = "AP", Product = "EnhancementPack" },
+                Status = ProductStatus.PartlyInstalled,
+                Origin = ContentOrigin.UnlistedDlc,
+                IsBaseGame = false,
+                BlueprintCount = 24,
+                MissingBlueprints = [oak.Blueprint],
+                UsedBy = [routeScenery, scenario],
+                UsageByKind =
+                [
+                    new ContentKindUsage(ContentUserKind.RouteScenery, 20, [oak.Blueprint]),
+                    new ContentKindUsage(ContentUserKind.Scenario, 4, []),
+                ],
+            },
+            new()
+            {
+                Product = new ProductId { Provider = "Kuju", Product = "RailSimulator" },
+                Status = ProductStatus.Installed,
+                Origin = ContentOrigin.None,
+                IsBaseGame = true,
+                BlueprintCount = 310,
+                MissingBlueprints = [],
+                UsedBy = [routeScenery, scenario],
+                UsageByKind =
+                [
+                    new ContentKindUsage(ContentUserKind.RouteScenery, 290, []),
+                    new ContentKindUsage(ContentUserKind.Scenario, 20, []),
+                ],
+            },
+        ];
+
+        return new ContentReport
+        {
+            Subject = subject,
+            RouteName = DesignData.Route.Name,
+            CreatedAt = new DateTimeOffset(2026, 12, 1, 14, 32, 0, TimeSpan.Zero),
+            Duration = TimeSpan.FromSeconds(12),
+            RouteFilesRead = 1284,
+            ScenariosRead = 1,
+            BlueprintCount = 335,
+            Products = products,
+        };
     }
 
     private static ContentOrigin DesignSteamAddOn => ContentOrigin.FromDlc(

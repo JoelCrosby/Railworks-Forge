@@ -5,6 +5,7 @@ using Avalonia.Collections;
 using NSubstitute;
 
 using RailworksForge.Core.Content;
+using RailworksForge.Core.ContentReports;
 using RailworksForge.Core.Routes;
 using RailworksForge.Reports;
 using RailworksForge.Services;
@@ -317,5 +318,31 @@ public class CheckAssetsViewModelTests
         dialog.OpenFolderCommand.Execute(null);
 
         _launcher.Received(1).OpenDirectory(Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task FullReport_OpensTheRoutesContentReportAndShowsTheOutcome()
+    {
+        var dialog = CreateDialog(TestData.AssetCheckResult(_canopy));
+        await dialog.Activate();
+        ContentReportTarget? target = null;
+        _dialogs
+            .Create<ExportContentReportViewModel>(Arg.Any<object[]>())
+            .Returns(call =>
+            {
+                target = (ContentReportTarget)call.Arg<object[]>()[0];
+
+                return new ExportContentReportViewModel(
+                    target,
+                    Substitute.For<IContentReportService>(),
+                    _clipboard,
+                    Substitute.For<IStoragePickerService>());
+            });
+        _dialogs.Show(Arg.Any<ExportContentReportViewModel>()).Returns("Report saved");
+
+        await dialog.FullReportCommand.ExecuteAsync(null);
+
+        Assert.Equal(new ContentReportTarget(_route, null), target);
+        Assert.Equal("Report saved", dialog.Notice);
     }
 }

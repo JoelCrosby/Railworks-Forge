@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 
 using RailworksForge.Core.Routes;
 using RailworksForge.Translations;
 using RailworksForge.ViewModels;
+
+using static RailworksForge.Reports.ReportTableWriter;
 
 namespace RailworksForge.Reports;
 
@@ -65,14 +65,6 @@ public sealed record AssetReportOptions
 
 public static class AssetReportWriter
 {
-    private const string NewLine = "\n";
-
-    private static readonly JsonWriterOptions JsonOptions = new()
-    {
-        Indented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     private static readonly List<ColumnDefinition> BlueprintColumns =
     [
         Column(AssetReportColumns.Status, () => Strings.report_status.CurrentValue, "status", StatusCell),
@@ -91,9 +83,6 @@ public static class AssetReportWriter
             FileCountCell),
         Column(AssetReportColumns.SteamPage, () => Strings.report_steam_page.CurrentValue, "steamPage", SteamPageCell),
     ];
-
-    // Spreadsheets run a cell that starts with one of these as a formula.
-    private static readonly char[] FormulaPrefixes = ['=', '+', '-', '@'];
 
     public static string Write(
         AssetReportSummary summary,
@@ -146,7 +135,7 @@ public static class AssetReportWriter
     {
         var productColumns = columns & AssetReportColumns.ProductColumns;
         var definitions = BlueprintColumns.Where(column => productColumns.HasFlag(column.Flag)).ToList();
-        var countHeader = new ReportHeader(Strings.report_missing_count.CurrentValue, "missingCount");
+        var countHeader = new ReportHeader(Strings.report_missing_count.CurrentValue, "missingCount", IsNumeric: true);
         var headers = definitions.Select(ToHeader).Append(countHeader).ToList();
 
         var products = items.GroupBy(item => item.ProductGroup);
@@ -177,21 +166,6 @@ public static class AssetReportWriter
             Key = key,
             Cell = cell,
         };
-    }
-
-    private static ReportCell TextCell(string value)
-    {
-        return new ReportCell { Display = value };
-    }
-
-    private static ReportCell CodeCell(string value)
-    {
-        return new ReportCell { Display = value, IsCode = true };
-    }
-
-    private static ReportCell NumberCell(int value)
-    {
-        return new ReportCell { Display = value.ToString(CultureInfo.InvariantCulture), Count = value };
     }
 
     private static ReportCell StatusCell(MissingAssetItem item)
@@ -233,7 +207,9 @@ public static class AssetReportWriter
 
     private static ReportHeader ToHeader(ColumnDefinition column)
     {
-        return new ReportHeader(column.Label(), column.Key);
+        var isNumeric = column.Flag is AssetReportColumns.RouteFileCount;
+
+        return new ReportHeader(column.Label(), column.Key, isNumeric);
     }
 
     private static List<string> GetSummaryLines(AssetReportSummary summary, ReportTable table)
@@ -277,40 +253,9 @@ public static class AssetReportWriter
             }
         }
 
-        if (options.IncludeColumnHeaders)
-        {
-            var headers = table.Headers.Select(header => header.Label);
-
-            AppendDelimitedRow(builder, headers, delimiter);
-        }
-
-        foreach (var row in table.Rows)
-        {
-            AppendDelimitedRow(builder, row.Select(cell => cell.Display), delimiter);
-        }
+        AppendDelimitedTable(builder, table, options.IncludeColumnHeaders, delimiter);
 
         return builder.ToString();
-    }
-
-    private static void AppendDelimitedRow(StringBuilder builder, IEnumerable<string> values, char delimiter)
-    {
-        var escaped = values.Select(value => EscapeDelimited(value, delimiter));
-
-        builder.AppendJoin(delimiter, escaped).Append(NewLine);
-    }
-
-    private static string EscapeDelimited(string value, char delimiter)
-    {
-        var startsLikeFormula = value.Length > 0 && FormulaPrefixes.Contains(value[0]);
-        var safeValue = startsLikeFormula ? $"'{value}" : value;
-        var hasSpecialCharacters = safeValue.IndexOfAny([delimiter, '"', '\n', '\r']) >= 0;
-
-        if (!hasSpecialCharacters)
-        {
-            return safeValue;
-        }
-
-        return $"\"{safeValue.Replace("\"", "\"\"")}\"";
     }
 
     private static string WriteMarkdown(AssetReportSummary summary, ReportTable table, AssetReportOptions options)
@@ -331,44 +276,9 @@ public static class AssetReportWriter
             builder.Append(NewLine);
         }
 
-        var headers = table.Headers.Select(header => EscapeMarkdown(header.Label));
-        var dividers = table.Headers.Select(GetMarkdownDivider);
-
-        builder.Append("| ").AppendJoin(" | ", headers).Append(" |").Append(NewLine);
-        builder.Append("| ").AppendJoin(" | ", dividers).Append(" |").Append(NewLine);
-
-        foreach (var row in table.Rows)
-        {
-            var cells = row.Select(FormatMarkdownCell);
-
-            builder.Append("| ").AppendJoin(" | ", cells).Append(" |").Append(NewLine);
-        }
+        AppendMarkdownTable(builder, table);
 
         return builder.ToString();
-    }
-
-    private static string GetMarkdownDivider(ReportHeader header)
-    {
-        var isNumeric = header.Key is "routeFileCount" or "missingCount";
-
-        return isNumeric ? "---:" : "---";
-    }
-
-    // Blueprint IDs and paths are full of backslashes, which Markdown would read as escapes, so they go in code spans
-    // where only the table's pipe still needs escaping.
-    private static string FormatMarkdownCell(ReportCell cell)
-    {
-        if (cell.IsCode)
-        {
-            return $"`{cell.Display.Replace("|", @"\|")}`";
-        }
-
-        return EscapeMarkdown(cell.Display);
-    }
-
-    private static string EscapeMarkdown(string value)
-    {
-        return value.Replace(@"\", @"\\").Replace("|", @"\|");
     }
 
     private static string WritePlainText(AssetReportSummary summary, ReportTable table, AssetReportOptions options)
@@ -387,105 +297,59 @@ public static class AssetReportWriter
             builder.Append(NewLine);
         }
 
-        var widths = table.Headers.Select((header, index) => GetColumnWidth(table, header, index)).ToArray();
-        var headers = table.Headers.Select(header => header.Label).ToArray();
-        var divider = widths.Select(width => new string('-', width)).ToArray();
+        var widths = GetColumnWidths(table);
 
-        AppendPaddedRow(builder, headers, widths);
-        AppendPaddedRow(builder, divider, widths);
+        AppendPaddedHeader(builder, table, widths);
 
         foreach (var row in table.Rows)
         {
-            var values = row.Select(cell => cell.Display).ToArray();
-
-            AppendPaddedRow(builder, values, widths);
+            AppendPaddedRow(builder, row, widths);
         }
 
         return builder.ToString();
     }
 
-    private static int GetColumnWidth(ReportTable table, ReportHeader header, int index)
-    {
-        var widestValue = table.Rows.Select(row => row[index].Display.Length).DefaultIfEmpty(0).Max();
-
-        return Math.Max(widestValue, header.Label.Length);
-    }
-
-    private static void AppendPaddedRow(StringBuilder builder, string[] values, int[] widths)
-    {
-        var padded = values.Select((value, index) => value.PadRight(widths[index]));
-        var line = string.Join("  ", padded).TrimEnd();
-
-        builder.Append(line).Append(NewLine);
-    }
-
     private static string WriteJson(AssetReportSummary summary, ReportTable table, AssetReportOptions options)
     {
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, JsonOptions))
+        return ReportTableWriter.WriteJson(writer => WriteJsonReport(writer, summary, table, options));
+    }
+
+    private static void WriteJsonReport(
+        Utf8JsonWriter writer,
+        AssetReportSummary summary,
+        ReportTable table,
+        AssetReportOptions options)
+    {
+        writer.WriteStartObject();
+
+        if (options.IncludeSummary)
+        {
+            writer.WriteString("route", summary.RouteName);
+            writer.WriteString("checkedAt", summary.CheckedAt);
+            writer.WriteNumber("filesRead", summary.FilesRead);
+            writer.WriteNumber("blueprintCount", summary.BlueprintCount);
+            writer.WriteNumber("missingCount", summary.MissingCount);
+            writer.WriteNumber("rowCount", table.Rows.Count);
+        }
+
+        var arrayName = options.IsByProduct ? "products" : "missing";
+
+        writer.WriteStartArray(arrayName);
+
+        foreach (var row in table.Rows)
         {
             writer.WriteStartObject();
 
-            if (options.IncludeSummary)
+            for (var index = 0; index < row.Length; index++)
             {
-                writer.WriteString("route", summary.RouteName);
-                writer.WriteString("checkedAt", summary.CheckedAt);
-                writer.WriteNumber("filesRead", summary.FilesRead);
-                writer.WriteNumber("blueprintCount", summary.BlueprintCount);
-                writer.WriteNumber("missingCount", summary.MissingCount);
-                writer.WriteNumber("rowCount", table.Rows.Count);
+                WriteJsonCell(writer, table.Headers[index].Key, row[index]);
             }
 
-            var arrayName = options.IsByProduct ? "products" : "missing";
-
-            writer.WriteStartArray(arrayName);
-
-            foreach (var row in table.Rows)
-            {
-                writer.WriteStartObject();
-
-                for (var index = 0; index < row.Length; index++)
-                {
-                    WriteJsonCell(writer, table.Headers[index].Key, row[index]);
-                }
-
-                writer.WriteEndObject();
-            }
-
-            writer.WriteEndArray();
             writer.WriteEndObject();
         }
 
-        var json = Encoding.UTF8.GetString(stream.ToArray());
-
-        return json + NewLine;
-    }
-
-    private static void WriteJsonCell(Utf8JsonWriter writer, string key, ReportCell cell)
-    {
-        if (cell.Count is { } count)
-        {
-            writer.WriteNumber(key, count);
-        }
-        else
-        {
-            writer.WriteString(key, cell.Code ?? cell.Display);
-        }
-    }
-
-    private sealed record ReportHeader(string Label, string Key);
-
-    private sealed record ReportTable(List<ReportHeader> Headers, List<ReportCell[]> Rows);
-
-    private readonly record struct ReportCell
-    {
-        public required string Display { get; init; }
-
-        public string? Code { get; init; }
-
-        public int? Count { get; init; }
-
-        public bool IsCode { get; init; }
+        writer.WriteEndArray();
+        writer.WriteEndObject();
     }
 
     private sealed record ColumnDefinition

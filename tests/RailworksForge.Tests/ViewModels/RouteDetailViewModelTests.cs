@@ -3,6 +3,7 @@ using NSubstitute;
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Content;
+using RailworksForge.Core.ContentReports;
 using RailworksForge.Core.Routes;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Services;
@@ -638,5 +639,28 @@ public class RouteDetailViewModelTests
 
         _scenarios.Received(1).GetScenarios(_route.Model, Arg.Any<CancellationToken>());
         Assert.Equal("could not change", _page.Loading.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task ExportContentReport_OpensTheReportForTheWholeRoute()
+    {
+        ContentReportTarget? target = null;
+        _dialogs
+            .Create<ExportContentReportViewModel>(Arg.Any<object[]>())
+            .Returns(call =>
+            {
+                target = (ContentReportTarget)call.Arg<object[]>()[0];
+
+                return new ExportContentReportViewModel(
+                    target,
+                    Substitute.For<IContentReportService>(),
+                    _clipboard,
+                    Substitute.For<IStoragePickerService>());
+            });
+
+        await _page.ExportContentReportCommand.ExecuteAsync(null);
+
+        Assert.Equal(new ContentReportTarget(_route.Model, null), target);
+        await _dialogs.Received(1).Show(Arg.Any<ExportContentReportViewModel>());
     }
 }

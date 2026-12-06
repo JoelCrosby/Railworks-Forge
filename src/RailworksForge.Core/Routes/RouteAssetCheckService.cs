@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 
 using RailworksForge.Core.Assets;
@@ -26,8 +25,6 @@ public record AssetCheckProgress
 
 public class RouteAssetCheckService(IContentOriginService origins) : IRouteAssetCheckService
 {
-    private const int MaxParallelReads = 4;
-
     public async Task<RouteAssetCheckResult> CheckAssets(
         Route route,
         IProgress<AssetCheckProgress> progress,
@@ -39,7 +36,7 @@ public class RouteAssetCheckService(IContentOriginService origins) : IRouteAsset
         // Packs may have been installed outside the app since the last check, so nothing found earlier is trusted.
         Cache.ClearAcquisitionStates();
 
-        var binFiles = GetRouteBinFiles(route);
+        var binFiles = PlacedBlueprintCollector.GetRouteBinFiles(route);
         var placements = await ReadBlueprintsFromBinaries(binFiles, progress, cancellationToken);
         var missing = GetMissingAssets(placements, origins, progress, cancellationToken);
 
@@ -53,70 +50,33 @@ public class RouteAssetCheckService(IContentOriginService origins) : IRouteAsset
         };
     }
 
-    private static List<string> GetRouteBinFiles(Route route)
-    {
-        var looseSceneryFiles = GetLooseBinFiles(route, "Scenery", true);
-        var looseNetworkFiles = GetLooseBinFiles(route, "Networks", false);
-        var looseFiles = looseSceneryFiles.Concat(looseNetworkFiles).ToList();
-        var archivedFiles = GetArchivedBinFiles(route, looseFiles);
-
-        return looseFiles.Concat(archivedFiles).ToList();
-    }
-
     private static async Task<List<BlueprintPlacement>> ReadBlueprintsFromBinaries(
         List<string> binFiles,
         IProgress<AssetCheckProgress> progress,
         CancellationToken cancellationToken)
     {
-        var results = new ConcurrentDictionary<Blueprint, int>();
-        var processedCount = 0;
         var lastPercentage = -1;
-        var options = new ParallelOptions
+
+        void ReportFileRead(int count, CancellationToken token)
         {
-            CancellationToken = cancellationToken,
-            MaxDegreeOfParallelism = MaxParallelReads,
-        };
+            var percentage = (int)(100L * count / binFiles.Count);
+            var isNewPercentage = Interlocked.Exchange(ref lastPercentage, percentage) != percentage;
 
-        await Parallel.ForEachAsync(binFiles, options, async (path, token) =>
-        {
-            try
+            if (isNewPercentage)
             {
-                foreach (var blueprint in await ReadBinaryBlueprints(path, token))
+                var fileProgress = new AssetCheckProgress
                 {
-                    results.AddOrUpdate(blueprint, 1, static (_, count) => count + 1);
-                }
+                    Stage = AssetCheckStage.ReadingFiles,
+                    Percentage = percentage,
+                    Completed = count,
+                    Total = binFiles.Count,
+                };
 
-                var count = Interlocked.Increment(ref processedCount);
-                var percentage = (int)(100L * count / binFiles.Count);
-                var isNewPercentage = Interlocked.Exchange(ref lastPercentage, percentage) != percentage;
-
-                if (isNewPercentage)
-                {
-                    var fileProgress = new AssetCheckProgress
-                    {
-                        Stage = AssetCheckStage.ReadingFiles,
-                        Percentage = percentage,
-                        Completed = count,
-                        Total = binFiles.Count,
-                    };
-
-                    Report(progress, fileProgress, token);
-                }
+                Report(progress, fileProgress, token);
             }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                throw new IOException($"Unable to check {path}", e);
-            }
-        });
+        }
 
-        return results.Select(result => new BlueprintPlacement(result.Key, result.Value)).ToList();
-    }
-
-    private static async Task<HashSet<Blueprint>> ReadBinaryBlueprints(string path, CancellationToken cancellationToken)
-    {
-        var data = await File.ReadAllBytesAsync(path, cancellationToken);
-
-        return PlacedBlueprintReader.Read(data);
+        return await PlacedBlueprintCollector.ReadRouteFiles(binFiles, ReportFileRead, cancellationToken);
     }
 
     internal static List<MissingAsset> GetMissingAssets(
@@ -199,67 +159,14 @@ public class RouteAssetCheckService(IContentOriginService origins) : IRouteAsset
         return isInstalled;
     }
 
-    private static List<string> GetLooseBinFiles(Route route, string directory, bool allDirectories)
-    {
-        var absolutePath = Paths.GetActualPathFromInsensitive(Path.Join(route.DirectoryPath, directory));
-        var searchOption = allDirectories ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-
-        if (absolutePath is null)
-        {
-            return [];
-        }
-
-        return Directory.EnumerateFiles(absolutePath, "*.bin", searchOption).ToList();
-    }
-
-    // Loose files take precedence in game, so only archived files without a loose copy are extracted,
-    // and a file in more than one archive is read once, from the first archive that holds it.
-    private static List<string> GetArchivedBinFiles(Route route, List<string> looseFiles)
-    {
-        var coveredPaths = looseFiles
-            .Select(path => Path.GetRelativePath(route.DirectoryPath, path).Replace('\\', '/'))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var files = new List<string>();
-
-        foreach (var archivePath in GetRouteArchives(route.DirectoryPath))
-        {
-            var extracted = Archives.ExtractEntriesToCache(archivePath, entryPath =>
-            {
-                var normalisedPath = entryPath.Replace('\\', '/');
-
-                return IsRouteBinaryEntry(normalisedPath) && coveredPaths.Add(normalisedPath);
-            });
-
-            files.AddRange(extracted);
-        }
-
-        return files;
-    }
-
-    // Every archive in the route folder adds to the route, with MainContent.ap read first.
     internal static List<string> GetRouteArchives(string routeDirectory)
     {
-        if (!Directory.Exists(routeDirectory))
-        {
-            return [];
-        }
-
-        return Paths
-            .EnumerateArchives(routeDirectory)
-            .OrderBy(path => !Path.GetFileName(path).Equals("MainContent.ap", StringComparison.OrdinalIgnoreCase))
-            .ThenBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return PlacedBlueprintCollector.GetRouteArchives(routeDirectory);
     }
 
     internal static bool IsRouteBinaryEntry(string normalisedPath)
     {
-        var isBinary = normalisedPath.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
-        var isScenery = normalisedPath.StartsWith("Scenery/", StringComparison.OrdinalIgnoreCase);
-        var isNetwork = normalisedPath.StartsWith("Networks/", StringComparison.OrdinalIgnoreCase)
-            && normalisedPath.AsSpan().Count('/') is 1;
-
-        return isBinary && (isScenery || isNetwork);
+        return PlacedBlueprintCollector.IsRouteBinaryEntry(normalisedPath);
     }
 
     private static void Report(
@@ -275,5 +182,3 @@ public class RouteAssetCheckService(IContentOriginService origins) : IRouteAsset
         progress.Report(update);
     }
 }
-
-internal readonly record struct BlueprintPlacement(Blueprint Blueprint, int RouteFileCount);

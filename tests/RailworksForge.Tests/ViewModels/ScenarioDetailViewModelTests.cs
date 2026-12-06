@@ -4,6 +4,7 @@ using RailworksForge.Core.Assets;
 using RailworksForge.Core.Backups;
 using RailworksForge.Core.Consists;
 using RailworksForge.Core.Content;
+using RailworksForge.Core.ContentReports;
 using RailworksForge.Core.Scenarios;
 using RailworksForge.Services;
 using RailworksForge.Tests.Support;
@@ -563,5 +564,38 @@ public class ScenarioDetailViewModelTests
         Assert.True(_page.PendingChanges.HasChanges);
         Assert.Equal(Strings.unsaved_change_one.CurrentValue, _page.PendingChanges.Summary);
         Assert.Contains(string.Format(Strings.change_deleted_consist.CurrentValue, "4M11"), _page.PendingChanges.Details);
+    }
+
+    [Fact]
+    public void ExportContentReport_IsUnavailableWhileThereAreUnsavedChanges()
+    {
+        Assert.True(_page.ExportContentReportCommand.CanExecute(null));
+
+        Fakes.SetPendingChanges(_editor, true);
+
+        Assert.False(_page.ExportContentReportCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task ExportContentReport_OpensTheReportForThisScenario()
+    {
+        ContentReportTarget? target = null;
+        _dialogs
+            .Create<ExportContentReportViewModel>(Arg.Any<object[]>())
+            .Returns(call =>
+            {
+                target = (ContentReportTarget)call.Arg<object[]>()[0];
+
+                return new ExportContentReportViewModel(
+                    target,
+                    Substitute.For<IContentReportService>(),
+                    Substitute.For<IClipboardService>(),
+                    Substitute.For<IStoragePickerService>());
+            });
+
+        await _page.ExportContentReportCommand.ExecuteAsync(null);
+
+        Assert.Equal(new ContentReportTarget(_scenario.Route, _scenario), target);
+        await _dialogs.Received(1).Show(Arg.Any<ExportContentReportViewModel>());
     }
 }

@@ -96,6 +96,9 @@
                     <Button Command="{Binding CopyReportCommand}">
                         <components:IconLabel Icon="Copy" Text="{echoes:Translate {x:Static translations:Strings.asset_check_copy_report}}" />
                     </Button>
+                    <Button Command="{Binding FullReportCommand}" IsEnabled="{Binding !IsLoading}">
+                        <components:IconLabel Icon="PackageSearch" Text="{echoes:Translate {x:Static translations:Strings.content_report_full_report}}" />
+                    </Button>
                     <Button Classes="primary" Command="{Binding ExportCommand}">
                         <components:IconLabel Icon="Download" Text="{echoes:Translate {x:Static translations:Strings.asset_check_export}}" />
                     </Button>

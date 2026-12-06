@@ -125,6 +125,7 @@
                     <Button>
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.content_report_export_action}}" Command="{Binding ExportContentReportCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_in_explorer}}" Command="{Binding OpenInExplorerCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.view_on_steam}}"
                                           Command="{Binding ViewOnSteamCommand}"

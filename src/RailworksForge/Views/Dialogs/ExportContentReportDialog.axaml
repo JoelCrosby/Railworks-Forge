@@ -1,0 +1,302 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:translations="clr-namespace:RailworksForge.Translations;assembly=RailworksForge.Translations"
+        xmlns:echoes="clr-namespace:Echoes;assembly=Echoes.Avalonia"
+        xmlns:design="using:RailworksForge.DesignData"
+        xmlns:reports="using:RailworksForge.Reports"
+        xmlns:loading="using:RailworksForge.Views.Controls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:RailworksForge.ViewModels"
+        xmlns:components="using:RailworksForge.Views.Components"
+        mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="740"
+        x:Class="RailworksForge.Views.Dialogs.ExportContentReportDialog"
+        x:DataType="vm:ExportContentReportViewModel"
+        Width="1040"
+        Height="740"
+        MinWidth="800"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Title="{echoes:Translate {x:Static translations:Strings.content_report_window_title}}">
+
+    <Design.DataContext>
+        <x:Static Member="design:DesignViewModels.ExportContentReport" />
+    </Design.DataContext>
+
+    <Window.Styles>
+        <Style Selector="Button.format">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <Style Selector="Button.format.on">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <Style Selector="Button.format.on /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <Style Selector="RadioButton, CheckBox">
+            <Setter Property="MinHeight" Value="28" />
+        </Style>
+
+        <Style Selector="Border.count">
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="10,3" />
+        </Style>
+
+        <Style Selector="Border.count TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+        </Style>
+
+        <Style Selector="Border.count.success">
+            <Setter Property="Background" Value="{DynamicResource SuccessSubtleBrush}" />
+        </Style>
+
+        <Style Selector="Border.count.success TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundBrush}" />
+        </Style>
+
+        <Style Selector="Border.count.warning">
+            <Setter Property="Background" Value="{DynamicResource WarningSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.count.warning TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
+        </Style>
+
+        <Style Selector="Border.count.danger">
+            <Setter Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.count.danger TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.step-pending">
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border Grid.Row="0" Padding="20,16" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" IsVisible="{Binding ShowsOptions}">
+                    <Border Classes="count" Margin="6,0,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding ProductCount}" />
+                            <TextBlock Text="{echoes:Translate {x:Static translations:Strings.content_report_chip_products}}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="count success" Margin="6,0,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding InstalledCount}" />
+                            <TextBlock Text="{echoes:Translate {x:Static translations:Strings.content_report_status_installed}}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="count warning" Margin="6,0,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding PartlyInstalledCount}" />
+                            <TextBlock Text="{echoes:Translate {x:Static translations:Strings.content_report_status_partly_installed}}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="count" Classes.danger="{Binding HasNotInstalled}" Margin="6,0,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding NotInstalledCount}" />
+                            <TextBlock Text="{echoes:Translate {x:Static translations:Strings.content_report_status_not_installed}}" />
+                        </StackPanel>
+                    </Border>
+                </WrapPanel>
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Classes="heading" Text="{echoes:Translate {x:Static translations:Strings.content_report_heading}}" />
+                    <TextBlock Classes="muted caption" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Row="1" IsVisible="{Binding IsLoading}" VerticalAlignment="Center" HorizontalAlignment="Center" Width="520" Padding="24">
+            <StackPanel Spacing="16">
+                <TextBlock Classes="group-label" Text="{Binding Loading.Message}" />
+                <ItemsControl ItemsSource="{Binding Steps}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ContentReportStepViewModel">
+                            <Grid ColumnDefinitions="28,*">
+                                <Panel Grid.Column="0" VerticalAlignment="Top" Margin="0,1,0,0">
+                                    <components:LucideIcon Icon="CircleCheckBig" Width="16" Height="16" StrokeThickness="2"
+                                                           StrokeBrush="{DynamicResource SuccessForegroundBrush}" IsVisible="{Binding IsDone}" />
+                                    <components:LucideIcon Icon="CircleDashed" Width="16" Height="16" StrokeThickness="2"
+                                                           StrokeBrush="{DynamicResource TextMutedBrush}" IsVisible="{Binding IsPending}" />
+                                    <components:LoadingSpinner Width="16" Height="16" IsActive="{Binding IsActive}" IsVisible="{Binding IsActive}" />
+                                </Panel>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Classes.step-pending="{Binding IsPending}" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Title}" />
+                                    <TextBlock Classes="muted caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
+                                               IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ProgressBar HorizontalAlignment="Stretch" Minimum="0" Maximum="100" Value="{Binding ReadingProgress}" />
+                <Button HorizontalAlignment="Right" Command="{Binding CancelReadingCommand}"
+                        Content="{echoes:Translate {x:Static translations:Strings.cancel}}" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1" ColumnDefinitions="400,*" IsVisible="{Binding ShowsOptions}">
+            <ScrollViewer Grid.Column="0">
+                <StackPanel Margin="20,18" Spacing="16">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="group-label" Margin="0,0,0,6" Text="{echoes:Translate {x:Static translations:Strings.content_report_include}}" />
+                        <StackPanel IsVisible="{Binding IsRouteReport}">
+                            <CheckBox IsChecked="{Binding IncludeRouteScenery}" Content="{Binding RouteSceneryText}" />
+                            <CheckBox IsChecked="{Binding IncludeScenarios}" Content="{Binding ScenariosText}" />
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding IsScenarioReport}">
+                            <CheckBox IsChecked="True" IsEnabled="False"
+                                      Content="{echoes:Translate {x:Static translations:Strings.content_report_include_scenario_content}}" />
+                            <CheckBox IsChecked="{Binding IncludeRouteScenery}" Content="{Binding RouteSceneryText}" />
+                        </StackPanel>
+                        <TextBlock Classes="caption" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" IsVisible="{Binding !HasUsers}"
+                                   Text="{echoes:Translate {x:Static translations:Strings.content_report_nothing_included}}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="group-label" Margin="0,0,0,6" Text="{echoes:Translate {x:Static translations:Strings.content_report_products}}" />
+                        <RadioButton GroupName="Products" IsChecked="{Binding IsAllProducts, Mode=OneWay}"
+                                     Command="{Binding SetProductFilterCommand}" CommandParameter="{x:Static reports:ContentProductFilter.All}"
+                                     Content="{Binding AllProductsText}" />
+                        <RadioButton GroupName="Products" IsChecked="{Binding IsOnlyMissingProducts, Mode=OneWay}"
+                                     Command="{Binding SetProductFilterCommand}" CommandParameter="{x:Static reports:ContentProductFilter.OnlyMissing}"
+                                     Content="{Binding OnlyMissingProductsText}" />
+                        <CheckBox IsChecked="{Binding LeaveOutBaseGame}"
+                                  Content="{echoes:Translate {x:Static translations:Strings.content_report_leave_out_base_game}}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="group-label" Margin="0,0,0,6" Text="{echoes:Translate {x:Static translations:Strings.content_report_detail}}" />
+                        <RadioButton GroupName="Detail" IsChecked="{Binding IsProductsOnlyDetail, Mode=OneWay}"
+                                     Command="{Binding SetDetailCommand}" CommandParameter="{x:Static reports:ContentReportDetail.ProductsOnly}"
+                                     Content="{echoes:Translate {x:Static translations:Strings.content_report_detail_products_only}}" />
+                        <RadioButton GroupName="Detail" IsChecked="{Binding IsMissingBlueprintsDetail, Mode=OneWay}"
+                                     Command="{Binding SetDetailCommand}" CommandParameter="{x:Static reports:ContentReportDetail.WithMissingBlueprints}"
+                                     Content="{echoes:Translate {x:Static translations:Strings.content_report_detail_missing_blueprints}}" />
+                        <RadioButton GroupName="Detail" IsChecked="{Binding IsUsersDetail, Mode=OneWay}" IsVisible="{Binding IsRouteReport}"
+                                     Command="{Binding SetDetailCommand}" CommandParameter="{x:Static reports:ContentReportDetail.WithUsers}"
+                                     Content="{echoes:Translate {x:Static translations:Strings.content_report_detail_users}}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <TextBlock Classes="group-label" Text="{echoes:Translate {x:Static translations:Strings.export_format}}" />
+                        <UniformGrid Columns="2" ColumnSpacing="8" RowSpacing="8">
+                            <Button Classes="format" Classes.on="{Binding IsMarkdown}"
+                                    Command="{Binding SetFormatCommand}" CommandParameter="{x:Static reports:ContentReportFormat.Markdown}">
+                                <StackPanel>
+                                    <TextBlock FontWeight="SemiBold" Text="{echoes:Translate {x:Static translations:Strings.export_format_markdown}}" />
+                                    <TextBlock Classes="muted caption" Text="{echoes:Translate {x:Static translations:Strings.content_report_format_markdown_hint}}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="format" Classes.on="{Binding IsCsv}"
+                                    Command="{Binding SetFormatCommand}" CommandParameter="{x:Static reports:ContentReportFormat.Csv}">
+                                <StackPanel>
+                                    <TextBlock FontWeight="SemiBold" Text="{echoes:Translate {x:Static translations:Strings.export_format_csv}}" />
+                                    <TextBlock Classes="muted caption" Text="{echoes:Translate {x:Static translations:Strings.content_report_format_csv_hint}}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="format" Classes.on="{Binding IsJson}"
+                                    Command="{Binding SetFormatCommand}" CommandParameter="{x:Static reports:ContentReportFormat.Json}">
+                                <StackPanel>
+                                    <TextBlock FontWeight="SemiBold" Text="{echoes:Translate {x:Static translations:Strings.export_format_json}}" />
+                                    <TextBlock Classes="muted caption" Text="{echoes:Translate {x:Static translations:Strings.content_report_format_json_hint}}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="format" Classes.on="{Binding IsPlainText}"
+                                    Command="{Binding SetFormatCommand}" CommandParameter="{x:Static reports:ContentReportFormat.PlainText}">
+                                <StackPanel>
+                                    <TextBlock FontWeight="SemiBold" Text="{echoes:Translate {x:Static translations:Strings.export_format_text}}" />
+                                    <TextBlock Classes="muted caption" Text="{echoes:Translate {x:Static translations:Strings.content_report_format_text_hint}}" />
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+                    </StackPanel>
+
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="group-label" Margin="0,0,0,6" Text="{echoes:Translate {x:Static translations:Strings.export_columns}}" />
+                        <UniformGrid Columns="2" IsEnabled="{Binding CanChooseColumns}">
+                            <CheckBox IsChecked="{Binding IncludeStatusColumn}" Content="{echoes:Translate {x:Static translations:Strings.report_status}}" />
+                            <CheckBox IsChecked="{Binding IncludeProductColumn}" Content="{echoes:Translate {x:Static translations:Strings.product}}" />
+                            <CheckBox IsChecked="{Binding IncludeSourceColumn}" Content="{echoes:Translate {x:Static translations:Strings.source}}" />
+                            <CheckBox IsChecked="{Binding IncludeStorePageColumn}" Content="{echoes:Translate {x:Static translations:Strings.content_report_column_store_page}}" />
+                            <CheckBox IsChecked="{Binding IncludeBlueprintsUsedColumn}" Content="{echoes:Translate {x:Static translations:Strings.content_report_column_blueprints}}" />
+                            <CheckBox IsChecked="{Binding IncludeMissingColumn}" Content="{echoes:Translate {x:Static translations:Strings.content_report_column_missing}}" />
+                            <CheckBox IsChecked="{Binding IncludeUsedByColumn}" Content="{echoes:Translate {x:Static translations:Strings.content_report_column_used_by}}" />
+                            <CheckBox IsChecked="{Binding IncludeProductFolderColumn}" Content="{echoes:Translate {x:Static translations:Strings.content_report_column_product_folder}}" />
+                        </UniformGrid>
+                        <TextBlock Classes="muted caption" TextWrapping="Wrap" IsVisible="{Binding IsJson}"
+                                   Text="{echoes:Translate {x:Static translations:Strings.content_report_columns_json_hint}}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="group-label" Margin="0,0,0,6" Text="{echoes:Translate {x:Static translations:Strings.export_options}}" />
+                        <CheckBox IsChecked="{Binding IncludeSummary}" Content="{echoes:Translate {x:Static translations:Strings.export_include_summary}}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <DockPanel Grid.Column="1" Margin="0,18,20,18">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <TextBlock DockPanel.Dock="Right" Classes="muted caption" VerticalAlignment="Center" Text="{Binding PreviewInfo}" />
+                    <TextBlock Classes="group-label" VerticalAlignment="Center" Text="{echoes:Translate {x:Static translations:Strings.export_preview}}" />
+                </DockPanel>
+                <Border Background="{DynamicResource SurfaceSunkenBrush}"
+                        BorderBrush="{DynamicResource DividerBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource RadiusLarge}"
+                        Padding="12,10">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                        <SelectableTextBlock FontFamily="{StaticResource MonoFontFamily}"
+                                             FontSize="{StaticResource CaptionFontSize}"
+                                             LineHeight="19"
+                                             Text="{Binding Preview}" />
+                    </ScrollViewer>
+                </Border>
+            </DockPanel>
+        </Grid>
+
+        <Panel Grid.Row="1" IsVisible="{Binding !IsLoading}">
+            <loading:LoadingState DataContext="{Binding Loading}" />
+        </Panel>
+
+        <Border Grid.Row="2" Padding="20,12" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding DismissCommand}" Content="{echoes:Translate {x:Static translations:Strings.cancel}}" />
+                    <Button Command="{Binding CopyToClipboardCommand}">
+                        <components:IconLabel Icon="Copy" Text="{echoes:Translate {x:Static translations:Strings.export_copy}}" />
+                    </Button>
+                    <Button Classes="primary" Command="{Binding SaveCommand}">
+                        <components:IconLabel Icon="Download" Text="{echoes:Translate {x:Static translations:Strings.export_save}}" />
+                    </Button>
+                </StackPanel>
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" Text="{Binding ErrorMessage}" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
