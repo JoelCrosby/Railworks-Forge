@@ -25,33 +25,6 @@
     </Design.DataContext>
 
     <Window.Styles>
-        <!-- Track blueprints on the right, picked like radio buttons. -->
-        <Style Selector="Button.track-option">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Padding" Value="10,8" />
-            <Setter Property="Margin" Value="0,0,0,2" />
-            <Setter Property="FontWeight" Value="Normal" />
-        </Style>
-
-        <Style Selector="Button.track-option:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource HeaderHoverBrush}" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-        </Style>
-
-        <Style Selector="Button.track-option.selected">
-            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-        </Style>
-
-        <Style Selector="Button.track-option.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-        </Style>
-
         <Style Selector="TextBlock.status">
             <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
             <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
@@ -239,7 +212,7 @@
                         <ItemsControl ItemsSource="{Binding Tracks}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="vm:TrackOption">
-                                    <Button Classes="track-option" Classes.selected="{Binding IsSelected}"
+                                    <Button Classes="list-item" Classes.selected="{Binding IsSelected}" Padding="10,8" Margin="0,0,0,2"
                                             Command="{Binding $parent[ItemsControl].((vm:SelectTrackViewModel)DataContext).ChooseTrackCommand, FallbackValue={x:Null}}"
                                             CommandParameter="{Binding}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
