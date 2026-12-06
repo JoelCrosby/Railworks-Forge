@@ -55,25 +55,17 @@ public class RouteAssetCheckService(IContentOriginService origins) : IRouteAsset
         IProgress<AssetCheckProgress> progress,
         CancellationToken cancellationToken)
     {
-        var lastPercentage = -1;
-
-        void ReportFileRead(int count, CancellationToken token)
+        void ReportFileRead(int count, int percentage, CancellationToken token)
         {
-            var percentage = (int)(100L * count / binFiles.Count);
-            var isNewPercentage = Interlocked.Exchange(ref lastPercentage, percentage) != percentage;
-
-            if (isNewPercentage)
+            var fileProgress = new AssetCheckProgress
             {
-                var fileProgress = new AssetCheckProgress
-                {
-                    Stage = AssetCheckStage.ReadingFiles,
-                    Percentage = percentage,
-                    Completed = count,
-                    Total = binFiles.Count,
-                };
+                Stage = AssetCheckStage.ReadingFiles,
+                Percentage = percentage,
+                Completed = count,
+                Total = binFiles.Count,
+            };
 
-                Report(progress, fileProgress, token);
-            }
+            Report(progress, fileProgress, token);
         }
 
         return await PlacedBlueprintCollector.ReadRouteFiles(binFiles, ReportFileRead, cancellationToken);

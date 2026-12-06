@@ -143,7 +143,6 @@ public sealed class ContentReportService(
         CancellationToken cancellationToken)
     {
         var binFiles = PlacedBlueprintCollector.GetRouteBinFiles(route);
-        var lastPercentage = -1;
         var startProgress = new ContentReportProgress
         {
             Stage = ContentReportStage.ReadingRouteFiles,
@@ -153,22 +152,16 @@ public sealed class ContentReportService(
 
         Report(progress, startProgress, cancellationToken);
 
-        void ReportFileRead(int count, CancellationToken token)
+        void ReportFileRead(int count, int percentage, CancellationToken token)
         {
-            var percentage = (int)(100L * count / binFiles.Count);
-            var isNewPercentage = Interlocked.Exchange(ref lastPercentage, percentage) != percentage;
-
-            if (isNewPercentage)
+            var fileProgress = new ContentReportProgress
             {
-                var fileProgress = new ContentReportProgress
-                {
-                    Stage = ContentReportStage.ReadingRouteFiles,
-                    Completed = count,
-                    Total = binFiles.Count,
-                };
+                Stage = ContentReportStage.ReadingRouteFiles,
+                Completed = count,
+                Total = binFiles.Count,
+            };
 
-                Report(progress, fileProgress, token);
-            }
+            Report(progress, fileProgress, token);
         }
 
         var unreadable = new List<ContentReportFileError>();
@@ -289,6 +282,7 @@ public sealed class ContentReportService(
         var accumulators = GroupByProduct(users);
         var matching = new MatchingProgress(progress, CountGroupedBlueprints(accumulators), cancellationToken);
         var products = new List<ContentReportProduct>(accumulators.Count);
+        var installed = new InstalledProducts();
 
         matching.Start();
 
@@ -296,7 +290,7 @@ public sealed class ContentReportService(
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            products.Add(Evaluate(accumulator, matching));
+            products.Add(Evaluate(accumulator, installed, matching));
         }
 
         products.Sort(ContentReportProduct.ReportOrder);
@@ -363,10 +357,13 @@ public sealed class ContentReportService(
         return accumulator;
     }
 
-    private ContentReportProduct Evaluate(ProductAccumulator accumulator, MatchingProgress matching)
+    private ContentReportProduct Evaluate(
+        ProductAccumulator accumulator,
+        InstalledProducts installed,
+        MatchingProgress matching)
     {
         var product = accumulator.Product;
-        var isFolderInstalled = IsProductFolderInstalled(product);
+        var isFolderInstalled = IsProductFolderInstalled(product, installed);
         var allMissing = new List<Blueprint>();
         var routeSceneryUsage = new UsageTally();
         var scenarioUsage = new UsageTally();
@@ -439,7 +436,8 @@ public sealed class ContentReportService(
         usageByKind.Add(new ContentKindUsage(kind, tally.BlueprintCount, tally.Missing));
     }
 
-    private static bool IsProductFolderInstalled(ProductId product)
+    // Without a provider and product name, the folder looked up would be Assets itself.
+    private static bool IsProductFolderInstalled(ProductId product, InstalledProducts installed)
     {
         var hasProductName = product.Provider.Length > 0 && product.Product.Length > 0;
 
@@ -448,9 +446,7 @@ public sealed class ContentReportService(
             return false;
         }
 
-        var productPath = Path.Join(Paths.GetAssetsDirectory(), product.Provider, product.Product);
-
-        return Paths.GetActualPathFromInsensitive(productPath) is not null;
+        return installed.Contains(product);
     }
 
     private static int CountGroupedBlueprints(Dictionary<(string, string), ProductAccumulator> accumulators)

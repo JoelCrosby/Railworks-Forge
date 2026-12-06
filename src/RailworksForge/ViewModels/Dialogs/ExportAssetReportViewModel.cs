@@ -259,7 +259,7 @@ public partial class ExportAssetReportViewModel : DialogViewModel<string>
         var report = BuildReport();
         var lines = report.TrimEnd('\n').Split('\n');
         var previewLines = lines.Take(PreviewLineCount).ToList();
-        var size = FormatSize(Encoding.UTF8.GetByteCount(report));
+        var size = ExportFiles.FormatSize(Encoding.UTF8.GetByteCount(report));
 
         HasColumns = writtenColumns is not AssetReportColumns.None;
         ErrorMessage = null;
@@ -267,23 +267,9 @@ public partial class ExportAssetReportViewModel : DialogViewModel<string>
         PreviewInfo = string.Format(Strings.export_preview_info.CurrentValue, previewLines.Count, lines.Length, size);
     }
 
-    private static string FormatSize(int bytes)
-    {
-        if (bytes < 1024)
-        {
-            return string.Format(Strings.export_size_bytes.CurrentValue, bytes);
-        }
-
-        var kilobytes = bytes / 1024.0;
-
-        return string.Format(Strings.export_size_kb.CurrentValue, kilobytes);
-    }
-
     private string GetSuggestedFileName(string extension)
     {
-        var invalidCharacters = Path.GetInvalidFileNameChars();
-        var safeCharacters = _source.Summary.RouteName.Select(c => invalidCharacters.Contains(c) ? '_' : c).ToArray();
-        var safeRouteName = new string(safeCharacters);
+        var safeRouteName = ExportFiles.ToSafeFileName(_source.Summary.RouteName);
 
         return string.Format(Strings.export_file_name.CurrentValue, safeRouteName, extension);
     }

@@ -27,16 +27,18 @@ internal static class PlacedBlueprintCollector
         return looseFiles.Concat(archivedFiles).ToList();
     }
 
-    // fileRead is told how many files have been read so far, with the token of the read that finished. Without
-    // fileFailed, a file that can't be read fails the whole read; with it, that file is reported and skipped.
+    // fileRead is told how many files have been read and the whole percentage that makes, once per new percentage,
+    // with the token of the read that finished. Without fileFailed, a file that can't be read fails the whole read;
+    // with it, that file is reported and skipped.
     public static async Task<List<BlueprintPlacement>> ReadRouteFiles(
         List<string> binFiles,
-        Action<int, CancellationToken> fileRead,
+        Action<int, int, CancellationToken> fileRead,
         CancellationToken cancellationToken,
         Action<string, Exception>? fileFailed = null)
     {
         var results = new ConcurrentDictionary<Blueprint, int>();
         var processedCount = 0;
+        var lastPercentage = -1;
         var options = new ParallelOptions
         {
             CancellationToken = cancellationToken,
@@ -63,8 +65,13 @@ internal static class PlacedBlueprintCollector
             }
 
             var count = Interlocked.Increment(ref processedCount);
+            var percentage = (int)(100L * count / binFiles.Count);
+            var isNewPercentage = Interlocked.Exchange(ref lastPercentage, percentage) != percentage;
 
-            fileRead(count, token);
+            if (isNewPercentage)
+            {
+                fileRead(count, percentage, token);
+            }
         });
 
         return results.Select(result => new BlueprintPlacement(result.Key, result.Value)).ToList();

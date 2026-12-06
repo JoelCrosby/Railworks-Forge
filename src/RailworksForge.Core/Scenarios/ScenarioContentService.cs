@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-
 using RailworksForge.Core.Assets;
 using RailworksForge.Core.Common;
 using RailworksForge.Core.Content;
@@ -148,22 +146,5 @@ public sealed class ScenarioContentService(IContentOriginService origins) : ISce
         var origin = origins.ForProduct(product.Provider, product.Product);
 
         return new MissingContentProduct(product, origin);
-    }
-
-    private sealed class InstalledProducts
-    {
-        private readonly ConcurrentDictionary<ProductId, bool> _products = new();
-
-        public bool Contains(ProductId product)
-        {
-            return _products.GetOrAdd(product, static product => IsInstalled(product));
-        }
-
-        private static bool IsInstalled(ProductId product)
-        {
-            var productPath = Path.Join(Paths.GetAssetsDirectory(), product.Provider, product.Product);
-
-            return Paths.GetActualPathFromInsensitive(productPath) is not null;
-        }
     }
 }

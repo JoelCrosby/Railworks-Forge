@@ -569,7 +569,7 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
         var lines = text.TrimEnd('\n').Split('\n');
         var isTruncated = lines.Length > PreviewLineLimit;
         var previewText = isTruncated ? string.Join('\n', lines, 0, PreviewLineLimit) : text.TrimEnd('\n');
-        var size = FormatSize(Encoding.UTF8.GetByteCount(text));
+        var size = ExportFiles.FormatSize(Encoding.UTF8.GetByteCount(text));
         var formatName = GetFormatName();
 
         ProductCount = counts.Products;
@@ -604,30 +604,10 @@ public partial class ExportContentReportViewModel : DialogViewModel<string>
         return name.CurrentValue;
     }
 
-    private static string FormatSize(int bytes)
-    {
-        if (bytes < 1024)
-        {
-            return string.Format(Strings.export_size_bytes.CurrentValue, bytes);
-        }
-
-        var kilobytes = bytes / 1024.0;
-
-        return string.Format(Strings.export_size_kb.CurrentValue, kilobytes);
-    }
-
     private string GetSuggestedFileName(string extension)
     {
         var subjectName = _target.Scenario?.Name ?? _target.Route.Name;
-        var invalidCharacters = Path.GetInvalidFileNameChars();
-        var safeName = new StringBuilder(subjectName.Length);
-
-        foreach (var character in subjectName)
-        {
-            var isInvalid = Array.IndexOf(invalidCharacters, character) >= 0;
-
-            safeName.Append(isInvalid ? '_' : character);
-        }
+        var safeName = ExportFiles.ToSafeFileName(subjectName);
 
         return string.Format(Strings.content_report_file_name.CurrentValue, safeName, extension);
     }
