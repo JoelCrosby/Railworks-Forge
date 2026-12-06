@@ -8,8 +8,8 @@ using RailworksForge.ViewModels;
 
 namespace RailworksForge.Views.Components;
 
-// A long load shown as its steps, each done, in progress or still to come, over a bar for the current step and a
-// button to cancel it.
+// A load shown as its steps, each done, in progress or still to come, over a bar for the current step and an
+// optional button to cancel it. A load with one step lists just that step.
 public class ProgressSteps : TemplatedControl
 {
     public static readonly StyledProperty<string?> HeadingProperty =
@@ -20,6 +20,9 @@ public class ProgressSteps : TemplatedControl
 
     public static readonly StyledProperty<int> PercentageProperty =
         AvaloniaProperty.Register<ProgressSteps, int>(nameof(Percentage));
+
+    public static readonly StyledProperty<bool> IsIndeterminateProperty =
+        AvaloniaProperty.Register<ProgressSteps, bool>(nameof(IsIndeterminate));
 
     public static readonly StyledProperty<ICommand?> CancelCommandProperty =
         AvaloniaProperty.Register<ProgressSteps, ICommand?>(nameof(CancelCommand));
@@ -40,6 +43,12 @@ public class ProgressSteps : TemplatedControl
     {
         get => GetValue(PercentageProperty);
         set => SetValue(PercentageProperty, value);
+    }
+
+    public bool IsIndeterminate
+    {
+        get => GetValue(IsIndeterminateProperty);
+        set => SetValue(IsIndeterminateProperty, value);
     }
 
     public ICommand? CancelCommand

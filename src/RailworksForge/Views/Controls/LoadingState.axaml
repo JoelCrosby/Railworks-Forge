@@ -13,40 +13,57 @@
              Margin="16"
              ZIndex="1">
 
-    <!-- Place this in the same cell as the content it describes so it floats above it without taking layout space. -->
+    <!-- Place this in the same cell as the content it describes so it floats above it without taking layout space. Give
+         it the page class where it stands in for a page's content while that loads. -->
     <UserControl.Styles>
-        <Style Selector="controls|LoadingSpinner">
-            <Setter Property="Width" Value="24" />
-            <Setter Property="Height" Value="24" />
+        <!-- Set here rather than on the border, so the classes below can change them. -->
+        <Style Selector="loading|LoadingState Border#Card">
+            <Setter Property="Padding" Value="20,16" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+            <Setter Property="BoxShadow" Value="0 4 16 0 #40000000" />
         </Style>
 
+        <Style Selector="controls|ProgressSteps">
+            <Setter Property="Width" Value="360" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+
+        <!-- A page's own load: just the steps, on the empty page. Its errors still sit on the card. -->
+        <Style Selector="loading|LoadingState.page Border#Card.loading">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="BoxShadow" Value="none" />
+        </Style>
+
+        <!-- Inline over a list, such as a dialog's search results: the step alone, on a flat card with no bar. -->
         <Style Selector="loading|LoadingState.compact">
             <Setter Property="Margin" Value="0" />
         </Style>
 
         <Style Selector="loading|LoadingState.compact Border#Card">
-            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Padding" Value="12,8" />
             <Setter Property="BoxShadow" Value="none" />
         </Style>
 
-        <Style Selector="loading|LoadingState.compact controls|LoadingSpinner">
-            <Setter Property="Width" Value="16" />
-            <Setter Property="Height" Value="16" />
+        <Style Selector="loading|LoadingState.compact controls|ProgressSteps">
+            <Setter Property="Width" Value="NaN" />
+        </Style>
+
+        <Style Selector="loading|LoadingState.compact controls|ProgressSteps /template/ ProgressBar">
+            <Setter Property="IsVisible" Value="False" />
         </Style>
     </UserControl.Styles>
 
-    <Border Name="Card"
-            Padding="16,12"
-            CornerRadius="8"
-            BorderThickness="1"
-            BorderBrush="{DynamicResource DividerBrush}"
-            Background="{DynamicResource SurfaceRaisedBrush}"
-            BoxShadow="0 4 16 0 #40000000">
+    <Border Name="Card" Classes.loading="{Binding IsLoading}">
         <StackPanel Spacing="8" HorizontalAlignment="Center" MaxWidth="600">
-            <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsLoading}">
-                <controls:LoadingSpinner IsActive="{Binding IsLoading}" />
-                <TextBlock Text="{Binding Message}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            </StackPanel>
+            <controls:ProgressSteps IsVisible="{Binding IsLoading}"
+                                    Heading="{Binding Progress.Heading}"
+                                    Steps="{Binding Progress.Steps}"
+                                    Percentage="{Binding Progress.Percentage}"
+                                    IsIndeterminate="{Binding Progress.IsIndeterminate}" />
             <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" IsVisible="{Binding HasError}" />
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
                 <Button Content="{echoes:Translate {x:Static translations:Strings.retry}}" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" />

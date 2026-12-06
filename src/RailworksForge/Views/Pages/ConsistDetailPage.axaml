@@ -220,7 +220,7 @@
                             </ListBox.ContextMenu>
                         </ListBox>
 
-                        <loading:LoadingState DataContext="{Binding Loading}" />
+                        <loading:LoadingState Classes="page" DataContext="{Binding Loading}" />
                     </Panel>
                 </DockPanel>
             </Border>
@@ -343,7 +343,7 @@
                                     <components:EmptyState Icon="SearchX"
                                                            Title="{echoes:Translate {x:Static translations:Strings.vehicle_no_matches}}"
                                                            IsVisible="{Binding HasNoVehicles}" />
-                                    <loading:LoadingState DataContext="{Binding StockLoading}" />
+                                    <loading:LoadingState Classes="page" DataContext="{Binding StockLoading}" />
                                 </Panel>
                             </DockPanel>
                         </TabItem>
@@ -374,7 +374,7 @@
                                             </ContextMenu>
                                         </TreeView.ContextMenu>
                                     </TreeView>
-                                    <loading:LoadingState DataContext="{Binding DirectoryLoading}" />
+                                    <loading:LoadingState Classes="page" DataContext="{Binding DirectoryLoading}" />
                                 </Panel>
 
                                 <GridSplitter Grid.Row="2" ResizeDirection="Rows" Background="{DynamicResource DividerBrush}" />
@@ -402,7 +402,7 @@
                                     <components:EmptyState Icon="FolderOpen"
                                                            Title="{echoes:Translate {x:Static translations:Strings.folder_has_no_vehicles}}"
                                                            IsVisible="{Binding ShowsEmptyStockFolder}" />
-                                    <loading:LoadingState DataContext="{Binding ExplorerLoading}" />
+                                    <loading:LoadingState Classes="page" DataContext="{Binding ExplorerLoading}" />
                                 </Panel>
                             </Grid>
                         </TabItem>

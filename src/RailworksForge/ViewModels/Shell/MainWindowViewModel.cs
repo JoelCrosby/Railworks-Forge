@@ -25,8 +25,6 @@ public class MainWindowViewModel(
 
     public LoadingOperation ToolsLoading => tools.Loading;
 
-    public ProgressIndicatorViewModel ProgressIndicator => tools.Progress;
-
     public void Start()
     {
         LoadingOperation.UnobservedFailure += Loading.ShowFailure;

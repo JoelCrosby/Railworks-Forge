@@ -17,7 +17,7 @@
         <KeyBinding Gesture="Alt+Left" Command="{Binding NavigationBar.GoBackCommand}" />
     </Window.KeyBindings>
 
-    <Grid RowDefinitions="Auto, *, Auto, Auto">
+    <Grid RowDefinitions="Auto, *, Auto">
         <controls:NavigationBar Grid.Row="0" DataContext="{Binding NavigationBar}" />
 
         <ContentControl Grid.Row="1" Content="{Binding Navigation.CurrentPage}" />
@@ -28,9 +28,6 @@
             <controls:UpdateNotice DataContext="{Binding Update}" />
         </StackPanel>
 
-        <StackPanel Grid.Row="2">
-            <controls:ProgressIndicator DataContext="{Binding ProgressIndicator}" IsVisible="{Binding IsVisible}" />
-        </StackPanel>
-        <controls:StatusBar Grid.Row="3" DataContext="{Binding StatusBar}"/>
+        <controls:StatusBar Grid.Row="2" DataContext="{Binding StatusBar}"/>
     </Grid>
 </Window>

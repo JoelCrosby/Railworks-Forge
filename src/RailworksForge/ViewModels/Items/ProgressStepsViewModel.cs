@@ -13,8 +13,16 @@ public partial class ProgressStepsViewModel : ObservableObject
 
     public ObservableCollection<ProgressStepViewModel> Steps { get; } = [];
 
+    // Shown over the steps when they belong to something with a name, such as the package being installed.
+    [ObservableProperty]
+    public partial string Heading { get; set; } = string.Empty;
+
     [ObservableProperty]
     public partial int Percentage { get; private set; }
+
+    // True while the current step has no count to measure it by, so the bar shows activity rather than sitting at 0.
+    [ObservableProperty]
+    public partial bool IsIndeterminate { get; private set; }
 
     public void Reset(IEnumerable<string> titles)
     {
@@ -25,7 +33,9 @@ public partial class ProgressStepsViewModel : ObservableObject
             Steps.Add(new ProgressStepViewModel(title));
         }
 
+        Heading = string.Empty;
         Percentage = 0;
+        IsIndeterminate = false;
         _lastIndex = -1;
         _lastCompleted = 0;
     }
@@ -45,6 +55,7 @@ public partial class ProgressStepsViewModel : ObservableObject
         _lastIndex = index;
         _lastCompleted = completed;
         Percentage = total > 0 ? (int)(100L * completed / total) : 0;
+        IsIndeterminate = total <= 0;
 
         for (var position = 0; position < Steps.Count; position++)
         {
@@ -69,5 +80,6 @@ public partial class ProgressStepsViewModel : ObservableObject
         }
 
         Percentage = 100;
+        IsIndeterminate = false;
     }
 }

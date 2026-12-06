@@ -49,6 +49,10 @@ public partial class LoadingOperation : ObservableObject
     [ObservableProperty]
     public partial string Message { get; set; } = string.Empty;
 
+    // What LoadingState lists while this runs: the message as a single step, unless the work replaces them with its
+    // own steps as it reports progress.
+    public ProgressStepsViewModel Progress { get; } = new();
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     [NotifyPropertyChangedFor(nameof(CanRetry))]
@@ -82,6 +86,8 @@ public partial class LoadingOperation : ObservableObject
         _cancellation = cancellation;
         _retry = allowRetry ? () => RunAsync(message, load, apply) : null;
         Message = message;
+        Progress.Reset([message]);
+        Progress.Show(0, 0, 0, string.Empty);
         ErrorMessage = null;
         IsLoading = true;
         ChangeRunningCount(1);

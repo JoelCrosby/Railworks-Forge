@@ -82,18 +82,12 @@ public partial class ToolsMenuViewModel(
             return;
         }
 
-        var progress = new Progress<InstallProgress>(tools.Progress.UpdateProgress);
+        var steps = new PackageProgressSteps(Operations.Progress, choice.BackUpReplacedFiles);
+        var progress = new Progress<InstallProgress>(steps.Show);
 
-        try
-        {
-            await Operations.RunAsync(
-                Strings.installing_packages.CurrentValue,
-                _ => packages.Install(files, choice.BackUpReplacedFiles, progress));
-        }
-        finally
-        {
-            tools.Progress.ClearProgress();
-        }
+        await Operations.RunAsync(
+            Strings.installing_packages.CurrentValue,
+            _ => packages.Install(files, choice.BackUpReplacedFiles, progress));
     }
 
     [RelayCommand]
@@ -119,18 +113,12 @@ public partial class ToolsMenuViewModel(
             return;
         }
 
-        var progress = new Progress<InstallProgress>(tools.Progress.UpdateProgress);
+        var steps = new PackageProgressSteps(Operations.Progress, backUpReplacedFiles: false);
+        var progress = new Progress<InstallProgress>(steps.Show);
 
-        try
-        {
-            await Operations.RunAsync(
-                Strings.uninstalling_packages.CurrentValue,
-                token => packages.Uninstall(package, progress, token));
-        }
-        finally
-        {
-            tools.Progress.ClearProgress();
-        }
+        await Operations.RunAsync(
+            Strings.uninstalling_packages.CurrentValue,
+            token => packages.Uninstall(package, progress, token));
     }
 
     private Task<bool> ConfirmUninstall(InstalledPackage package)

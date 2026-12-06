@@ -52,4 +52,26 @@ public class ProgressStepsViewModelTests
         Assert.All(_progress.Steps, step => Assert.True(step.IsDone));
         Assert.Equal(100, _progress.Percentage);
     }
+
+    [Fact]
+    public void Show_WithoutACount_MakesTheBarIndeterminate()
+    {
+        _progress.Show(0, 0, 0, string.Empty);
+
+        Assert.True(_progress.IsIndeterminate);
+
+        _progress.Show(1, 1, 4, "1 of 4");
+
+        Assert.False(_progress.IsIndeterminate);
+    }
+
+    [Fact]
+    public void Reset_ClearsTheHeading()
+    {
+        _progress.Heading = "Installing WCML";
+
+        _progress.Reset(["Reading"]);
+
+        Assert.Empty(_progress.Heading);
+    }
 }

@@ -360,7 +360,7 @@
                             </ContextMenu>
                         </DataGrid.ContextMenu>
                     </DataGrid>
-                    <loading:LoadingState DataContext="{Binding Loading}" />
+                    <loading:LoadingState Classes="page" DataContext="{Binding Loading}" />
                     <components:EmptyState Icon="SearchX"
                                            Title="{echoes:Translate {x:Static translations:Strings.no_matches}}"
                                            IsVisible="{Binding ShowsNoMatches}" />

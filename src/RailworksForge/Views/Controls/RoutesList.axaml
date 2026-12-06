@@ -69,7 +69,7 @@
             </DataGrid.ContextMenu>
 
         </DataGrid>
-        <controls:LoadingState DataContext="{Binding Loading}" />
+        <controls:LoadingState Classes="page" DataContext="{Binding Loading}" />
     </Panel>
     </Border>
 

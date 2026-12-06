@@ -216,7 +216,7 @@
                             </Style>
                         </DataGrid.Styles>
                     </DataGrid>
-                    <loading:LoadingState DataContext="{Binding Loading}" />
+                    <loading:LoadingState Classes="page" DataContext="{Binding Loading}" />
                 </Panel>
             </DockPanel>
         </Border>

@@ -38,6 +38,23 @@ public class LoadingOperationTests
     }
 
     [Fact]
+    public async Task Run_ListsTheMessageAsItsOnlyStep()
+    {
+        var operation = new LoadingOperation();
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var work = operation.RunAsync("Loading routes", _ => release.Task, _ => { });
+
+        var step = Assert.Single(operation.Progress.Steps);
+        Assert.Equal("Loading routes", step.Title);
+        Assert.True(step.IsActive);
+        Assert.True(operation.Progress.IsIndeterminate);
+
+        release.SetResult(true);
+        await work;
+    }
+
+    [Fact]
     public async Task CancelledWork_CountsAsRunningUntilItFinishes()
     {
         var operation = new LoadingOperation();

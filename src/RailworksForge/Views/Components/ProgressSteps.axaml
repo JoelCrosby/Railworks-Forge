@@ -12,7 +12,8 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <StackPanel Margin="{TemplateBinding Padding}" Spacing="16">
-                    <TextBlock Classes="group-label" Text="{TemplateBinding Heading}" />
+                    <TextBlock Classes="group-label" Text="{TemplateBinding Heading}"
+                               IsVisible="{TemplateBinding Heading, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <ItemsControl ItemsSource="{TemplateBinding Steps}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -38,7 +39,8 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <ProgressBar HorizontalAlignment="Stretch" Minimum="0" Maximum="100" Value="{TemplateBinding Percentage}" />
+                    <ProgressBar HorizontalAlignment="Stretch" Minimum="0" Maximum="100" Value="{TemplateBinding Percentage}"
+                                 IsIndeterminate="{TemplateBinding IsIndeterminate}" />
                     <Button HorizontalAlignment="Right" Command="{TemplateBinding CancelCommand}"
                             IsVisible="{TemplateBinding CancelCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
                             Content="{echoes:Translate {x:Static translations:Strings.cancel}}" />

@@ -101,7 +101,7 @@
                 </ListBox>
             </StackPanel>
         </ScrollViewer>
-        <controls:LoadingState DataContext="{Binding Loading}" />
+        <controls:LoadingState Classes="page" DataContext="{Binding Loading}" />
     </Panel>
 
 </UserControl>

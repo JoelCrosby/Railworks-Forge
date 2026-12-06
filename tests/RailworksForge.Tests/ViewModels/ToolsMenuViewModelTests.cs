@@ -98,7 +98,6 @@ public class ToolsMenuViewModelTests
         _packages.Preview(files, Arg.Any<CancellationToken>()).Returns(previews);
         _dialogs.Show(Arg.Do<InstallPackagesViewModel>(dialogs.Add)).Returns(
             new InstallPackagesChoice(BackUpReplacedFiles: false));
-        _tools.Progress.IsVisible = true;
 
         await _toolsMenu.InstallPackageCommand.ExecuteAsync(null);
 
@@ -107,7 +106,6 @@ public class ToolsMenuViewModelTests
         Assert.Equal(["one", "two"], dialog.Packages.Select(package => package.Name));
         Assert.True(dialog.ReplacesFiles);
         await _packages.Received(1).Install(files, false, Arg.Any<IProgress<InstallProgress>>());
-        Assert.False(_tools.Progress.IsVisible);
         Assert.False(_toolsMenu.Operations.IsLoading);
     }
 

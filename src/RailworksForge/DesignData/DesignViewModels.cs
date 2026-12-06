@@ -69,14 +69,6 @@ public static class DesignViewModels
         }
     }
 
-    public static ProgressIndicatorViewModel ProgressIndicator => new()
-    {
-        IsLoading = true,
-        Progress = 34,
-        ProgressMessage = "Loading...",
-        StatusMessage = "Installing package 2 of 8...",
-    };
-
     public static ChangeRouteImageViewModel ChangeRouteImage
     {
         get

@@ -134,7 +134,6 @@ public class MainWindowViewModelTests
     public void ToolsState_IsSharedWithTheToolsMenu()
     {
         Assert.Same(_tools.Loading, _mainWindow.ToolsLoading);
-        Assert.Same(_tools.Progress, _mainWindow.ProgressIndicator);
     }
 
     private bool HasLoadedScenarioDatabase()
