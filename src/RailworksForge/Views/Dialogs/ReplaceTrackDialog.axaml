@@ -34,6 +34,7 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="10,8" />
             <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="FontWeight" Value="Normal" />
         </Style>
 
         <Style Selector="Button.track-option:pointerover /template/ ContentPresenter#PART_ContentPresenter">

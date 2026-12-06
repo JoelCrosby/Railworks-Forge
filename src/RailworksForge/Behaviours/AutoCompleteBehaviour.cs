@@ -5,6 +5,10 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Xaml.Interactivity;
 
+using LucideAvalonia.Enum;
+
+using RailworksForge.Views.Components;
+
 namespace RailworksForge.Behaviours;
 
 public class AutoCompleteBehaviour : Behavior<AutoCompleteBox>
@@ -108,10 +112,12 @@ public class AutoCompleteBehaviour : Behavior<AutoCompleteBox>
 
         var btn = new Button
         {
-            Content = "⯆",
-            Margin = new(3),
+            Content = new LucideIcon { Icon = LucideIconNames.ChevronDown },
             ClickMode = ClickMode.Press,
         };
+
+        btn.Classes.Add("ghost");
+        btn.Classes.Add("dropdown-toggle");
 
         btn.Click += (_, _) => ShowAllItems();
 

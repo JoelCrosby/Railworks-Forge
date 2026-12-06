@@ -17,14 +17,6 @@
                          PlaceholderText="{TemplateBinding Placeholder}"
                          VerticalContentAlignment="Center"
                          CornerRadius="{StaticResource RadiusMedium}">
-                    <!-- The theme's solid text box fill (black in dark mode) stands out against the page, so use translucent tints that sit just off it. -->
-                    <TextBox.Resources>
-                        <SolidColorBrush x:Key="TextControlBackground" Color="{DynamicResource SystemBaseHighColor}" Opacity="0.05" />
-                        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{DynamicResource SystemBaseHighColor}" Opacity="0.08" />
-                        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{DynamicResource SystemAltHighColor}" Opacity="0.3" />
-                        <SolidColorBrush x:Key="TextControlBorderBrush" Color="{DynamicResource SystemBaseHighColor}" Opacity="0.12" />
-                        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{DynamicResource SystemBaseHighColor}" Opacity="0.2" />
-                    </TextBox.Resources>
                     <TextBox.InnerLeftContent>
                         <components:LucideIcon Icon="Search"
                                           Width="14"

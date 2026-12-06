@@ -19,19 +19,17 @@
     </MenuItem>
     <Separator />
     <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_in_explorer}}" Command="{Binding OpenInExplorerCommand}" />
-    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.view_on_steam}}"
-              Command="{Binding ViewOnSteamCommand}"
-              IsVisible="{Binding SelectedRouteHasSteamPage}">
-        <MenuItem.Icon>
-            <components:LucideIcon Icon="ExternalLink" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
-        </MenuItem.Icon>
+    <MenuItem Command="{Binding ViewOnSteamCommand}" IsVisible="{Binding SelectedRouteHasSteamPage}">
+        <MenuItem.Header>
+            <components:IconLabel Classes="trailing" Icon="ExternalLink" Text="{echoes:Translate {x:Static translations:Strings.view_on_steam}}" />
+        </MenuItem.Header>
     </MenuItem>
     <Separator />
-    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.changes_route_files}}" IsEnabled="False" />
+    <MenuItem Classes="section" Header="{echoes:Translate {x:Static translations:Strings.changes_route_files}}" IsEnabled="False" />
     <MenuItem Header="{echoes:Translate {x:Static translations:Strings.edit_route_details}}" Command="{Binding EditRouteDetailsCommand}" />
     <MenuItem Header="{echoes:Translate {x:Static translations:Strings.change_route_image}}" Command="{Binding ChangeRouteImageCommand}" />
     <MenuItem Header="{echoes:Translate {x:Static translations:Strings.restore_backup}}" Command="{Binding RestoreBackupCommand}" />
-    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.replace_track_action}}"
-              Foreground="{DynamicResource WarningTextBrush}"
+    <MenuItem Classes="warning"
+              Header="{echoes:Translate {x:Static translations:Strings.replace_track_action}}"
               Command="{Binding ReplaceTrackCommand}" />
 </ContextMenu>

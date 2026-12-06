@@ -59,12 +59,11 @@
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.duplicate_scenario}}" Command="{Binding DuplicateScenarioCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.restore_backup}}" Command="{Binding RestoreBackupCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_backups_folder}}" Command="{Binding OpenBackupsFolderCommand}" />
-                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.view_on_steam}}"
-                                          Command="{Binding ViewOnSteamCommand}"
+                                <MenuItem Command="{Binding ViewOnSteamCommand}"
                                           IsVisible="{Binding Origin.SteamUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                    <MenuItem.Icon>
-                                        <components:LucideIcon Icon="ExternalLink" Width="14" Height="14" StrokeThickness="2" StrokeBrush="{DynamicResource TextMutedBrush}" />
-                                    </MenuItem.Icon>
+                                    <MenuItem.Header>
+                                        <components:IconLabel Classes="trailing" Icon="ExternalLink" Text="{echoes:Translate {x:Static translations:Strings.view_on_steam}}" />
+                                    </MenuItem.Header>
                                 </MenuItem>
                                 <Separator />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.convert_bin_to_xml}}" Command="{Binding ExportBinToXmlCommand}" />
@@ -206,7 +205,8 @@
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.replace_with_quick_drive_consist}}" Command="{Binding ReplaceConsistCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.replace_with_preset}}" Command="{Binding ReplaceWithPresetCommand}" />
                                 <MenuItem Header="{echoes:Translate {x:Static translations:Strings.save_as_preset}}" Command="{Binding SaveConsistCommand}" />
-                                <MenuItem Header="{echoes:Translate {x:Static translations:Strings.delete_service}}" Command="{Binding DeleteConsistCommand}" />
+                                <Separator />
+                                <MenuItem Classes="danger" Header="{echoes:Translate {x:Static translations:Strings.delete_service}}" Command="{Binding DeleteConsistCommand}" />
                             </ContextMenu>
                         </DataGrid.ContextMenu>
 

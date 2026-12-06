@@ -212,7 +212,11 @@
                             <Separator />
                             <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_folder}}" Command="{Binding OpenFolderCommand}" />
                             <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_search_web}}" Command="{Binding SearchWebCommand}" />
-                            <MenuItem Header="{echoes:Translate {x:Static translations:Strings.view_on_steam}}" Command="{Binding ViewOnSteamCommand}" />
+                            <MenuItem Command="{Binding ViewOnSteamCommand}">
+                                <MenuItem.Header>
+                                    <components:IconLabel Classes="trailing" Icon="ExternalLink" Text="{echoes:Translate {x:Static translations:Strings.view_on_steam}}" />
+                                </MenuItem.Header>
+                            </MenuItem>
                         </ContextMenu>
                     </DataGrid.ContextMenu>
 

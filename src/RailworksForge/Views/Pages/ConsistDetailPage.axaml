@@ -215,7 +215,7 @@
                                     <MenuItem Header="{echoes:Translate {x:Static translations:Strings.flip}}" Command="{Binding FlipVehiclesCommand}" />
                                     <MenuItem Header="{echoes:Translate {x:Static translations:Strings.open_containing_folder_in_explorer}}" Command="{Binding OpenConsistVehicleInExplorerCommand}" />
                                     <Separator />
-                                    <MenuItem Header="{echoes:Translate {x:Static translations:Strings.delete}}" Command="{Binding DeleteVehiclesCommand}" />
+                                    <MenuItem Classes="danger" Header="{echoes:Translate {x:Static translations:Strings.delete}}" Command="{Binding DeleteVehiclesCommand}" />
                                 </ContextMenu>
                             </ListBox.ContextMenu>
                         </ListBox>

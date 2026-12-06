@@ -1,0 +1,112 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lucideAvalonia="clr-namespace:LucideAvalonia;assembly=LucideAvalonia">
+    <Design.PreviewWith>
+        <Border Padding="16" Width="300" Height="300">
+            <Border.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Details" />
+                    <MenuItem Header="Copy">
+                        <MenuItem Header="Route name" />
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Classes="section" Header="Changes route files" IsEnabled="False" />
+                    <MenuItem Classes="warning" Header="Replace track…" />
+                    <MenuItem Classes="danger" Header="Delete" />
+                </ContextMenu>
+            </Border.ContextMenu>
+            <TextBlock Text="Right-click" />
+        </Border>
+    </Design.PreviewWith>
+
+    <!-- Context menus, flyout menus and submenus sit on the same card as a dropdown's open list (the
+         MenuFlyoutPresenter* tokens), with rounded rows. -->
+    <Style Selector="MenuFlyoutPresenter, ContextMenu">
+        <Setter Property="MinWidth" Value="240" />
+    </Style>
+
+    <!-- Fluent pads a context menu with MenuFlyoutPresenterThemePadding but leaves a flyout's border unpadded. -->
+    <Style Selector="MenuFlyoutPresenter /template/ Border#LayoutRoot">
+        <Setter Property="Padding" Value="{DynamicResource MenuFlyoutPresenterThemePadding}" />
+    </Style>
+
+    <Style Selector="MenuItem">
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Margin" Value="0,1" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />
+    </Style>
+
+    <!-- Lets a header lay out across the row, so a trailing icon can sit at the right edge. -->
+    <Style Selector="MenuItem /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+
+    <Style Selector="MenuItem:open /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource HeaderSelectedBrush}" />
+    </Style>
+
+    <!-- A stroked chevron in place of Fluent's filled one, to match the Lucide icons. -->
+    <Style Selector="MenuItem /template/ Path#PART_ChevronPath">
+        <Setter Property="Data" Value="M1,1 L5,5 L1,9" />
+        <Setter Property="Stretch" Value="None" />
+        <Setter Property="Width" Value="6" />
+        <Setter Property="Height" Value="10" />
+        <Setter Property="Fill" Value="Transparent" />
+        <Setter Property="Stroke" Value="{DynamicResource TextMutedBrush}" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+
+    <Style Selector="MenuItem:open /template/ Path#PART_ChevronPath">
+        <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+
+    <!-- Like buttons, a disabled item keeps its colours and fades. -->
+    <Style Selector="MenuItem:disabled">
+        <Setter Property="Opacity" Value="{StaticResource DisabledOpacity}" />
+    </Style>
+
+    <Style Selector="MenuItem:disabled /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+
+    <!-- A heading over a group of items, such as the ones that change route files. Set IsEnabled="False" so
+         keyboard navigation skips it. -->
+    <Style Selector="MenuItem.section">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="10,8,10,4" />
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="MenuItem.section /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+
+    <!-- Items that rewrite files, and items that delete; set apart from the rest by a separator. -->
+    <Style Selector="MenuItem.warning /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
+    </Style>
+
+    <Style Selector="MenuItem.danger /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
+    <!-- Separators only appear in menus. -->
+    <Style Selector="Separator">
+        <Setter Property="Background" Value="{DynamicResource PopupBorderBrush}" />
+        <Setter Property="Margin" Value="6,3" />
+    </Style>
+
+    <!-- An icon in MenuItem.Icon. For one at the end of the row, use an IconLabel with the trailing class as the
+         header. LucideIcon is styled as a Lucide control, so selectors name the Lucide type. -->
+    <Style Selector="lucideAvalonia|Lucide.menu-icon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeBrush" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+</Styles>

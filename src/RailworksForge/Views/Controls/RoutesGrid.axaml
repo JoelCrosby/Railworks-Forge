@@ -27,6 +27,7 @@
 
         <Style Selector="Button.recent-route">
             <Setter Property="Padding" Value="0" />
+            <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />

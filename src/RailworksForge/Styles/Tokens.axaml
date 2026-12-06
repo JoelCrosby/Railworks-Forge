@@ -4,12 +4,24 @@
          so both themes stay consistent. -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
+            <!-- Tints over the page for inputs, buttons and rows: a percentage of the text colour. -->
+            <Color x:Key="TextPrimaryColor">#FF18181B</Color>
+            <Color x:Key="TintRestColor">#0D000000</Color>
+            <Color x:Key="TintHoverColor">#14000000</Color>
+            <Color x:Key="TintPressedColor">#1F000000</Color>
+            <Color x:Key="TintBorderColor">#1F000000</Color>
+            <Color x:Key="TintBorderHoverColor">#33000000</Color>
+            <Color x:Key="TintFocusedColor">#4DFFFFFF</Color>
+            <Color x:Key="RowHoverColor">#0F000000</Color>
+            <Color x:Key="PopupColor">#FFFFFFFF</Color>
+            <Color x:Key="PopupBorderColor">#FFE3E3E6</Color>
+
             <SolidColorBrush x:Key="SurfaceBrush">#FFF7F7F8</SolidColorBrush>
             <SolidColorBrush x:Key="SurfaceRaisedBrush">#FFFFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="SurfaceSunkenBrush">#FFEDEDF0</SolidColorBrush>
             <SolidColorBrush x:Key="DividerBrush">#FFDCDCE1</SolidColorBrush>
             <SolidColorBrush x:Key="ControlBorderBrush">#FFC9C9D1</SolidColorBrush>
-            <SolidColorBrush x:Key="TextPrimaryBrush">#FF18181B</SolidColorBrush>
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
             <SolidColorBrush x:Key="TextMutedBrush">#FF5B5B66</SolidColorBrush>
 
             <SolidColorBrush x:Key="AccentBrush">#FF2563EB</SolidColorBrush>
@@ -37,52 +49,93 @@
             <SolidColorBrush x:Key="GoldMedalBrush">#FFB07900</SolidColorBrush>
 
             <SolidColorBrush x:Key="HeaderTrayBrush">#0A000000</SolidColorBrush>
-            <SolidColorBrush x:Key="HeaderHoverBrush">#0F000000</SolidColorBrush>
-            <SolidColorBrush x:Key="HeaderSelectedBrush">#14000000</SolidColorBrush>
-            <SolidColorBrush x:Key="HeaderInputBrush">#0D000000</SolidColorBrush>
-            <SolidColorBrush x:Key="HeaderInputBorderBrush">#1F000000</SolidColorBrush>
+            <SolidColorBrush x:Key="HeaderHoverBrush" Color="{StaticResource RowHoverColor}" />
+            <SolidColorBrush x:Key="HeaderSelectedBrush" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="HeaderInputBrush" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="HeaderInputBorderBrush" Color="{StaticResource TintBorderColor}" />
             <SolidColorBrush x:Key="HeaderToggleBorderBrush">#1A000000</SolidColorBrush>
             <SolidColorBrush x:Key="HeaderToggleOnBrush">#1F000000</SolidColorBrush>
             <SolidColorBrush x:Key="HeaderMutedForegroundBrush">#FF6B6B6B</SolidColorBrush>
             <SolidColorBrush x:Key="HeaderChevronBrush">#FFA6A6A6</SolidColorBrush>
             <SolidColorBrush x:Key="HeaderIconBrush">#FF2A2A2A</SolidColorBrush>
 
-            <!-- Same tints as the search box, so dropdowns sit just off the page like the other inputs. -->
-            <SolidColorBrush x:Key="ComboBoxBackground">#0D000000</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver">#14000000</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBackgroundPressed">#14000000</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBackgroundFocused">#4DFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBorderBrush">#1F000000</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver">#33000000</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed">#33000000</SolidColorBrush>
+            <!-- Inputs, dropdowns and buttons share these Fluent keys' tints, so a row of controls reads as one set. -->
+            <SolidColorBrush x:Key="TextControlBackground" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{StaticResource TintFocusedColor}" />
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="{StaticResource TintFocusedColor}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackground" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackgroundPointerOver" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackgroundPressed" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackgroundFocused" Color="{StaticResource TintFocusedColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPointerOver" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPressed" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBackground" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrush" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPointerOver" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPressed" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="ButtonBackground" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{StaticResource TintPressedColor}" />
+            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="ButtonBorderBrush" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="ButtonForeground" Color="{StaticResource TextPrimaryColor}" />
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{StaticResource TextPrimaryColor}" />
+            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{StaticResource TextPrimaryColor}" />
+            <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="{StaticResource TextPrimaryColor}" />
 
-            <!-- Text boxes, number boxes and date and time pickers take the same tints. -->
-            <SolidColorBrush x:Key="TextControlBackground">#0D000000</SolidColorBrush>
-            <SolidColorBrush x:Key="TextControlBackgroundPointerOver">#14000000</SolidColorBrush>
-            <SolidColorBrush x:Key="TextControlBackgroundFocused">#4DFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="TextControlBorderBrush">#1F000000</SolidColorBrush>
-            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver">#33000000</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBackground">#0D000000</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBackgroundPointerOver">#14000000</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBackgroundPressed">#14000000</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBackgroundFocused">#4DFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBorderBrush">#1F000000</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPointerOver">#33000000</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPressed">#33000000</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBackground">#0D000000</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver">#14000000</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed">#14000000</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBorderBrush">#1F000000</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPointerOver">#33000000</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPressed">#33000000</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentPressedBrush">#FF1E40AF</SolidColorBrush>
+            <SolidColorBrush x:Key="DangerHoverBrush">#FFFADAD6</SolidColorBrush>
+            <SolidColorBrush x:Key="DangerPressedBrush">#FFF6C9C3</SolidColorBrush>
+            <SolidColorBrush x:Key="DangerHoverBorderBrush">#FFEBA39A</SolidColorBrush>
+            <SolidColorBrush x:Key="FocusRingBrush">#FF2563EB</SolidColorBrush>
+
+            <!-- Dropdown lists, menus and suggestion lists share one raised card. Popups are not always drawn with
+                 transparency, so the card and its border are solid colours rather than tints. -->
+            <SolidColorBrush x:Key="PopupBrush" Color="{StaticResource PopupColor}" />
+            <SolidColorBrush x:Key="PopupBorderBrush" Color="{StaticResource PopupBorderColor}" />
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="{StaticResource PopupColor}" />
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="{StaticResource PopupBorderColor}" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource PopupColor}" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource PopupBorderColor}" />
+            <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBackground" Color="{StaticResource PopupColor}" />
+            <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBorderBrush" Color="{StaticResource PopupBorderColor}" />
+            <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="{StaticResource RowHoverColor}" />
+            <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="{StaticResource TintHoverColor}" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
+            <!-- Tints over the page for inputs, buttons and rows: a percentage of the text colour. -->
+            <Color x:Key="TextPrimaryColor">#FFECECEE</Color>
+            <Color x:Key="TintRestColor">#0DFFFFFF</Color>
+            <Color x:Key="TintHoverColor">#14FFFFFF</Color>
+            <Color x:Key="TintPressedColor">#1FFFFFFF</Color>
+            <Color x:Key="TintBorderColor">#1FFFFFFF</Color>
+            <Color x:Key="TintBorderHoverColor">#33FFFFFF</Color>
+            <Color x:Key="TintFocusedColor">#4D000000</Color>
+            <Color x:Key="RowHoverColor">#0FFFFFFF</Color>
+            <Color x:Key="PopupColor">#FF232328</Color>
+            <Color x:Key="PopupBorderColor">#FF39393F</Color>
+
             <SolidColorBrush x:Key="SurfaceBrush">#FF18181B</SolidColorBrush>
             <SolidColorBrush x:Key="SurfaceRaisedBrush">#FF1F1F23</SolidColorBrush>
             <SolidColorBrush x:Key="SurfaceSunkenBrush">#FF141416</SolidColorBrush>
             <SolidColorBrush x:Key="DividerBrush">#FF2C2C32</SolidColorBrush>
             <SolidColorBrush x:Key="ControlBorderBrush">#FF3A3A42</SolidColorBrush>
-            <SolidColorBrush x:Key="TextPrimaryBrush">#FFECECEE</SolidColorBrush>
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
             <SolidColorBrush x:Key="TextMutedBrush">#FFA1A1AA</SolidColorBrush>
 
             <SolidColorBrush x:Key="AccentBrush">#FF2563EB</SolidColorBrush>
@@ -110,42 +163,73 @@
             <SolidColorBrush x:Key="GoldMedalBrush">#FFF5C542</SolidColorBrush>
 
             <SolidColorBrush x:Key="HeaderTrayBrush">#0AFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="HeaderHoverBrush">#0FFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="HeaderSelectedBrush">#14FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="HeaderInputBrush">#0DFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="HeaderInputBorderBrush">#1FFFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="HeaderHoverBrush" Color="{StaticResource RowHoverColor}" />
+            <SolidColorBrush x:Key="HeaderSelectedBrush" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="HeaderInputBrush" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="HeaderInputBorderBrush" Color="{StaticResource TintBorderColor}" />
             <SolidColorBrush x:Key="HeaderToggleBorderBrush">#1AFFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="HeaderToggleOnBrush">#1FFFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="HeaderMutedForegroundBrush">#FF9A9A9A</SolidColorBrush>
             <SolidColorBrush x:Key="HeaderChevronBrush">#FF555555</SolidColorBrush>
             <SolidColorBrush x:Key="HeaderIconBrush">#FFE6E6E6</SolidColorBrush>
 
-            <SolidColorBrush x:Key="ComboBoxBackground">#0DFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver">#14FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBackgroundPressed">#14FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBackgroundFocused">#4D000000</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBorderBrush">#1FFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver">#33FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed">#33FFFFFF</SolidColorBrush>
+            <!-- Inputs, dropdowns and buttons share these Fluent keys' tints, so a row of controls reads as one set. -->
+            <SolidColorBrush x:Key="TextControlBackground" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{StaticResource TintFocusedColor}" />
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="{StaticResource TintFocusedColor}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackground" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackgroundPointerOver" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackgroundPressed" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackgroundFocused" Color="{StaticResource TintFocusedColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPointerOver" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPressed" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBackground" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrush" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPointerOver" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPressed" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="ButtonBackground" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{StaticResource TintHoverColor}" />
+            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{StaticResource TintPressedColor}" />
+            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="{StaticResource TintRestColor}" />
+            <SolidColorBrush x:Key="ButtonBorderBrush" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{StaticResource TintBorderHoverColor}" />
+            <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="{StaticResource TintBorderColor}" />
+            <SolidColorBrush x:Key="ButtonForeground" Color="{StaticResource TextPrimaryColor}" />
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{StaticResource TextPrimaryColor}" />
+            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{StaticResource TextPrimaryColor}" />
+            <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="{StaticResource TextPrimaryColor}" />
 
-            <SolidColorBrush x:Key="TextControlBackground">#0DFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="TextControlBackgroundPointerOver">#14FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="TextControlBackgroundFocused">#4D000000</SolidColorBrush>
-            <SolidColorBrush x:Key="TextControlBorderBrush">#1FFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver">#33FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBackground">#0DFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBackgroundPointerOver">#14FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBackgroundPressed">#14FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBackgroundFocused">#4D000000</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBorderBrush">#1FFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPointerOver">#33FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPressed">#33FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBackground">#0DFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver">#14FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed">#14FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBorderBrush">#1FFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPointerOver">#33FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPressed">#33FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentPressedBrush">#FF1D4ED8</SolidColorBrush>
+            <SolidColorBrush x:Key="DangerHoverBrush">#FF3A2225</SolidColorBrush>
+            <SolidColorBrush x:Key="DangerPressedBrush">#FF45272A</SolidColorBrush>
+            <SolidColorBrush x:Key="DangerHoverBorderBrush">#FF7A3A3F</SolidColorBrush>
+            <SolidColorBrush x:Key="FocusRingBrush">#FF60A5FA</SolidColorBrush>
+
+            <!-- Dropdown lists, menus and suggestion lists share one raised card. Popups are not always drawn with
+                 transparency, so the card and its border are solid colours rather than tints. -->
+            <SolidColorBrush x:Key="PopupBrush" Color="{StaticResource PopupColor}" />
+            <SolidColorBrush x:Key="PopupBorderBrush" Color="{StaticResource PopupBorderColor}" />
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="{StaticResource PopupColor}" />
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="{StaticResource PopupBorderColor}" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource PopupColor}" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource PopupBorderColor}" />
+            <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBackground" Color="{StaticResource PopupColor}" />
+            <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBorderBrush" Color="{StaticResource PopupBorderColor}" />
+            <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="{StaticResource RowHoverColor}" />
+            <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="{StaticResource TintHoverColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
@@ -185,4 +269,27 @@
     <Thickness x:Key="CardPadding">16,12</Thickness>
     <x:Double x:Key="ControlHeight">32</x:Double>
     <x:Double x:Key="SmallControlHeight">28</x:Double>
+
+    <!-- Disabled controls keep their colours and fade to this opacity. -->
+    <x:Double x:Key="DisabledOpacity">0.45</x:Double>
+
+    <!-- The keyboard focus ring: 2 px of accent, 2 px out from the control. The pill version follows a chip's ends. -->
+    <FocusAdornerTemplate x:Key="FocusRing">
+        <Border Margin="-4" BorderThickness="2" CornerRadius="10" BorderBrush="{DynamicResource FocusRingBrush}" />
+    </FocusAdornerTemplate>
+
+    <FocusAdornerTemplate x:Key="FocusRingPill">
+        <Border Margin="-4" BorderThickness="2" CornerRadius="19" BorderBrush="{DynamicResource FocusRingBrush}" />
+    </FocusAdornerTemplate>
+
+    <!-- Fluent sizes for buttons and popups, replaced so popups have a 4 px inset with rounded rows inside. -->
+    <Thickness x:Key="ButtonPadding">14,5,14,6</Thickness>
+    <Thickness x:Key="MenuFlyoutPresenterThemePadding">4</Thickness>
+    <Thickness x:Key="MenuFlyoutScrollerMargin">0</Thickness>
+    <Thickness x:Key="MenuIconPresenterMargin">0,0,10,0</Thickness>
+    <x:Double x:Key="MenuFlyoutSubItemPopupHorizontalOffset">9</x:Double>
+    <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
+    <Thickness x:Key="ComboBoxDropdownContentMargin">0</Thickness>
+    <Thickness x:Key="AutoCompleteListMargin">4</Thickness>
+    <Thickness x:Key="AutoCompleteListPadding">0</Thickness>
 </ResourceDictionary>
