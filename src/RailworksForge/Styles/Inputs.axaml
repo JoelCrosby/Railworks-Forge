@@ -104,8 +104,10 @@
         <Setter Property="FocusAdorner" Value="{StaticResource FocusRing}" />
     </Style>
 
-    <!-- Lucide's chevron-down at 2 px, outlined so Fluent's PathIcon can fill it. -->
-    <Style Selector="ComboBox /template/ PathIcon#DropDownGlyph">
+    <!-- Lucide's chevron-down at 2 px, outlined so Fluent's PathIcon can fill it. Fluent's template sets these values
+         itself, which outranks a plain style; a style that matches a state outranks the template, so this one names
+         both states of the list. -->
+    <Style Selector="ComboBox:not(:dropdownopen) /template/ PathIcon#DropDownGlyph, ComboBox:dropdownopen /template/ PathIcon#DropDownGlyph">
         <Setter Property="Data" Value="M5.29,9.71 L6.71,8.29 L12,13.59 L17.29,8.29 L18.71,9.71 L12,16.41 Z" />
         <Setter Property="Width" Value="8" />
         <Setter Property="Height" Value="8" />

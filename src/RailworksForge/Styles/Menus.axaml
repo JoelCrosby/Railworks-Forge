@@ -43,8 +43,10 @@
         <Setter Property="Background" Value="{DynamicResource HeaderSelectedBrush}" />
     </Style>
 
-    <!-- A stroked chevron in place of Fluent's filled one, to match the Lucide icons. -->
-    <Style Selector="MenuItem /template/ Path#PART_ChevronPath">
+    <!-- A stroked chevron in place of Fluent's filled one, to match the Lucide icons. Fluent's template sets the shape
+         itself, which outranks a plain style; a style that matches a state outranks the template, so this one names
+         both states of the submenu. -->
+    <Style Selector="MenuItem:not(:open) /template/ Path#PART_ChevronPath, MenuItem:open /template/ Path#PART_ChevronPath">
         <Setter Property="Data" Value="M1,1 L5,5 L1,9" />
         <Setter Property="Stretch" Value="None" />
         <Setter Property="Width" Value="6" />
