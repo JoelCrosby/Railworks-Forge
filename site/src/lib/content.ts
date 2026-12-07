@@ -10,7 +10,7 @@ export interface ImageSource {
   height: number;
 }
 
-export type FeatureIcon = 'route' | 'train' | 'checks';
+export type FeatureIcon = 'route' | 'train' | 'checks' | 'package';
 
 export type TileTone = 'route' | 'scenario' | 'consist' | 'settings';
 

@@ -49,6 +49,11 @@ export const screenshots = {
     crop: { left: 1234, top: 218, width: 1116, height: 806 },
     alt: 'The vehicle library, with a search result chosen to replace the two selected vehicles',
   },
+  contentReport: {
+    source: 'content-report.webp',
+    crop: { left: 0, top: 0, width: 2400, height: 1400 },
+    alt: "A route's content report, with the products it uses counted by whether they are installed and a Markdown preview",
+  },
   replaceTrack: {
     source: 'replace-track.webp',
     crop: { left: 762, top: 152, width: 1538, height: 1028 },

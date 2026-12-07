@@ -19,13 +19,27 @@ export const mainFeatures: Feature[] = [
       'Separates products that are not installed from installed products with missing files.',
       'Marks each scenario service that has some or all of its vehicles missing.',
       'Exports route reports as CSV, JSON, Markdown or plain text.',
-      'Lists every product a route or scenario uses, with the Steam DLC that includes it.',
     ],
     links: [
       { label: 'Asset checks', href: '/docs/asset-checks' },
       { label: 'Scenarios and services', href: '/docs/scenarios' },
     ],
     images: [screenshotImage('checkAssets'), screenshotImage('scenario')],
+  },
+  {
+    id: 'content-reports',
+    title: 'Content reports',
+    icon: 'package',
+    tile: 'settings',
+    description: 'Lists every product a route or scenario uses, and whether each one is installed.',
+    points: [
+      'Names the Steam DLC or Workshop item that includes each product, with its store page.',
+      'Counts the products that are installed, partly installed and not installed.',
+      'Covers the route scenery and track, its scenarios, or a single scenario.',
+      'Exports as Markdown for forums, Steam and Discord, or as CSV, JSON or plain text.',
+    ],
+    links: [{ label: 'Content reports', href: '/docs/content-reports' }],
+    images: [screenshotImage('contentReport')],
   },
   {
     id: 'vehicle-replacement',
