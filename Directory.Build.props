@@ -8,7 +8,7 @@
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
     <!-- The release workflow overrides this from the pushed tag, e.g. v0.1.0. -->
-    <Version>0.5.2</Version>
+    <Version>0.5.3</Version>
     <Authors>Joel Crosby</Authors>
     <Product>Railworks Forge</Product>
   </PropertyGroup>
