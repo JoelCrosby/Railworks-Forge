@@ -31,6 +31,14 @@
                                                StrokeThickness="2"
                                                VerticalAlignment="Center"
                                                StrokeBrush="{TemplateBinding Foreground}" />
+                        <PathIcon Name="PART_SteamIcon"
+                                  Grid.Column="0"
+                                  Width="13"
+                                  Height="13"
+                                  IsVisible="False"
+                                  VerticalAlignment="Center"
+                                  Foreground="{TemplateBinding Foreground}"
+                                  Data="{StaticResource SteamLogoGeometry}" />
                         <TextBlock Name="PART_Text"
                                    Grid.Column="1"
                                    VerticalAlignment="Center"
@@ -52,7 +60,11 @@
     </Style>
 
     <Style Selector="components|SourceBadge[Source=Dlc] /template/ lucideAvalonia|Lucide#PART_Icon">
-        <Setter Property="Icon" Value="Package" />
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <Style Selector="components|SourceBadge[Source=Dlc] /template/ PathIcon#PART_SteamIcon">
+        <Setter Property="IsVisible" Value="True" />
     </Style>
 
     <Style Selector="components|SourceBadge[Source=Workshop]">

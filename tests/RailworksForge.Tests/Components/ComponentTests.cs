@@ -241,6 +241,30 @@ public class ComponentTests
     }
 
     [Fact]
+    public Task SourceBadge_ShowsTheSteamLogoOnlyForDlc()
+    {
+        return ComponentSession.Run(() =>
+        {
+            var dlc = new SourceBadge { Source = ContentSource.Dlc };
+            var workshop = new SourceBadge { Source = ContentSource.Workshop };
+            var panel = new StackPanel { Children = { dlc, workshop } };
+
+            Show(panel);
+
+            var dlcSteamIcon = FindNamed<PathIcon>(dlc, "PART_SteamIcon");
+            var dlcLucideIcon = FindNamed<Control>(dlc, "PART_Icon");
+            var workshopSteamIcon = FindNamed<PathIcon>(workshop, "PART_SteamIcon");
+            var workshopLucideIcon = FindNamed<Control>(workshop, "PART_Icon");
+
+            Assert.True(dlcSteamIcon.IsVisible);
+            Assert.NotNull(dlcSteamIcon.Data);
+            Assert.False(dlcLucideIcon.IsVisible);
+            Assert.False(workshopSteamIcon.IsVisible);
+            Assert.True(workshopLucideIcon.IsVisible);
+        });
+    }
+
+    [Fact]
     public Task PageHeader_DisabledImageAction_LeavesTheThumbnailUncovered()
     {
         return ComponentSession.Run(() =>
@@ -277,5 +301,10 @@ public class ComponentTests
     private static Button FindButton(Control root, string content)
     {
         return root.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, content));
+    }
+
+    private static T FindNamed<T>(Control root, string name) where T : Control
+    {
+        return root.GetVisualDescendants().OfType<T>().Single(control => control.Name == name);
     }
 }
