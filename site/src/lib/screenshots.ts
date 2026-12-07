@@ -36,7 +36,7 @@ export const screenshots = {
   },
   scenario: {
     source: 'scenario.webp',
-    crop: { left: 50, top: 386, width: 1350, height: 800 },
+    crop: { left: 50, top: 418, width: 1350, height: 768 },
     alt: "A scenario's services, with those that have some or all of their vehicles missing highlighted",
   },
   trainEditor: {
