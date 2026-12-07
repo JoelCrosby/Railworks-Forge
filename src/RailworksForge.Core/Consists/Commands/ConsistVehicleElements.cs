@@ -19,6 +19,13 @@ internal static class ConsistVehicleElements
         return serviceConsist;
     }
 
+    public static List<IElement> GetVehicles(IElement serviceConsist)
+    {
+        return serviceConsist.QuerySelector("RailVehicles") is {} railVehicles
+            ? ConsistVehicleOrder.GetVehicles(railVehicles)
+            : [];
+    }
+
     public static IElement FindVehicle(IElement serviceConsist, ConsistRailVehicle vehicle)
     {
         var railVehicle = serviceConsist

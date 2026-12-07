@@ -653,6 +653,26 @@ public partial class ConsistDetailViewModel : ViewModelBase
     private async Task DeleteVehicles()
     {
         var vehicles = SelectedRailVehicles;
+        var orphaned = await Loading.LoadAsync(Strings.checking_instructions.CurrentValue, async token =>
+        {
+            var session = await Editor.GetSession(token);
+
+            return await session.GetTargetsOrphanedByDeleting(_consist, vehicles);
+        });
+
+        if (orphaned is null)
+        {
+            return;
+        }
+
+        // Deleting is buffered and can be discarded, so it is only confirmed when it would break instructions.
+        var hasOrphanedTargets = orphaned.Count > 0;
+        var isConfirmed = !hasOrphanedTargets || await _dialogs.Show(OrphanedTargetsConfirmation.Create(orphaned));
+
+        if (!isConfirmed)
+        {
+            return;
+        }
 
         await Edit(session => session.DeleteVehicles(_consist, vehicles));
         KeepPickerModeAvailable();

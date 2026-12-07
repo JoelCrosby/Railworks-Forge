@@ -142,6 +142,34 @@ public static class ServiceVehicleUpdates
             .ToList();
     }
 
+    // The numbers that driver instructions target and that no vehicle would carry once the given vehicles are removed.
+    // Instructions inside a removed consist go with it, so they don't count.
+    public static List<string> FindTargetsOrphanedByRemoving(
+        IDocument scenarioDocument,
+        IReadOnlyCollection<IElement> removedVehicles,
+        IReadOnlyCollection<IElement> removedConsists)
+    {
+        var removed = removedVehicles.ToHashSet();
+        var numbersStillInUse = scenarioDocument
+            .QuerySelectorAll("RailVehicles > cOwnedEntity")
+            .Where(vehicle => !removed.Contains(vehicle))
+            .Select(vehicle => vehicle.SelectTextContent("UniqueNumber"))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var targetedNumbers = scenarioDocument
+            .QuerySelectorAll("cDriverInstructionTarget RailVehicleNumber e")
+            .Where(target => !removedConsists.Any(consist => consist.Contains(target)))
+            .Select(target => target.TextContent)
+            .ToHashSet(StringComparer.Ordinal);
+
+        return removedVehicles
+            .Select(vehicle => vehicle.SelectTextContent("UniqueNumber"))
+            .Where(number => !string.IsNullOrEmpty(number))
+            .Where(number => targetedNumbers.Contains(number) && !numbersStillInUse.Contains(number))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+    }
+
     private static IElement? FindInitialVehicleNumber(IElement serviceConsist, string number)
     {
         return serviceConsist

@@ -8,51 +8,40 @@ namespace RailworksForge.Core.Scenarios;
 
 public static class ScenarioWriter
 {
-    // A distinct name so a Scenario.bin.xml the user exported next to the scenario isn't overwritten.
-    private const string StagingXmlFilename = "Scenario.forge-staging.bin.xml";
-
-    public static async Task WriteBinary(Scenario scenario, IDocument document)
+    // Scenario.bin and ScenarioProperties.xml describe the same services, so they are replaced together or not at
+    // all: a save that fails part way leaves both as they were. The binary is only rewritten when a consist changed,
+    // since converting it is the slow part.
+    public static async Task Save(Scenario scenario, IDocument? scenarioDocument, IDocument propertiesDocument)
     {
-        Directory.CreateDirectory(scenario.DirectoryPath);
+        XmlParser.ThrowIfMalformed(propertiesDocument);
 
-        var binDestination = Paths.GetWritePath(Path.Join(scenario.DirectoryPath, "Scenario.bin"));
-        var stagingXmlPath = Path.Join(scenario.DirectoryPath, StagingXmlFilename);
+        var binaryDestination = Paths.GetWritePath(Path.Join(scenario.DirectoryPath, "Scenario.bin"));
+        var propertiesDestination = Paths.GetWritePath(Path.Join(scenario.DirectoryPath, "ScenarioProperties.xml"));
 
-        try
+        using (var staged = new StagedFiles())
         {
-            await document.ToXmlAsync(stagingXmlPath);
+            if (scenarioDocument is not null)
+            {
+                await SerzWriter.Stage(staged, scenarioDocument, binaryDestination);
+                staged.StageHash(binaryDestination);
+            }
 
-            var converted = await Serz.Convert(stagingXmlPath, force: true);
+            await propertiesDocument.ToXmlAsync(staged.Stage(propertiesDestination));
+            staged.StageHash(propertiesDestination);
 
-            Paths.MoveIntoPlace(converted.OutputPath, binDestination);
+            staged.Commit();
         }
-        finally
-        {
-            File.Delete(stagingXmlPath);
-        }
-
-        await Paths.CreateMd5HashFile(binDestination);
-    }
-
-    public static Task WritePropertiesDocument(Scenario scenario, IDocument document)
-    {
-        Directory.CreateDirectory(scenario.DirectoryPath);
-
-        var destination = Paths.GetWritePath(Path.Join(scenario.DirectoryPath, "ScenarioProperties.xml"));
-
-        return WritePropertiesDocument(destination, document);
     }
 
     internal static async Task WritePropertiesDocument(string destination, IDocument document)
     {
         XmlParser.ThrowIfMalformed(document);
 
-        var stagingPath = $"{destination}.forge-staging";
+        using var staged = new StagedFiles();
 
-        await document.ToXmlAsync(stagingPath);
+        await document.ToXmlAsync(staged.Stage(destination));
+        staged.StageHash(destination);
 
-        Paths.MoveIntoPlace(stagingPath, destination);
-
-        await Paths.CreateMd5HashFile(destination);
+        staged.Commit();
     }
 }

@@ -32,6 +32,14 @@ public interface IScenarioEditSession
 
     Task DeleteConsists(IEnumerable<Consist> targets);
 
+    // The vehicle numbers that other drivers' instructions target and that an edit would remove from the scenario,
+    // leaving those instructions pointing at vehicles that no longer exist.
+    Task<IReadOnlyList<string>> GetTargetsOrphanedByDeleting(IEnumerable<Consist> consists);
+
+    Task<IReadOnlyList<string>> GetTargetsOrphanedByDeleting(Consist consist, IEnumerable<ConsistRailVehicle> vehicles);
+
+    Task<IReadOnlyList<string>> GetTargetsOrphanedByReplacing(IEnumerable<Consist> consists, int replacementLength);
+
     ScenarioDetails GetDetails();
 
     Task UpdateDetails(ScenarioDetails details);

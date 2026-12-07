@@ -18,6 +18,9 @@ public class Serz
 
     internal delegate Task NativeConverter(string inputPath, string outputPath, CancellationToken token);
 
+    // Tests stand in for serz64.exe, which only runs on Windows or under Wine.
+    internal static NativeConverter? NativeConverterOverride { get; set; }
+
     internal sealed record SerzConversion
     {
         public required string InputPath { get; init; }
@@ -46,7 +49,7 @@ public class Serz
             Force = force,
         };
 
-        return Convert(conversion, RunSerz, token);
+        return Convert(conversion, NativeConverterOverride ?? RunSerz, token);
     }
 
     internal static async Task<ConvertedSerzFile> Convert(

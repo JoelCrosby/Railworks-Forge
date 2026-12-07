@@ -166,6 +166,99 @@ public class ScenarioDetailViewModelTests
     }
 
     [Fact]
+    public async Task DeleteConsist_IsUnavailableWhenTheSelectionHasThePlayersConsist()
+    {
+        var player = TestData.Consist("1S01", isPlayer: true);
+        _session.GetConsists(Arg.Any<CancellationToken>()).Returns([_express, player]);
+        await _page.Activate();
+
+        SelectServices(0, 1);
+
+        Assert.False(_page.DeleteConsistCommand.CanExecute(null));
+        Assert.True(_page.ReplaceConsistCommand.CanExecute(null));
+
+        SelectServices(0);
+
+        Assert.True(_page.DeleteConsistCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task DeleteConsist_WarnsAboutVehiclesThatInstructionsTarget()
+    {
+        ConfirmationDialogViewModel? shown = null;
+        _dialogs.Show(Arg.Do<ConfirmationDialogViewModel>(dialog => shown = dialog)).Returns(false);
+        _session.GetTargetsOrphanedByDeleting(Arg.Any<IEnumerable<Consist>>()).Returns(["W1", "W2"]);
+        await _page.Activate();
+        SelectServices(1);
+
+        await _page.DeleteConsistCommand.ExecuteAsync(null);
+
+        var warning = string.Format(Strings.orphaned_targets_warning.CurrentValue, "W1, W2");
+
+        Assert.Contains(warning, shown?.BodyText);
+        await _session.DidNotReceiveWithAnyArgs().DeleteConsists(default!);
+    }
+
+    [Fact]
+    public async Task DeleteConsist_WithoutTargetedVehicles_AsksWithoutAWarning()
+    {
+        ConfirmationDialogViewModel? shown = null;
+        _dialogs.Show(Arg.Do<ConfirmationDialogViewModel>(dialog => shown = dialog)).Returns(true);
+        _session.GetTargetsOrphanedByDeleting(Arg.Any<IEnumerable<Consist>>()).Returns([]);
+        await _page.Activate();
+        SelectServices(1);
+
+        await _page.DeleteConsistCommand.ExecuteAsync(null);
+
+        var summary = string.Format(Strings.consist_summary.CurrentValue, _freight.ServiceName, _freight.LocomotiveName);
+
+        Assert.Equal($"{Strings.confirm_delete_consist.CurrentValue}\n\n{summary}", shown?.BodyText);
+        await _session.Received(1).DeleteConsists(Arg.Any<IEnumerable<Consist>>());
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task ReplaceConsist_ThatRemovesTargetedVehicles_IsOnlyMadeOnceConfirmed(
+        bool confirmed,
+        int replacements)
+    {
+        var replacement = TestData.PreloadConsist();
+        var dialog = CreateReplaceConsistDialog();
+        _dialogs.Create<ReplaceConsistViewModel>().Returns(dialog);
+        _dialogs.Show(dialog).Returns(replacement);
+        _dialogs.Show(Arg.Any<ConfirmationDialogViewModel>()).Returns(confirmed);
+        _session
+            .GetTargetsOrphanedByReplacing(Arg.Any<IEnumerable<Consist>>(), replacement.ConsistEntries.Count)
+            .Returns(["W1"]);
+        await _page.Activate();
+        SelectServices(1);
+
+        await _page.ReplaceConsistCommand.ExecuteAsync(null);
+
+        await _dialogs.Received(1).Show(Arg.Is<ConfirmationDialogViewModel>(shown =>
+            shown.Title == Strings.orphaned_targets_title.CurrentValue));
+        await _session.Received(replacements).ReplaceConsists(Arg.Any<IEnumerable<Consist>>(), replacement);
+    }
+
+    [Fact]
+    public async Task ReplaceConsist_ThatKeepsEveryTargetedVehicle_AsksNothingMore()
+    {
+        var replacement = TestData.PreloadConsist();
+        var dialog = CreateReplaceConsistDialog();
+        _dialogs.Create<ReplaceConsistViewModel>().Returns(dialog);
+        _dialogs.Show(dialog).Returns(replacement);
+        _session.GetTargetsOrphanedByReplacing(Arg.Any<IEnumerable<Consist>>(), Arg.Any<int>()).Returns([]);
+        await _page.Activate();
+        SelectServices(1);
+
+        await _page.ReplaceConsistCommand.ExecuteAsync(null);
+
+        await _dialogs.DidNotReceiveWithAnyArgs().Show(default(ConfirmationDialogViewModel)!);
+        await _session.Received(1).ReplaceConsists(Arg.Any<IEnumerable<Consist>>(), replacement);
+    }
+
+    [Fact]
     public async Task ReplaceConsist_ReplacesTheSelectionWithTheChosenConsist()
     {
         var replacement = TestData.PreloadConsist();
@@ -506,6 +599,8 @@ public class ScenarioDetailViewModelTests
     [Fact]
     public async Task ScenarioFileCommands_ActOnThisScenario()
     {
+        _dialogs.Show(Arg.Any<ConfirmationDialogViewModel>()).Returns(true);
+
         await _page.ConvertXmlToBinCommand.ExecuteAsync(null);
         await _page.ExtractScenariosCommand.ExecuteAsync(null);
         _page.OpenInExplorerCommand.Execute(null);
@@ -515,6 +610,48 @@ public class ScenarioDetailViewModelTests
         _scenarios.Received(1).ExtractScenarios(_scenario.Route);
         _launcher.Received(1).OpenDirectory(_scenario.BrowsableDirectoryPath);
         _launcher.Received(1).OpenOrCreateDirectory(_scenario.BackupDirectory);
+    }
+
+    [Fact]
+    public async Task ConvertXmlToBin_Declined_ConvertsNothing()
+    {
+        _dialogs.Show(Arg.Any<ConfirmationDialogViewModel>()).Returns(false);
+
+        await _page.ConvertXmlToBinCommand.ExecuteAsync(null);
+
+        await _scenarios.DidNotReceiveWithAnyArgs().ConvertXmlToBin(default!);
+    }
+
+    [Fact]
+    public async Task ConvertXmlToBin_Confirmed_ListsTheConvertedScenariosServices()
+    {
+        _dialogs.Show(Arg.Any<ConfirmationDialogViewModel>()).Returns(true);
+        _scenarios.ConvertXmlToBin(_scenario).Returns("Scenario.bin");
+
+        await _page.ConvertXmlToBinCommand.ExecuteAsync(null);
+
+        _editor.Received(1).Discard();
+        Assert.Equal(2, _page.Services.Count);
+    }
+
+    [Fact]
+    public async Task ConvertXmlToBin_Failed_KeepsTheEditorsSession()
+    {
+        _dialogs.Show(Arg.Any<ConfirmationDialogViewModel>()).Returns(true);
+        _scenarios.ConvertXmlToBin(_scenario).Returns(Task.FromException<string>(new IOException("serz failed")));
+
+        await _page.ConvertXmlToBinCommand.ExecuteAsync(null);
+
+        _editor.DidNotReceive().Discard();
+        Assert.True(_page.Loading.HasError);
+    }
+
+    [Fact]
+    public void ConvertXmlToBin_WithUnsavedChanges_IsUnavailable()
+    {
+        Fakes.SetPendingChanges(_editor, true);
+
+        Assert.False(_page.ConvertXmlToBinCommand.CanExecute(null));
     }
 
     private void SelectServices(params int[] indexes)

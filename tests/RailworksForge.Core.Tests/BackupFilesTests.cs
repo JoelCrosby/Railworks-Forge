@@ -54,6 +54,54 @@ public sealed class BackupFilesTests : IDisposable
     }
 
     [Fact]
+    public async Task Create_WithAnArchive_BacksUpAFileThatIsOnlyArchivedAndRestoresItLoose()
+    {
+        var properties = WriteSourceFile("RouteProperties.xml", "loose properties");
+        var tracks = Path.Join(_source.FullName, "Networks", "Tracks.bin");
+        var archivePath = Path.Join(_source.FullName, "MainContent.ap");
+
+        using (var archive = ZipFile.Open(archivePath, ZipArchiveMode.Create))
+        {
+            TestFiles.WriteEntry(archive, "Networks/Tracks.bin", "archived tracks");
+            TestFiles.WriteEntry(archive, "RouteProperties.xml", "archived properties");
+        }
+
+        BackupFiles.Create(
+            _backups.FullName,
+            _source.FullName,
+            [tracks, properties],
+            archivePath,
+            BackupReason.TrackReplacement);
+
+        var backup = Assert.Single(BackupFiles.List(_backups.FullName));
+
+        WriteSourceFile("Networks/Tracks.bin", "replaced tracks");
+        WriteSourceFile("RouteProperties.xml", "replaced properties");
+
+        await BackupFiles.Restore(backup, _source.FullName, CancellationToken.None);
+
+        Assert.Equal(["Networks/Tracks.bin", "RouteProperties.xml"], backup.Files.Order());
+        Assert.Equal("archived tracks", File.ReadAllText(tracks));
+        Assert.Equal("loose properties", File.ReadAllText(properties));
+    }
+
+    [Fact]
+    public void Create_WithAnArchiveMissingTheFile_MakesNoBackup()
+    {
+        var tracks = Path.Join(_source.FullName, "Networks", "Tracks.bin");
+        var archivePath = Path.Join(_source.FullName, "MainContent.ap");
+
+        using (var archive = ZipFile.Open(archivePath, ZipArchiveMode.Create))
+        {
+            TestFiles.WriteEntry(archive, "RouteProperties.xml", "archived properties");
+        }
+
+        BackupFiles.Create(_backups.FullName, _source.FullName, [tracks], archivePath, BackupReason.TrackReplacement);
+
+        Assert.Empty(BackupFiles.List(_backups.FullName));
+    }
+
+    [Fact]
     public void Create_MakesNoBackupWhenNoFileExists()
     {
         var missing = Path.Join(_source.FullName, "Networks", "Tracks.bin");

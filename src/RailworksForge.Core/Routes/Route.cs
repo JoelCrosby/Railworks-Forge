@@ -72,10 +72,16 @@ public record Route
         }
     }
 
-    // Only the files a track replacement rewrites; anything not loose is still intact inside the route archives.
+    // Only the files a track replacement or details edit rewrites. One that is only in the route's archive is backed
+    // up from there, so restoring puts the original back over the loose copy the edit wrote.
     public void CreateBackup(BackupReason reason)
     {
-        BackupFiles.Create(BackupDirectory, DirectoryPath, [TracksBinaryPath, LoosePropertiesPath], reason);
+        CreateBackup([TracksBinaryPath, LoosePropertiesPath], reason);
+    }
+
+    internal void CreateBackup(IEnumerable<string> files, BackupReason reason)
+    {
+        BackupFiles.Create(BackupDirectory, DirectoryPath, files, MainContentArchivePath, reason);
     }
 
     internal void CreateImageBackup()

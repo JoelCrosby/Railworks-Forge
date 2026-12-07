@@ -30,15 +30,27 @@ public static class RouteImageWriter
         }
 
         var needsOriginalRecord = !HasReplacedImage(route);
-        var originalImage = needsOriginalRecord ? await ReadLooseImage(route, cancellationToken) : null;
 
         route.CreateImageBackup();
 
-        await WriteLooseImage(route, image, cancellationToken);
-
+        // Recorded before the image is replaced, so a save stopped part way can't leave Forge's own image looking like
+        // the route's original. A record made for a save that then fails is taken away again.
         if (needsOriginalRecord)
         {
+            var originalImage = await ReadLooseImage(route, cancellationToken);
+
             await RecordOriginalImage(route, originalImage, cancellationToken);
+        }
+
+        try
+        {
+            await WriteLooseImage(route, image, cancellationToken);
+        }
+        catch when (needsOriginalRecord)
+        {
+            StagedFiles.TryDelete(GetOriginalImagePath(route));
+            StagedFiles.TryDelete(GetNoOriginalImagePath(route));
+            throw;
         }
     }
 
@@ -71,7 +83,7 @@ public static class RouteImageWriter
         return File.Exists(looseImagePath) ? await File.ReadAllBytesAsync(looseImagePath, cancellationToken) : null;
     }
 
-    // Recorded only once the new image is in place, so a save that fails leaves the route looking untouched.
+    // Written beside its final name and moved into place, so a stopped write never leaves a partial original.
     private static async Task RecordOriginalImage(Route route, byte[]? originalImage, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(route.BackupDirectory);
@@ -83,7 +95,18 @@ public static class RouteImageWriter
             return;
         }
 
-        await File.WriteAllBytesAsync(GetOriginalImagePath(route), originalImage, cancellationToken);
+        var originalImagePath = GetOriginalImagePath(route);
+        var stagingPath = $"{originalImagePath}.forge-staging";
+
+        try
+        {
+            await File.WriteAllBytesAsync(stagingPath, originalImage, cancellationToken);
+            File.Move(stagingPath, originalImagePath, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(stagingPath);
+        }
     }
 
     private static async Task WriteLooseImage(Route route, byte[] image, CancellationToken cancellationToken)

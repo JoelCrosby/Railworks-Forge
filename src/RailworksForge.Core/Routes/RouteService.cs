@@ -64,6 +64,8 @@ public class RouteService : IRouteService
 
     public async Task<Route> UpdateDetails(Route route, RouteDetails details)
     {
+        using var routeLock = await RouteLocks.Acquire(route);
+
         var document = await GetPropertiesDocument(route);
 
         XmlParser.ThrowIfMalformed(document);
@@ -83,14 +85,18 @@ public class RouteService : IRouteService
         return RouteImageWriter.HasReplacedImage(route);
     }
 
-    public Task UpdateImage(Route route, byte[] image, CancellationToken cancellationToken = default)
+    public async Task UpdateImage(Route route, byte[] image, CancellationToken cancellationToken = default)
     {
-        return RouteImageWriter.WriteImage(route, image, cancellationToken);
+        using var routeLock = await RouteLocks.Acquire(route, cancellationToken);
+
+        await RouteImageWriter.WriteImage(route, image, cancellationToken);
     }
 
-    public Task RestoreOriginalImage(Route route, CancellationToken cancellationToken = default)
+    public async Task RestoreOriginalImage(Route route, CancellationToken cancellationToken = default)
     {
-        return RouteImageWriter.RestoreOriginalImage(route, cancellationToken);
+        using var routeLock = await RouteLocks.Acquire(route, cancellationToken);
+
+        await RouteImageWriter.RestoreOriginalImage(route, cancellationToken);
     }
 
     public List<BackupArchive> GetBackups(Route route)
@@ -101,9 +107,11 @@ public class RouteService : IRouteService
     // The files the backup will replace are backed up first, so a restore can itself be undone.
     public async Task<Route> RestoreBackup(Route route, BackupArchive backup, CancellationToken cancellationToken)
     {
+        using var routeLock = await RouteLocks.Acquire(route, cancellationToken);
+
         var replacedFiles = BackupFiles.GetTargetPaths(backup, route.DirectoryPath);
 
-        BackupFiles.Create(route.BackupDirectory, route.DirectoryPath, replacedFiles, BackupReason.BeforeRestore);
+        route.CreateBackup(replacedFiles, BackupReason.BeforeRestore);
 
         await BackupFiles.Restore(backup, route.DirectoryPath, cancellationToken);
 

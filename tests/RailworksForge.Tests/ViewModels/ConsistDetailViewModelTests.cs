@@ -226,6 +226,40 @@ public class ConsistDetailViewModelTests
             Arg.Is<IEnumerable<ConsistRailVehicle>>(vehicles => vehicles.SequenceEqual(new[] { _leadCar, _trailingCar })));
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task DeleteVehicles_ThatInstructionsTarget_IsOnlyMadeOnceConfirmed(bool confirmed, int deletions)
+    {
+        ConfirmationDialogViewModel? shown = null;
+        _dialogs.Show(Arg.Do<ConfirmationDialogViewModel>(dialog => shown = dialog)).Returns(confirmed);
+        _session
+            .GetTargetsOrphanedByDeleting(_consist, Arg.Any<IEnumerable<ConsistRailVehicle>>())
+            .Returns(["W1"]);
+        await _page.Activate();
+        SelectRows(1);
+
+        await _page.DeleteVehiclesCommand.ExecuteAsync(null);
+
+        Assert.Equal(string.Format(Strings.orphaned_targets_warning.CurrentValue, "W1"), shown?.BodyText);
+        await _session.Received(deletions).DeleteVehicles(_consist, Arg.Any<IEnumerable<ConsistRailVehicle>>());
+    }
+
+    [Fact]
+    public async Task DeleteVehicles_ThatNoInstructionTargets_AsksNothing()
+    {
+        _session
+            .GetTargetsOrphanedByDeleting(_consist, Arg.Any<IEnumerable<ConsistRailVehicle>>())
+            .Returns([]);
+        await _page.Activate();
+        SelectRows(1);
+
+        await _page.DeleteVehiclesCommand.ExecuteAsync(null);
+
+        await _dialogs.DidNotReceiveWithAnyArgs().Show(default(ConfirmationDialogViewModel)!);
+        await _session.Received(1).DeleteVehicles(_consist, Arg.Any<IEnumerable<ConsistRailVehicle>>());
+    }
+
     [Fact]
     public async Task DeleteVehicles_CannotRemoveTheWholeTrain()
     {

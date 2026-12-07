@@ -214,6 +214,48 @@ public sealed class ScenarioEditSession : IScenarioEditSession
         return Run(new DeleteConsist(new TargetConsist(targetList)), change);
     }
 
+    public Task<IReadOnlyList<string>> GetTargetsOrphanedByDeleting(IEnumerable<Consist> consists)
+    {
+        var targets = consists.ToList();
+
+        return FindOrphanedTargets(document => OrphanedTargets.ForDeletedConsists(document, targets));
+    }
+
+    public Task<IReadOnlyList<string>> GetTargetsOrphanedByDeleting(
+        Consist consist,
+        IEnumerable<ConsistRailVehicle> vehicles)
+    {
+        var targets = vehicles.ToList();
+
+        return FindOrphanedTargets(document => OrphanedTargets.ForDeletedVehicles(document, consist, targets));
+    }
+
+    public Task<IReadOnlyList<string>> GetTargetsOrphanedByReplacing(
+        IEnumerable<Consist> consists,
+        int replacementLength)
+    {
+        var targets = consists.ToList();
+
+        return FindOrphanedTargets(document =>
+            OrphanedTargets.ForReplacedConsists(document, targets, replacementLength));
+    }
+
+    private async Task<IReadOnlyList<string>> FindOrphanedTargets(Func<IDocument, List<string>> find)
+    {
+        await _editLock.WaitAsync();
+
+        try
+        {
+            var document = await GetDocument();
+
+            return find(document);
+        }
+        finally
+        {
+            _editLock.Release();
+        }
+    }
+
     public ScenarioDetails GetDetails()
     {
         return ScenarioDetails.Read(_state.ScenarioPropertiesDocument);
@@ -296,12 +338,7 @@ public sealed class ScenarioEditSession : IScenarioEditSession
 
         scenario.CreateBackup(BackupReason.ScenarioSave);
 
-        if (document is not null)
-        {
-            await ScenarioWriter.WriteBinary(scenario, document);
-        }
-
-        await ScenarioWriter.WritePropertiesDocument(scenario, state.ScenarioPropertiesDocument);
+        await ScenarioWriter.Save(scenario, document, state.ScenarioPropertiesDocument);
 
         Cache.ClearScenarioCache(scenario);
 

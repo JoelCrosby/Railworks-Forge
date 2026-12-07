@@ -204,6 +204,23 @@ public class ConsistVehicleCommandTests
     }
 
     [Fact]
+    public async Task DeleteConsist_ThePlayersConsist_IsRefused()
+    {
+        var context = CreateContext();
+        var nodes = ScenarioNode.ReadConsists(context.ScenarioDocument);
+        var player = nodes
+            .Select((node, index) => Consist.ParseScenarioConsist(node, index))
+            .OfType<Consist>()
+            .First(consist => consist.PlayerDriver);
+
+        var deletion = new DeleteConsist(new TargetConsist(player));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => deletion.Run(context));
+
+        Assert.Equal(nodes.Count, ScenarioNode.ReadConsists(context.ScenarioDocument).Count);
+    }
+
+    [Fact]
     public async Task PlaceAt_MovesAnAddedVehicleAndItsInitialNumber()
     {
         var context = CreateContext();

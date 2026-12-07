@@ -26,6 +26,8 @@ public class TrackService : ITrackService
 
     public async Task ReplaceTracks(Route route, ReplaceTracksRequest request)
     {
+        using var routeLock = await RouteLocks.Acquire(route);
+
         var document = await route.GetTrackDocument();
         var propertiesDocument = await route.GetRoutePropertiesDocument();
 
@@ -47,8 +49,13 @@ public class TrackService : ITrackService
 
         route.CreateBackup(BackupReason.TrackReplacement);
 
-        await WriteTracksDocument(updatedDocument, route);
-        await RouteWriter.WritePropertiesDocument(route, updatedPropertiesDocument);
+        // Tracks.bin and RouteProperties.xml are replaced together, so a failure leaves the route as it was.
+        using var staged = new StagedFiles();
+
+        await SerzWriter.Stage(staged, updatedDocument, route.TracksBinaryPath);
+        await RouteWriter.StagePropertiesDocument(staged, route, updatedPropertiesDocument);
+
+        staged.Commit();
     }
 
     private static IDocument UpdateProperties(IDocument document, ReplaceTracksRequest request)
@@ -104,24 +111,6 @@ public class TrackService : ITrackService
         }
 
         return document;
-    }
-
-    private static async Task WriteTracksDocument(IDocument document, Route route)
-    {
-        Directory.CreateDirectory(Paths.GetCacheFolder());
-
-        var destination = Path.Join(Paths.GetCacheFolder(), "Tracks.bin.xml");
-
-        await document.ToXmlAsync(destination);
-
-        var output = await Serz.Convert(destination, force: true);
-        var binaryDestination = route.TracksBinaryPath;
-        var destinationDirectory = Path.GetDirectoryName(binaryDestination)!;
-
-        Directory.CreateDirectory(destinationDirectory);
-
-        Paths.ClearReadOnly(binaryDestination);
-        File.Copy(output.OutputPath, binaryDestination, true);
     }
 
     public async Task<List<TrackBlueprint>> GetRouteTrackBlueprints(

@@ -21,9 +21,10 @@ public class SerzFileService : ISerzFileService
         var result = await Serz.Convert(path, cancellationToken, true);
         var destination = GetBinaryDestination(path);
 
+        var hasHashFile = Paths.GetActualPathFromInsensitive($"{destination}.MD5") is not null;
+
         BackupFiles.CreateBeforeOverwrite(destination, BackupReason.FileConversion);
-        Paths.ClearReadOnly(destination);
-        File.Copy(result.OutputPath, destination, true);
+        SerzWriter.Replace(result.OutputPath, destination, hasHashFile);
 
         return destination;
     }

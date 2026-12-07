@@ -15,6 +15,14 @@ public class DeleteConsist : IConsistCommand
 
     public Task Run(ConsistCommandContext context)
     {
+        // A scenario the player has no train in can't be played.
+        var deletesPlayerConsist = _target.GetConsists().Any(consist => consist.PlayerDriver);
+
+        if (deletesPlayerConsist)
+        {
+            throw new InvalidOperationException("The player's consist can't be deleted.");
+        }
+
         GetDeleteUpdatedScenario(context);
         GetDeleteScenarioProperties(context);
 

@@ -101,6 +101,17 @@ public partial class ScenarioDetailViewModel : ViewModelBase
 
     private bool HasSelectedServices => SelectedServices.Count > 0;
 
+    // A scenario the player has no train in can't be played, so the player's consist can be replaced but not deleted.
+    private bool CanDeleteSelectedServices
+    {
+        get
+        {
+            var includesPlayer = SelectedServices.Any(service => service.Consist.PlayerDriver);
+
+            return HasSelectedServices && !includesPlayer;
+        }
+    }
+
     protected override Task OnActivated()
     {
         PendingChanges.Attach();
@@ -205,6 +216,7 @@ public partial class ScenarioDetailViewModel : ViewModelBase
         ApplyChangesCommand.NotifyCanExecuteChanged();
         DiscardChangesCommand.NotifyCanExecuteChanged();
         RestoreBackupCommand.NotifyCanExecuteChanged();
+        ConvertXmlToBinCommand.NotifyCanExecuteChanged();
         DuplicateScenarioCommand.NotifyCanExecuteChanged();
         ExportContentReportCommand.NotifyCanExecuteChanged();
     }
@@ -337,10 +349,41 @@ public partial class ScenarioDetailViewModel : ViewModelBase
         }, allowRetry: false);
     }
 
-    [RelayCommand]
-    private Task ConvertXmlToBin()
+    // Replaces the saved Scenario.bin, which unsaved edits were made against, so they must be applied or discarded
+    // first. The services are listed again afterwards, as they are now the converted file's.
+    [RelayCommand(CanExecute = nameof(HasNoPendingChanges))]
+    private async Task ConvertXmlToBin()
     {
-        return Loading.RunAsync(Strings.converting_scenario_xml.CurrentValue, _ => _scenarios.ConvertXmlToBin(Scenario));
+        var confirmation = new ConfirmationDialogViewModel
+        {
+            Title = Strings.convert_xml_to_bin.CurrentValue,
+            BodyText = Strings.confirm_convert_scenario_xml.CurrentValue,
+            AcceptLabel = Strings.convert.CurrentValue,
+        };
+
+        var isConfirmed = await _dialogs.Show(confirmation);
+
+        if (!isConfirmed)
+        {
+            return;
+        }
+
+        var converted = false;
+
+        await Loading.RunAsync(
+            Strings.converting_scenario_xml.CurrentValue,
+            _ => _scenarios.ConvertXmlToBin(Scenario),
+            _ => converted = true,
+            allowRetry: false);
+
+        if (!converted)
+        {
+            return;
+        }
+
+        Editor.Discard();
+
+        await LoadServices();
     }
 
     [RelayCommand]
@@ -420,7 +463,7 @@ public partial class ScenarioDetailViewModel : ViewModelBase
             return;
         }
 
-        await Edit(session => session.ReplaceConsists(targets, replacement));
+        await ReplaceConsists(targets, replacement);
     }
 
     [RelayCommand(CanExecute = nameof(HasSelectedServices))]
@@ -435,13 +478,53 @@ public partial class ScenarioDetailViewModel : ViewModelBase
             return;
         }
 
-        await Edit(session => session.ReplaceConsists(targets, preset));
+        await ReplaceConsists(targets, preset);
     }
 
-    [RelayCommand(CanExecute = nameof(HasSelectedServices))]
+    private async Task ReplaceConsists(List<Consist> targets, PreloadConsist replacement)
+    {
+        var length = replacement.ConsistEntries.Count;
+        var orphaned = await FindOrphanedTargets(session => session.GetTargetsOrphanedByReplacing(targets, length));
+
+        if (orphaned is null)
+        {
+            return;
+        }
+
+        var hasOrphanedTargets = orphaned.Count > 0;
+        var isConfirmed = !hasOrphanedTargets || await _dialogs.Show(OrphanedTargetsConfirmation.Create(orphaned));
+
+        if (!isConfirmed)
+        {
+            return;
+        }
+
+        await Edit(session => session.ReplaceConsists(targets, replacement));
+    }
+
+    // Null when the scenario couldn't be read, which the loading operation reports.
+    private Task<IReadOnlyList<string>?> FindOrphanedTargets(
+        Func<IScenarioEditSession, Task<IReadOnlyList<string>>> find)
+    {
+        return Loading.LoadAsync(Strings.checking_instructions.CurrentValue, async token =>
+        {
+            var session = await Editor.GetSession(token);
+
+            return await find(session);
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanDeleteSelectedServices))]
     private async Task DeleteConsist()
     {
         var targets = SelectedServices.Select(service => service.Consist).ToList();
+        var orphaned = await FindOrphanedTargets(session => session.GetTargetsOrphanedByDeleting(targets));
+
+        if (orphaned is null)
+        {
+            return;
+        }
+
         var isBulkSelection = targets.Count > 1;
         var question = isBulkSelection ? Strings.confirm_delete_consists : Strings.confirm_delete_consist;
         var acceptLabel = isBulkSelection ? Strings.delete_consists : Strings.delete_consist;
@@ -453,7 +536,7 @@ public partial class ScenarioDetailViewModel : ViewModelBase
         {
             AcceptLabel = acceptLabel.CurrentValue,
             Title = Strings.delete_consist.CurrentValue,
-            BodyText = $"{question.CurrentValue}\n\n{summary}",
+            BodyText = $"{question.CurrentValue}\n\n{summary}{OrphanedTargetsConfirmation.Describe(orphaned)}",
         };
 
         var isConfirmed = await _dialogs.Show(confirmation);

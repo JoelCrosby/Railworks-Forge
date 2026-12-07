@@ -3,6 +3,8 @@ using System.IO.Compression;
 
 using RailworksForge.Core.Common;
 
+using Serilog;
+
 namespace RailworksForge.Core.Backups;
 
 public static class BackupFiles
@@ -96,6 +98,88 @@ public static class BackupFiles
         }
 
         WriteBackup(backupDirectory, archive => WriteEntries(archive, rootDirectory, existingFiles, reason));
+    }
+
+    // A file that isn't loose is backed up from the archive the game would otherwise read it from, so a restore puts
+    // that version back loose over whatever was written in its place.
+    public static void Create(
+        string backupDirectory,
+        string rootDirectory,
+        IEnumerable<string> files,
+        string archivePath,
+        BackupReason reason)
+    {
+        var looseFiles = new List<string>();
+        var archivedNames = new List<string>();
+
+        foreach (var path in files)
+        {
+            if (File.Exists(path))
+            {
+                looseFiles.Add(path);
+            }
+            else
+            {
+                archivedNames.Add(GetEntryName(rootDirectory, path));
+            }
+        }
+
+        if (archivedNames.Count is 0 || !File.Exists(archivePath))
+        {
+            Create(backupDirectory, rootDirectory, looseFiles, reason);
+
+            return;
+        }
+
+        // An archive the backup can't read must not stop the edit; the loose files are still worth keeping.
+        ZipArchive source;
+
+        try
+        {
+            source = ZipFile.OpenRead(archivePath);
+        }
+        catch (InvalidDataException exception)
+        {
+            Log.Warning(exception, "Could not read {Archive} to back up its files", archivePath);
+            Create(backupDirectory, rootDirectory, looseFiles, reason);
+
+            return;
+        }
+
+        using var sourceArchive = source;
+
+        var archivedEntries = archivedNames
+            .Select(name => (Entry: FindEntry(sourceArchive, name), Name: name))
+            .Where(file => file.Entry is not null)
+            .ToList();
+
+        if (looseFiles.Count is 0 && archivedEntries.Count is 0)
+        {
+            return;
+        }
+
+        WriteBackup(backupDirectory, archive =>
+        {
+            WriteEntries(archive, rootDirectory, looseFiles, reason);
+
+            foreach (var (entry, name) in archivedEntries)
+            {
+                using var input = entry!.Open();
+                using var output = archive.CreateEntry(name).Open();
+
+                input.CopyTo(output);
+            }
+        });
+    }
+
+    private static ZipArchiveEntry? FindEntry(ZipArchive archive, string name)
+    {
+        return archive.Entries.FirstOrDefault(entry =>
+        {
+            var entryName = entry.FullName.Replace('\\', '/').TrimStart('/');
+
+            return entryName.Equals(name, StringComparison.OrdinalIgnoreCase);
+        });
     }
 
     private static void WriteBackup(string backupDirectory, Action<ZipArchive> write)

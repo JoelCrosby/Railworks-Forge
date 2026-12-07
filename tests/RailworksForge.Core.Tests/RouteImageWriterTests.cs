@@ -129,6 +129,18 @@ public sealed class RouteImageWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateImage_WhenTheOriginalCantBeRecorded_LeavesTheImageAlone()
+    {
+        var imagePath = WriteLooseImage("RouteInformation", "Image.png", OriginalImage);
+        Directory.CreateDirectory(Path.Join(_route.BackupDirectory, "original-image.png"));
+
+        var error = await Record.ExceptionAsync(() => _service.UpdateImage(_route, NewImage));
+
+        Assert.True(error is IOException or UnauthorizedAccessException, $"Expected a failed record, got {error}");
+        Assert.Equal(OriginalImage, File.ReadAllBytes(imagePath));
+    }
+
+    [Fact]
     public void HasReplacedImage_IsFalseForAnUntouchedRoute()
     {
         WriteLooseImage("RouteInformation", "Image.png", OriginalImage);

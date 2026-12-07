@@ -12,11 +12,15 @@ public static class RouteWriter
     {
         XmlParser.ThrowIfMalformed(document);
 
-        var destination = route.LoosePropertiesPath;
-        var stagingPath = $"{destination}.forge-staging";
+        using var staged = new StagedFiles();
 
-        await document.ToXmlAsync(stagingPath);
+        await StagePropertiesDocument(staged, route, document);
 
-        Paths.MoveIntoPlace(stagingPath, destination);
+        staged.Commit();
+    }
+
+    internal static Task StagePropertiesDocument(StagedFiles staged, Route route, IDocument document)
+    {
+        return document.ToXmlAsync(staged.Stage(route.LoosePropertiesPath));
     }
 }

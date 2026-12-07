@@ -367,18 +367,28 @@ public record Scenario
         throw new Exception("could not find compressed scenario properties file");
     }
 
+    // Replaces Scenario.bin with the Scenario.bin.xml beside it, the second half of an edit round trip. Held under the
+    // scenario's lock, so a page loading the scenario never reads the binary while it is being replaced.
     public async Task<string> ConvertXmlToBin()
     {
-        CreateBackup(BackupReason.FileConversion);
+        using var scenarioLock = await ScenarioLocks.Acquire(this);
 
-        var path = Path.Join(DirectoryPath, "Scenario.bin.xml");
+        var path = Paths.GetActualPathFromInsensitive(Path.Join(DirectoryPath, "Scenario.bin.xml"))
+            ?? throw new FileNotFoundException("the scenario has no Scenario.bin.xml to convert", "Scenario.bin.xml");
         var result = await Serz.Convert(path, force: true);
-
         var binaryDestination = Paths.GetWritePath(BinaryPath);
 
-        Paths.MoveIntoPlace(result.OutputPath, binaryDestination);
+        try
+        {
+            CreateBackup(BackupReason.FileConversion);
+            SerzWriter.Replace(result.OutputPath, binaryDestination, writeHash: true);
+        }
+        finally
+        {
+            StagedFiles.TryDelete(result.OutputPath);
+        }
 
-        await Paths.CreateMd5HashFile(binaryDestination);
+        Cache.ClearScenarioCache(this);
 
         return binaryDestination;
     }
