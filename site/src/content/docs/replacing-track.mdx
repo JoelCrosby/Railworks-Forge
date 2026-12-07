@@ -14,6 +14,8 @@ To undo a choice before replacing, select **Keep current** for that track.
 
 Railworks Forge changes the track blueprint references in the route's `Networks/Tracks.bin`. It also adds the replacement products to the route's required and preloaded blueprint sets in `RouteProperties.xml`, so the game loads them.
 
-Before writing, Railworks Forge makes a [backup](/docs/backups) of the route's loose `Tracks.bin` and `RouteProperties.xml`.
+Before writing, Railworks Forge makes a [backup](/docs/backups) of the route's `Tracks.bin` and `RouteProperties.xml`. For a packed route, the backup includes the files from the route's archive, so **Restore backup…** can undo the replacement.
+
+Both files are replaced together. If writing fails part way, both are left as they were.
 
 If some track blueprints could not be read, the dialog reports how many, and the [log](/docs/file-locations) has the details.

@@ -19,6 +19,7 @@ export const mainFeatures: Feature[] = [
       'Separates products that are not installed from installed products with missing files.',
       'Marks each scenario service that has some or all of its vehicles missing.',
       'Exports route reports as CSV, JSON, Markdown or plain text.',
+      'Lists every product a route or scenario uses, with the Steam DLC that includes it.',
     ],
     links: [
       { label: 'Asset checks', href: '/docs/asset-checks' },

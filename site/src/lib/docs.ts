@@ -62,6 +62,12 @@ export const docGroups: DocGroup[] = [
           'Find the blueprints a route uses that are not installed, and export a report.',
       },
       {
+        slug: 'content-reports',
+        title: 'Content reports',
+        description:
+          'List the products a route or scenario uses, whether each is installed and where it comes from.',
+      },
+      {
         slug: 'scenarios',
         title: 'Scenarios and services',
         description:

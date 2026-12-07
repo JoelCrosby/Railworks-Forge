@@ -13,7 +13,7 @@ Railworks Forge makes a backup before it saves an edit to scenario or route file
 | Change route image                          | The route image                                 |
 | Restoring a backup                          | The files the restore replaces                  |
 
-Railworks Forge does not change `.ap` archives. Changes to a packed scenario are saved as loose files beside the archive, which the game uses in place of the packed ones. Each backup of a packed scenario also includes the files from the archive that have no loose copy yet, so restoring the earliest backup puts the original scenario back.
+Railworks Forge does not change `.ap` archives. Changes to a packed scenario are saved as loose files beside the archive, which the game uses in place of the packed ones. Each backup of a packed scenario also includes the files from the archive that have no loose copy yet, so restoring the earliest backup puts the original scenario back. Backups of a packed route's `RouteProperties.xml` and `Networks/Tracks.bin` work the same way.
 
 **Convert .xml to .bin…** from the **Tools** menu backs up the existing `.bin` file before replacing it:
 

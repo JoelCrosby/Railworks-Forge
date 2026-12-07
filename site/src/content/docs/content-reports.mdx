@@ -1,0 +1,32 @@
+A content report lists every product a route or scenario uses, whether each one is installed, and where it comes from. It can be shared on forums, Steam and Discord, so others can see what is needed to run the route or scenario.
+
+## Export a content report
+
+- On the [route page](/docs/route-page), select **Export content report…** in the **Route tools** menu.
+- On the [scenario page](/docs/scenarios), select **Export content report…** in the **More** menu.
+- In an [asset check](/docs/asset-checks), select **Full report…**.
+
+Railworks Forge reads the content first, showing each step as it goes. Then choose the options, check the preview, and select **Copy to clipboard** or **Save as…**.
+
+## What is included
+
+A route report can include:
+
+- **Route scenery and track:** the objects and track placed in the route's own files.
+- **Scenarios:** the services, consists and objects placed by each of the route's scenarios. Scenarios that cannot be read are counted, and listed in the report.
+
+A scenario report always includes the scenario's services, consists and the objects it places, and can also include the route's own scenery and track.
+
+## Options
+
+- **Format:** Markdown for forums, Steam and Discord, CSV for spreadsheets, JSON for tools, or plain text for notes and email.
+- **Products:** all products, or only products with missing content. **Leave out base game products** removes the products that come with the game.
+- **Detail:** one row per product, with the missing blueprints of each product, or with the scenarios that use each product.
+- **Columns:** status, product, source, store page, blueprints used, missing, used by and product folder. A JSON report always includes every field.
+- **Include summary header** adds the number of products, how many are installed, partly installed and not installed, and how many blueprints are used.
+
+## Status and source
+
+Each product is **Installed**, **Partly installed** when it is installed but some of the blueprints used from it are missing, or **Not installed**.
+
+The source is the **Steam DLC** that includes the product, a **Workshop item**, the **Base game**, or **Unknown**. The Steam DLC is taken from the game's DLC list, which is only as recent as the last game update. **Store page** is the address of the DLC's Steam store page.

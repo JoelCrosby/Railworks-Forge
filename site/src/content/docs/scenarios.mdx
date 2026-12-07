@@ -23,7 +23,9 @@ Select services to use the toolbar. **Open consist** and **Save as preset** need
 - **Replace consist…** replaces the whole train with a consist from the game's preload folders.
 - **Replace with preset…** replaces the whole train with a saved preset. See [Presets](/docs/editing-trains#presets).
 - **Save as preset** saves the train to Railworks Forge's preset list.
-- **Delete** removes the selected services after a confirmation.
+- **Delete** removes the selected services after a confirmation. It is unavailable when the player's train is selected, as a scenario cannot be played without it.
+
+Driver instructions in a scenario can refer to vehicles in other services. When **Delete**, **Replace consist…** or **Replace with preset…** would remove vehicles that instructions use, Railworks Forge lists them first: in the delete confirmation, or in a warning where **Continue anyway** goes ahead with the replacement. Instructions left pointing at vehicles that no longer exist can stop the scenario from loading or being completed.
 
 Keyboard shortcuts: <kbd>Enter</kbd> opens, <kbd>Delete</kbd> deletes, <kbd>Esc</kbd> clears the selection and <kbd>Ctrl</kbd> <kbd>S</kbd> saves.
 
@@ -33,9 +35,13 @@ Changes are held until the scenario is saved. See [Saving changes](/docs/editing
 
 - **Edit details** changes the scenario's text, such as its name, in each of the game's languages. Changes are saved with the scenario.
 - **Open folder** opens the scenario folder.
-- The **More** menu contains **Duplicate scenario…**, **Restore backup…**, **Open Backups Folder**, **View on Steam**, **Convert .bin to .xml**, **Convert .xml to .bin** and **Extract Scenarios**.
+- The **More** menu contains **Export content report…**, **Duplicate scenario…**, **Restore backup…**, **Open Backups Folder**, **View on Steam**, **Convert .bin to .xml**, **Convert .xml to .bin** and **Extract Scenarios**.
 
 **Duplicate scenario…** copies the scenario to a new scenario on the same route, under a name you choose. The copy opens once it is made. See [Duplicating a scenario](#duplicating-a-scenario).
+
+**Export content report…** lists the products the scenario uses. See [Content reports](/docs/content-reports).
+
+**Convert .xml to .bin** replaces the scenario's `Scenario.bin` with the `Scenario.bin.xml` in its folder, after a confirmation. The scenario folder is [backed up](/docs/backups) first. It is unavailable while the scenario has unsaved changes.
 
 **Restore backup…** puts back the scenario files from an earlier [backup](/docs/backups#restoring-a-backup). It is unavailable while the scenario has unsaved changes.
 
