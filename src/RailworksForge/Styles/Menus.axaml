@@ -27,6 +27,13 @@
         <Setter Property="MinWidth" Value="240" />
     </Style>
 
+    <!-- The same slight shadow as a dropdown's open list, with room left below the card for it. Fluent names only the
+         button menu's border, so the context menu's and a submenu's are picked out by where they sit. -->
+    <Style Selector="MenuFlyoutPresenter /template/ Border#LayoutRoot, ContextMenu /template/ Border, MenuItem /template/ Popup#PART_Popup > Border">
+        <Setter Property="Margin" Value="0,0,0,16" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PopupShadow}" />
+    </Style>
+
     <Style Selector="MenuItem">
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="Padding" Value="10,0" />

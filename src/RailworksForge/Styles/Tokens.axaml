@@ -116,6 +116,7 @@
             <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBorderBrush" Color="{StaticResource PopupBorderColor}" />
             <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="{StaticResource RowHoverColor}" />
             <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="{StaticResource TintHoverColor}" />
+            <BoxShadows x:Key="PopupShadow">0 6 14 -4 #2E000000</BoxShadows>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
             <!-- Tints over the page for inputs, buttons and rows: a percentage of the text colour. -->
@@ -230,6 +231,7 @@
             <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBorderBrush" Color="{StaticResource PopupBorderColor}" />
             <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="{StaticResource RowHoverColor}" />
             <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="{StaticResource TintHoverColor}" />
+            <BoxShadows x:Key="PopupShadow">0 6 14 -4 #B3000000</BoxShadows>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

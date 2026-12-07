@@ -152,6 +152,13 @@
         <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
     </Style>
 
+    <!-- A slight shadow under an open list, shared with menus. The popup is sized to its card, so the card leaves room
+         below for the shadow; the negative spread keeps the shadow in from the sides, where the popup leaves no room. -->
+    <Style Selector="ComboBox /template/ Border#PopupBorder, AutoCompleteBox /template/ Border#PART_SuggestionsContainer">
+        <Setter Property="Margin" Value="0,0,0,16" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PopupShadow}" />
+    </Style>
+
     <!-- AutoCompleteBox suggestions use the dropdown's rows. -->
     <Style Selector="AutoCompleteBox /template/ ListBox#PART_SelectingItemsControl">
         <Setter Property="ItemContainerTheme" Value="{StaticResource PopupListItem}" />
