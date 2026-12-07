@@ -265,6 +265,33 @@ public class ComponentTests
     }
 
     [Fact]
+    public Task IconLabel_IconDataReplacesTheLucideIcon()
+    {
+        return ComponentSession.Run(() =>
+        {
+            var geometry = Geometry.Parse("M0,0 L24,0 L24,24 Z");
+            var lucide = new IconLabel { Text = "Open in browser" };
+            var shape = new IconLabel { Text = "View on Steam", IconData = geometry };
+            var trailing = new IconLabel { Text = "View on Steam", IconData = geometry, Classes = { "trailing" } };
+            var panel = new StackPanel { Children = { lucide, shape, trailing } };
+
+            Show(panel);
+
+            Assert.True(FindNamed<Control>(lucide, "PART_Icon").IsVisible);
+            Assert.False(FindNamed<PathIcon>(lucide, "PART_PathIcon").IsVisible);
+
+            foreach (var label in new[] { shape, trailing })
+            {
+                var pathIcon = FindNamed<PathIcon>(label, "PART_PathIcon");
+
+                Assert.False(FindNamed<Control>(label, "PART_Icon").IsVisible);
+                Assert.True(pathIcon.IsVisible);
+                Assert.Same(geometry, pathIcon.Data);
+            }
+        });
+    }
+
+    [Fact]
     public Task PageHeader_DisabledImageAction_LeavesTheThumbnailUncovered()
     {
         return ComponentSession.Run(() =>

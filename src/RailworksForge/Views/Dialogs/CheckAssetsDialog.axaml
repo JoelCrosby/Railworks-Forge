@@ -214,7 +214,7 @@
                             <MenuItem Header="{echoes:Translate {x:Static translations:Strings.asset_check_search_web}}" Command="{Binding SearchWebCommand}" />
                             <MenuItem Command="{Binding ViewOnSteamCommand}">
                                 <MenuItem.Header>
-                                    <components:IconLabel Classes="trailing" Icon="ExternalLink" Text="{echoes:Translate {x:Static translations:Strings.view_on_steam}}" />
+                                    <components:IconLabel Classes="trailing" IconData="{StaticResource SteamLogoGeometry}" Text="{echoes:Translate {x:Static translations:Strings.view_on_steam}}" />
                                 </MenuItem.Header>
                             </MenuItem>
                         </ContextMenu>
@@ -247,7 +247,7 @@
                             <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
                                 <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding ViewOnSteamCommand}"
                                         IsVisible="{Binding SelectedAsset.HasSteamPage, FallbackValue=False}">
-                                    <components:IconLabel Icon="ExternalLink" Text="{echoes:Translate {x:Static translations:Strings.view_on_steam}}" />
+                                    <components:IconLabel IconData="{StaticResource SteamLogoGeometry}" Text="{echoes:Translate {x:Static translations:Strings.view_on_steam}}" />
                                 </Button>
                                 <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding CopyAllFieldsCommand}">
                                     <components:IconLabel Icon="Copy" Text="{echoes:Translate {x:Static translations:Strings.asset_check_copy_all_fields}}" />
