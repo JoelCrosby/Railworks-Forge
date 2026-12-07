@@ -20,14 +20,11 @@
     </Design.PreviewWith>
 
     <!-- Context menus, flyout menus and submenus sit on the same card as a dropdown's open list (the
-         MenuFlyoutPresenter* tokens), with rounded rows. -->
+         MenuFlyoutPresenter* tokens), with rounded rows. Their 4 px inset is a token too: a context menu takes
+         MenuFlyoutPresenterThemePadding and a button's menu FlyoutBorderThemePadding, which its template binds
+         directly, so a style can't change it. -->
     <Style Selector="MenuFlyoutPresenter, ContextMenu">
         <Setter Property="MinWidth" Value="240" />
-    </Style>
-
-    <!-- Fluent pads a context menu with MenuFlyoutPresenterThemePadding but leaves a flyout's border unpadded. -->
-    <Style Selector="MenuFlyoutPresenter /template/ Border#LayoutRoot">
-        <Setter Property="Padding" Value="{DynamicResource MenuFlyoutPresenterThemePadding}" />
     </Style>
 
     <Style Selector="MenuItem">

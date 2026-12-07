@@ -285,6 +285,8 @@
     <!-- Fluent sizes for buttons and popups, replaced so popups have a 4 px inset with rounded rows inside. -->
     <Thickness x:Key="ButtonPadding">14,5,14,6</Thickness>
     <Thickness x:Key="MenuFlyoutPresenterThemePadding">4</Thickness>
+    <!-- A button's menu takes its inset from here rather than from MenuFlyoutPresenterThemePadding. -->
+    <Thickness x:Key="FlyoutBorderThemePadding">4</Thickness>
     <Thickness x:Key="MenuFlyoutScrollerMargin">0</Thickness>
     <Thickness x:Key="MenuIconPresenterMargin">0,0,10,0</Thickness>
     <x:Double x:Key="MenuFlyoutSubItemPopupHorizontalOffset">9</x:Double>
